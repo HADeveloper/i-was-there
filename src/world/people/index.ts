@@ -38,6 +38,8 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.(v); }, u.rad ?? [.19, .29]);
     rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
     o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
+    if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); } }; }
     return rig;
   }
   return {

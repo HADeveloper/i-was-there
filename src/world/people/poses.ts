@@ -46,7 +46,7 @@ export function shape(p: Pose, d: Dims, t: number, seed: number): Shape {
       break;
     }
     case 'bow': {
-      s.plant = false; s.hips = [0, .36 * k, -.2 * k]; s.hipR = [1.02, 0, 0]; s.spine = [.36, 0, 0]; s.chest = [.24, 0, 0]; s.head = [.02, 0, 0];
+      s.plant = false; s.hips = [0, .33 * k, -.2 * k]; s.hipR = [1.16, 0, 0]; s.spine = [.46, 0, 0]; s.chest = [.34, 0, 0]; s.head = [.12, 0, 0];
       s.footL = [.1 * k, .075 * k, -.2 * k, 1.45, .12]; s.footR = [-.1 * k, .075 * k, -.2 * k, 1.45, -.12]; s.kneeL = [.2, 0, 1]; s.kneeR = [-.2, 0, 1];
       s.L = hand(2, [.17, .055, .62 * k], [1, .5, -.3], [-.15, 0, 0], .1); s.R = hand(2, [.15, .055, .65 * k], [1, .5, -.3], [-.15, 0, 0], .1); s.look = [.1, .2]; s.talk = 0; break;
     }
