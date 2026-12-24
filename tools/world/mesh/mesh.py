@@ -2,7 +2,7 @@
   mesh.py in.png out.glb [--res 1024|512] [--seed 42] [--steps 12] [--faces 30000] [--atlas 2048] [--height 1.7] [--yaw 0] [--engine pixal|trellis]
   mesh.py --batch --raw       (second Mac) stop before Blender and leave art/meshraw/<kind>/<id>.glb;  --batch --fetched --watch  (this Mac) finish those as they arrive
   mesh.py --batch [jobs.json] [--only id,id] [--watch]      does the list in order, skips finished ones, --watch waits for pictures still to come
-Steps: matte.py (grey key; "birefnet": true in the job for hard ones, but that takes minutes of CPU) -> Pixal3D or TRELLIS.2 (pixal3d.cpp, Metal, MIT) -> decimate + unwrap + bake (post-replay) -> clean.py in Blender -> look.py sheet.
+Steps: cutout.swift (the Mac's own subject finder, 2 s; "birefnet": true in the job uses BiRefNet instead, minutes of CPU) -> Pixal3D or TRELLIS.2 (pixal3d.cpp, Metal, MIT) -> decimate + unwrap + bake (post-replay) -> clean.py in Blender -> look.py sheet.
 Needs the tools folder from README.md; set IWT_MESH if it is not at ../i-was-there-tools/mesh. Every GPU step waits its turn in tools/gpu.sh."""
 import argparse, json, os, re, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -20,7 +20,7 @@ def make(src, out, o):
     cut, dump, raw = f"{w}_cutout.png", f"{w}.dump", f"{w}.raw.glb"; e = o.get("engine", "pixal")
     if o.get("fetched"): dump = raw = pre
     elif not os.path.exists(cut) or os.path.getmtime(cut) < os.path.getmtime(src):
-        t["matte"] = run([f"{B}/trellis-cli", "-i", src, "-o", f"{w}.glb", "-m", f"{T}/models-t2", "--bg-only", "--birefnet"] if o.get("birefnet") else [f"{ROOT}/.venv/bin/python", f"{HERE}/matte.py", src, cut], log, bool(o.get("birefnet")))
+        t["matte"] = run([f"{B}/trellis-cli", "-i", src, "-o", f"{w}.glb", "-m", f"{T}/models-t2", "--bg-only", "--birefnet"] if o.get("birefnet") else ["swift", f"{HERE}/cutout.swift", src, cut], log, bool(o.get("birefnet")))
     if not o.get("fetched") and (not os.path.exists(dump) or o.get("again")):
         env = {"IWT_STEPS": str(o["steps"])} if o.get("steps") else {}
         eng = ["--sv-image", cut, "-o", f"{w}.glb", "-m", f"{T}/models-sv", "--res", 1024] if e == "pixal" else ["-i", cut, "-o", f"{w}.glb", "-m", f"{T}/models-t2", "--res", o.get("res", 512)]
