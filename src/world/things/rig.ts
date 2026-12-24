@@ -8,13 +8,15 @@ const SKIN = /* glsl */`
 attribute vec4 bIdx; attribute vec4 bWgt; attribute float aRow; uniform sampler2D tBones; varying vec3 vRest;
 mat4 boneAt(float i) { int x = int(i + .5) * 3, y = int(aRow + .5); vec4 a = texelFetch(tBones, ivec2(x, y), 0), b = texelFetch(tBones, ivec2(x + 1, y), 0), c = texelFetch(tBones, ivec2(x + 2, y), 0); return mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.); }`;
 const SKIN_M = `mat4 mB = boneAt(bIdx.x) * bWgt.x + boneAt(bIdx.y) * bWgt.y + boneAt(bIdx.z) * bWgt.z + boneAt(bIdx.w) * bWgt.w;`;
-const WOOL = /* glsl */`varying vec3 vRest; uniform float uWool, uCurl, uFace;
+const WOOL = /* glsl */`varying vec3 vRest; uniform float uWool, uCurl, uFace; uniform vec3 uFA, uFB;
+float bare(vec3 p) { vec3 d = uFB - uFA; float t = clamp(dot(p - uFA, d) / dot(d, d), 0., 1.); return smoothstep(uFace, uFace * 1.45, distance(p, uFA + d * t)); }
 float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float wool(vec3 p) { vec3 q = p * uCurl * mix(vec3(1., .45, .16), vec3(1.), step(.5, uWool)); q += .55 * n3(q * .5); float a = abs(n3(q) * 2. - 1.), b = abs(n3(q * 2.3 + 4.) * 2. - 1.); return 1. - (a * .65 + b * .35); }`;
-function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, curl: number, depth = false, face = false, fleece = 0) {
+interface Face { a: THREE.Vector3; b: THREE.Vector3; r: number }
+function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, curl: number, depth = false, face: Face | null = null, fleece = 0) {
   m.onBeforeCompile = s => {
-    s.uniforms.tBones = tex; s.uniforms.uWool = { value: wool }; s.uniforms.uCurl = { value: curl }; s.uniforms.uFace = { value: face ? 1 : 0 };
+    s.uniforms.tBones = tex; s.uniforms.uWool = { value: wool }; s.uniforms.uCurl = { value: curl }; s.uniforms.uFace = { value: face?.r ?? -1 }; s.uniforms.uFA = { value: face?.a ?? new THREE.Vector3() }; s.uniforms.uFB = { value: face?.b ?? new THREE.Vector3(0, 0, 1) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN).replace('#include <begin_vertex>', `#include <begin_vertex>\n vRest = position; ${depth ? SKIN_M : ''} transformed = (mB * vec4(transformed, 1.)).xyz;`);
     if (depth) return;
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n ${SKIN_M} objectNormal = normalize(mat3(mB) * objectNormal);\n #ifdef USE_TANGENT\n objectTangent = mat3(mB) * objectTangent;\n #endif`);
@@ -23,11 +25,11 @@ function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, c
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying float vLay;').replace('#include <color_fragment>', '#include <color_fragment>\n FLEECE');
     }
     if (wool > 0) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + WOOL)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n float wk = uWool * (1. - smoothstep(.35, 1.4, length(fwidth(vRest)) * uCurl)), wv = wool(vRest); wk *= mix(1., smoothstep(.12, .3, diffuseColor.g), uFace); diffuseColor.rgb *= mix(1., .5 + .7 * wv, wk) * (.8 + .4 * n3(vRest * 7.) * (.6 + .8 * n3(vRest * 23.)));`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n float wk = uWool * (1. - smoothstep(.35, 1.4, length(fwidth(vRest)) * uCurl)), wv = wool(vRest); if (uFace > 0.) wk *= bare(vRest); diffuseColor.rgb *= mix(1., .5 + .7 * wv, wk) * (.8 + .4 * n3(vRest * 7.) * (.6 + .8 * n3(vRest * 23.)));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n if (max(diffuseColor.r, diffuseColor.g) < .012) roughnessFactor = .12;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv), hy = dFdy(wv); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); vec3 g = sign(dt) * (hx * r1 + hy * r2) * wk * .35 / uCurl; normal = normalize(abs(dt) * normal - g); }`)
       .replace('#include <opaque_fragment>', `{ float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.5); outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * .6) * rim * .7 * uWool; }\n#include <opaque_fragment>`);
-    if (fleece) s.fragmentShader = s.fragmentShader.replace('FLEECE', '').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n if (wv + .10 * n3(vRest * uCurl * 5.) - .05 < vLay * .92 || smoothstep(.12, .3, vColor.g) < .5) discard; diffuseColor.rgb *= .62 + .55 * vLay;`);
+    if (fleece) s.fragmentShader = s.fragmentShader.replace('FLEECE', '').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n if (wv + .10 * n3(vRest * uCurl * 5.) - .05 < vLay * .92 || bare(vRest) < vLay) discard; diffuseColor.rgb *= .62 + .55 * vLay;`);
   };
   m.customProgramCacheKey = () => `beast${depth ? 'd' : ''}${fleece ? 'f' : ''}${wool > 0 ? 'w' : ''}`;
 }
@@ -36,10 +38,10 @@ const loader = new GLTFLoader(), MAX = 64, LAYERS = 12;
 export class Herd {
   group = new THREE.Group(); shape!: Shape; tex: THREE.DataTexture; data = new Float32Array(NB * 3 * 4 * MAX); meshes: THREE.InstancedMesh[] = []; private rows: THREE.InstancedBufferAttribute[] = []; private fur: THREE.InstancedMesh | null = null; private furRow!: THREE.InstancedBufferAttribute; private furN = 0; private n = [0, 0, 0];
   constructor(public kind: string) { this.tex = new THREE.DataTexture(this.data, NB * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
-  async load(url: string, wool: number, curl: number, shadows: boolean, face = false, fleece = 0) {
+  async load(url: string, wool: number, curl: number, shadows: boolean, faceR = 0, fleece = 0) {
     const g = await loader.loadAsync(url); g.scene.updateMatrixWorld(true); const sk: THREE.SkinnedMesh[] = []; g.scene.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) sk.push(o as THREE.SkinnedMesh); }); sk.sort((a, b) => a.name.localeCompare(b.name));
     const by = new Map<string, THREE.Vector3>(); for (const b of sk[0].skeleton.bones) by.set(b.name, b.getWorldPosition(new THREE.Vector3())); const rest = BONES.map(b => by.get(b)!), geos: THREE.BufferGeometry[] = [];
-    const uni = { value: this.tex as THREE.Texture }; let belly = 1e9;
+    const nz = new THREE.Vector3(), g0 = sk[0].geometry.attributes.position; for (let i = 0; i < g0.count; i++) if (g0.getZ(i) > nz.z) nz.set(0, g0.getY(i), g0.getZ(i)); const hd = rest[5], face: Face | null = faceR ? { a: hd.clone().lerp(nz, .3), b: nz.clone().lerp(hd, .1), r: faceR } : null; const uni = { value: this.tex as THREE.Texture }; let belly = 1e9;
     for (const s of sk) {
       const G = s.geometry.clone(), map = s.skeleton.bones.map(b => BONES.indexOf(b.name as never)), ix = G.attributes.skinIndex, wt = G.attributes.skinWeight, a = new Uint8Array(ix.count * 4), w = new Float32Array(ix.count * 4);
       for (let i = 0; i < ix.count; i++) { let sum = 0; for (let k = 0; k < 4; k++) { a[i * 4 + k] = Math.max(0, map[ix.getComponent(i, k)]); sum += w[i * 4 + k] = wt.getComponent(i, k); } for (let k = 0; k < 4; k++) w[i * 4 + k] /= sum || 1; if (!geos.length && a[i * 4] === 0 && w[i * 4] > .5) belly = Math.min(belly, G.attributes.position.getY(i)); }
@@ -50,7 +52,7 @@ export class Herd {
     }
     if (fleece && geos[1]) {
       const G = geos[1].clone(), cap = LAYERS * 6, lay = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.furRow = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.furRow.setUsage(THREE.DynamicDrawUsage); G.setAttribute('aRow', this.furRow); G.setAttribute('aLay', lay); for (let i = 0; i < cap; i++) lay.setX(i, (i % LAYERS + 1) / LAYERS);
-      const m = (sk[1].material as THREE.MeshStandardMaterial).clone(); m.metalness = 0; patch(m, uni, wool, curl, false, false, fleece); const F = this.fur = new THREE.InstancedMesh(G, m, cap); F.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); F.frustumCulled = false; F.count = 0; F.receiveShadow = shadows; this.group.add(F);
+      const m = (sk[1].material as THREE.MeshStandardMaterial).clone(); m.metalness = 0; patch(m, uni, wool, curl, false, face, fleece); const F = this.fur = new THREE.InstancedMesh(G, m, cap); F.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); F.frustumCulled = false; F.count = 0; F.receiveShadow = shadows; this.group.add(F);
     }
     const tip = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), P = geos[0].attributes.position, box = new THREE.Box3().setFromBufferAttribute(P as THREE.BufferAttribute); let nose = rest[5].clone(); const B = geos[0].attributes.bIdx;
     for (let i = 0; i < P.count; i++) if (B.getX(i) === 5 && P.getZ(i) > nose.z) nose.set(0, P.getY(i), P.getZ(i)); this.shape = { rest, tips: { nose, top: tip(0, box.max.y, 0), tail: tip(0, 0, box.min.z) }, belly, geos }; return this;

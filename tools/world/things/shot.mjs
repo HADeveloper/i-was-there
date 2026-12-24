@@ -7,7 +7,7 @@ const shot = async n => { await p.screenshot({ path: `${out}/${what}-${n}.jpg`, 
 await p.evaluate(({ what, kind, dist }) => {
   const w = __world.w, T = w.things, f = w.feet, at = (dx, dz) => [f.x + dx, f.z - dz], K = ['lamb', 'sheep', 'goat', 'donkey', 'ox', 'camel']; window.zoo = [];
   if (what === 'row') { let x = -5.6; for (const k of K) { zoo.push(T.animal(k, at(x, 6.2 + (k === 'camel' ? 1 : 0)), -1.1)); x += { lamb: 1.3, sheep: 1.7, goat: 1.9, donkey: 2.4, ox: 3, camel: 3 }[k]; } }
-  if (what === 'walk') { const n = T.animal(kind, at(-dist * 1.3, dist), -Math.PI / 2); zoo.push(n); n.walkTo([at(dist * 4, dist)], +0 || undefined); }
+  if (what === 'walk') { const n = T.animal(kind, at(-dist * .7, dist), -Math.PI / 2); zoo.push(n); n.walkTo([at(dist * 4, dist)]); }
   if (what === 'run') { const n = T.animal(kind, at(-dist * 2, dist), -Math.PI / 2); zoo.push(n); n.walkTo([at(dist * 6, dist)], 2.6); }
   if (what === 'lie') ['stand', 'graze', 'lie', 'sleep'].forEach((q, i) => { const n = T.animal(kind, at((i - 1.5) * dist * .55, dist), -1.2); n.pose('stand'); n.pose(q); zoo.push(n); });
   if (what === 'down') { const n = T.animal(kind, at(0, dist), -1.4); zoo.push(n); setTimeout(() => n.pose('lie'), 100); }

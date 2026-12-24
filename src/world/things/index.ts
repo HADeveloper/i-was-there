@@ -24,7 +24,7 @@ const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x -
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>();
-  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, k === 'sheep', ctx.quality === 'high' ? { sheep: .026, lamb: .009 }[k as string] ?? 0 : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
+  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, { sheep: .066, lamb: .032 }[k as string] ?? 0, ctx.quality === 'high' ? { sheep: .026, lamb: .009 }[k as string] ?? 0 : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
     new GLTFLoader().loadAsync(`${url}props.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn('props missing', e))]);
   const f0 = layout.anchors.fold, y0 = f0.yaw * Math.PI / 180, ANGEL = new THREE.Vector3(f0.x + Math.sin(y0) * 21, f0.y + 8.5, f0.z + Math.cos(y0) * 21); ANGEL.y = land.height(ANGEL.x, ANGEL.z) + 8.5;
   const solids = land.solids, clear = (x: number, z: number, pad: number) => !solids.some(s => Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16 && inside(s, x, z, pad));
@@ -44,7 +44,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
       return { animals: list.map(face), alert(on = true, to) { F.on = on ? 1e-3 : 0; F.fled = false; if (to) F.to.copy(to); for (const b of list) { const w = R(0, .5); setTimeout(() => { b.startle(on); b.look(on ? F.to : null); }, w * 1000); if (!on) b.pose(Math.random() < .55 ? 'lie' : 'stand'); } }, scatter(from) { for (const b of list) { if (Math.random() < .55) flee(b, from ?? F.to, R(.8, 2.4), R(1, 1.9), F); } } };
     },
     prop(kind) {
-      if (kind === 'lamb') { const b = add('lamb', 0, 0, 0), o = new THREE.Group(), tilt = new THREE.Group(); b.settle('held'); b.meet = false; b.indoor = true; tilt.rotation.set(.12, -Math.PI / 2 - .25, 0); tilt.position.set(-.02, -.1, 0); tilt.add(b.group); o.add(tilt); o.name = 'lamb'; return o; }
+      if (kind === 'lamb') { const b = add('lamb', 0, 0, 0), o = new THREE.Group(), tilt = new THREE.Group(); b.settle('held'); b.group.position.set(0, 0, 0); b.meet = false; b.indoor = true; tilt.rotation.set(.1, -Math.PI / 2 - .3, .06); tilt.position.set(.03, -.045, -.02); tilt.add(b.group); o.add(tilt); o.name = 'lamb'; return o; }
       const p = props.get(kind); if (p) return p.clone(); const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 })); m.position.y = .12; const g = new THREE.Group(); g.add(m); return g;
     },
     update(dt, _t, cam) {
