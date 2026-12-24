@@ -160,6 +160,8 @@ def finish(id_, L, raw, layers, f, k, por):
         for i, l in enumerate(layers): v = VL == i; af[v] = l[6][cKDTree(l[1]).query(V[v])[1]] if len(l) > 6 else 1. * np.sign(V[v, 0]) if l[0] in ('hand', 'arms') else 0
         W = skel.weights(V, F, L, sm_, arm={'L': np.clip(af, 0, 1), 'R': np.clip(-af, 0, 1)}); H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; hm = VL == hi; W[hm] = 0; y = V[:, 1]; low = L['chin'][1]; t = sm(low - max(.05, L['beard']) * 1.0, low - .005, y) if L['beard'] > .02 else np.ones(len(V)); t = np.where(V[:, 2] < L['neck'][2] + .02, np.minimum(1, t + .4), t); W[hm, H] = (.35 + .65 * t)[hm]; W[hm, NK] = (.65 * (1 - t))[hm] * .6; W[hm, CH] = (.65 * (1 - t))[hm] * .4
         nk = np.array([layers[i][0] == 'neck' for i in range(len(layers))])[VL]; a = sm(L['neck'][1] - .035, L['chin'][1] + .0, y); W[nk] = 0; W[nk, H] = (a ** 2)[nk]; W[nk, NK] = (2 * a * (1 - a))[nk]; W[nk, CH] = ((1 - a) ** 2)[nk]
+        for i, l in enumerate(layers):
+            if l[0] == 'knot': v = VL == i; W[v] = 0; W[v, H] = sm(L['eyey'] - .20, L['eyey'] - .08, V[v, 1]); W[v, NK] = 1 - W[v, H]
         for i, l in enumerate(layers):               # bare feet and shins go with the leg inside the cloth
             if l[0] in ('foot', 'legs'):
                 v = VL == i; W[v] = 0
