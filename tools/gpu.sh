@@ -1,12 +1,15 @@
 #!/bin/bash
-# One heavy GPU job at a time on this 16 GB Mac. Usage: tools/gpu.sh <command...>
-# Jobs wait their turn; the lock frees itself if the holder dies.
-L="${TMPDIR:-/tmp}/iwt-gpu.lock"
-while ! mkdir "$L" 2>/dev/null; do
-  p=$(cat "$L/pid" 2>/dev/null)
-  if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$L"; continue; fi
+# One heavy GPU job at a time on this 16 GB Mac, first come first served. Usage: tools/gpu.sh <command...>
+L="${TMPDIR:-/tmp}/iwt-gpu.lock"; Q="$L.q"; mkdir -p "$Q"
+T="$Q/$(perl -MTime::HiRes=time -e 'printf "%.6f",time')-$$"; echo $$ > "$T"
+trap 'rm -f "$T"; [ "$(cat "$L/pid" 2>/dev/null)" = "$$" ] && rm -rf "$L"' EXIT; trap 'exit 130' INT TERM
+alive() { local p; p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+while :; do
+  for t in "$Q"/*; do alive "$t" && break; rm -f "$t"; done            # t = oldest live ticket
+  if [ "$t" = "$T" ]; then
+    [ -d "$L" ] && ! alive "$L/pid" && sleep 1 && ! alive "$L/pid" && rm -rf "$L"
+    mkdir "$L" 2>/dev/null && { echo $$ > "$L/pid"; break; }
+  fi
   sleep 2
 done
-echo $$ > "$L/pid"
-trap 'rm -rf "$L"' EXIT INT TERM
-"$@"
+rm -f "$T"; "$@"

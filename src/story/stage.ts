@@ -30,7 +30,7 @@ void main(){
 const FRAG = /* glsl */`
 precision highp float;
 uniform sampler2D cA, cB, bA, bB, mA, mB, uRub, uMouth; uniform vec4 uMouthRect; uniform vec2 uMouthGrid; uniform float uOpen, uBlink, uHasMouth;
-uniform float uMix, uLayer, uT, uFire, uWater, uFog, uGlory, uUseRub, uGain, uCloth; varying vec2 vUv; varying float vD;
+uniform float uMix, uLayer, uT, uFire, uWater, uFog, uGlory, uUseRub, uGain, uCloth, uBolt; varying vec2 vUv; varying float vD;
 ${NOISE}
 vec2 mir(vec2 u){ return 1. - abs(1. - mod(u, 2.)); }
 vec3 cell(vec2 q, float i){ float col = mod(i, uMouthGrid.x), row = floor(i / uMouthGrid.x);
@@ -49,7 +49,7 @@ void main(){
   vec3 a = uLayer < .5 ? texture2D(cA, u).rgb : texture2D(bA, u).rgb;
   vec3 b = uLayer < .5 ? texture2D(cB, u).rgb : texture2D(bB, u).rgb;
   vec3 c = mix(a, b, k);
-  if (uLayer < .5 && m.a > .5) discard;
+  if (uLayer < .5 && m.a < .75) discard;
   if (uHasMouth > .5 && uLayer < .5) {
     vec2 q = (uv - uMouthRect.xy) / uMouthRect.zw;
     if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
@@ -69,6 +69,7 @@ void main(){
   }
   if (uGlory > 0.) c += uGlory * vec3(1., .93, .78) * (.05 + .16 * smoothstep(.55, 1., lum) * (.75 + .5*fbm(uv*3. + uT*.25)));
   if (uFog > 0.) { float f = fbm(vec2(uv.x*3. - uT*.03, uv.y*4. + uT*.012)) * smoothstep(.75, .1, vD); c = mix(c, vec3(.5,.55,.62) * (.12 + lum*.9), f * .42 * uFog); }
+  if (uBolt > 0.) c += uBolt * vec3(.62, .72, .95) * (.10 + 1.1 * lum + .45 * m.b * fbm(uv*vec2(4., 6.) + floor(uT*3.)));
   c *= uGain;
   c += (h21(gl_FragCoord.xy + fract(uT) * 91.7) - .5) * .028;
   gl_FragColor = vec4(c, 1.);
@@ -118,10 +119,10 @@ export class Stage {
   constructor(private r: THREE.WebGLRenderer) {
     this.rubCanvas.width = 256; this.rubCanvas.height = 144; this.rubTex = new THREE.CanvasTexture(this.rubCanvas);
     const nx = 384, ny = 216, g = new THREE.PlaneGeometry(1 + 2 * MARGIN, 1 + 2 * MARGIN, nx, ny); g.translate(.5, .5, 0);
-    const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
+    const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
     const u = { dA: { value: blank }, dB: { value: blank }, cA: { value: blank }, cB: { value: blank }, bA: { value: blank }, bB: { value: blank }, mA: { value: blank }, mB: { value: blank },
       uRub: { value: this.rubTex }, uMouth: { value: blank }, uMouthRect: { value: new THREE.Vector4() }, uMouthGrid: { value: new THREE.Vector2(1, 1) }, uOpen: { value: 0 }, uBlink: { value: 0 }, uHasMouth: { value: 0 },
-      uMix: { value: 0 }, uT: { value: 0 }, uFire: { value: 0 }, uWater: { value: 0 }, uFog: { value: 0 }, uGlory: { value: 0 }, uCloth: { value: 0 }, uUseRub: { value: 0 }, uGain: { value: 1 }, uFlat: { value: 0 } };
+      uMix: { value: 0 }, uT: { value: 0 }, uFire: { value: 0 }, uWater: { value: 0 }, uFog: { value: 0 }, uGlory: { value: 0 }, uCloth: { value: 0 }, uUseRub: { value: 0 }, uGain: { value: 1 }, uBolt: { value: 0 }, uFlat: { value: 0 } };
     const mk = (layer: number) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, uLayer: { value: layer } } });
     this.mats = [mk(0), mk(1)];
     this.front = new THREE.Mesh(g, this.mats[0]); this.back = new THREE.Mesh(g, this.mats[1]);
@@ -156,9 +157,12 @@ export class Stage {
     const has = (k: string) => fx.includes(k);
     this.fxT = { fire: has('fire') ? 1 : has('lamp') ? .55 : has('torches') ? .9 : 0, water: has('water') ? 1 : has('storm') ? 2 : 0, fog: has('mist') || has('fog') ? 1 : has('smoke') ? .8 : 0, glory: has('glory') ? 1 : 0, cloth: has('wind') || has('storm') ? 1.4 : .5 };
     for (const k in this.air) this.airOn[k] = has(k) || (k === 'spray' && has('storm')) || (k === 'rain' && has('storm')) || (k === 'embers' && (has('fire') || has('torches'))) || (k === 'dust' && (has('sun') || has('lamp'))) || (k === 'chaff' && has('wind')) ? 1 : 0;
+    this.bolts = has('lightning'); this.boltT = Math.min(this.boltT, 2.5);
     this.rock = has('sea') || has('storm') ? (has('storm') ? 1 : .35) : 0;
   }
-  private rock = 0; private rockS = 0;
+  private bolts = false; private boltT = 2; private boltA = 0; onBolt?: () => void; private rock = 0; private rockS = 0;
+  /** One flash of lightning with a single echo: two pulses at most, to stay safe for photosensitive players. */
+  bolt() { this.boltA = 1; this.boltT = 5 + Math.random() * 8; this.onBolt?.(); }
   setFx(fx: string[]) { this.applyFx(fx); }
 
   private grab() { this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); }
@@ -169,11 +173,11 @@ export class Stage {
   async show(k: string, how = 'cut') {
     const t = await this.tex(k); if (how === 'keep') { this.finishMix(k, t); return; }
     const first = !this.current;
-    if (how === 'walk' && !first) { this.tweenDolly(.0, 1.5, 1.3); await this.wait(1.05); }
+    if (how === 'walk' && !first) { this.dollyTo(1.5, 1.3, true); await this.wait(1.05); }
     if (how === 'fade' || first) { this.veilCol.set(0); this.veilRate = 1.6; this.veilT = 1; if (!first) await this.wait(.7); this.veil = 1; }
     if (how === 'flash') { this.veilCol.set(0xfff6e0); this.veilRate = 9; this.veilT = 1; await this.wait(.16); this.veil = 1; }
     if (how === 'cut' || how === 'walk' || how === 'turn') { this.grab(); this.snap = 1; this.snapDur = how === 'cut' ? .3 : .9; }
-    this.finishMix(k, t); this.dolly = how === 'walk' ? -.55 : how === 'turn' ? 0 : -.12; this.tweenDolly(0, how === 'walk' ? 2.4 : 5, 1);
+    this.finishMix(k, t); this.dolly = how === 'walk' ? -.55 : how === 'turn' ? 0 : -.12; this.dollyTo(0, how === 'walk' ? 2.4 : 5);
     if (how === 'turn') { this.look.x = -1; }
     this.focus = null; this.veilT = 0; this.veilRate = how === 'flash' ? .55 : 1.3; this.applyFx(this.shots[k]?.fx);
   }
@@ -190,12 +194,12 @@ export class Stage {
   }
   paintAll(p: number) { const c = this.rubCanvas.getContext('2d')!; c.fillStyle = `rgba(255,255,255,${p})`; c.fillRect(0, 0, 256, 144); this.rubTex.needsUpdate = true; }
 
-  tweenDolly(from: number, to: number, dur: number): void;
-  tweenDolly(a: number, b: number, c: number) {
-    // (target, seconds, ease) when called with target < 1.4 first; walking passes (0, 1.5, 1.3) = push in by 1.5 over 1.3 s
-    if (b === 1.5) { const s = this.dolly; let t = 0; this.tweens.push(dt => { t += dt / c; this.dolly = s + (1.5 - s) * t * t; this.bob = Math.max(this.bob, 1); return t < 1; }); return; }
-    const s = this.dolly; let t = 0; this.tweens = this.tweens.filter(() => false); this.tweens.push(dt => { t += dt / b; const e = 1 - Math.pow(1 - Math.min(1, t), 3); this.dolly = s + (a - s) * e; return t < 1; });
+  /** Move the camera in (positive) or out over some seconds; a push eases in, a settle eases out. */
+  private dollyTo(to: number, dur: number, easeIn = false) {
+    const s = this.dolly; let t = 0;
+    this.dollyStep = dt => { t = Math.min(1, t + dt / dur); this.dolly = s + (to - s) * (easeIn ? t * t : 1 - Math.pow(1 - t, 3)); if (easeIn) this.bob = Math.max(this.bob, 1); if (t >= 1) this.dollyStep = null; };
   }
+  private dollyStep: ((dt: number) => void) | null = null;
   veilTo(v: number, rate = 1, col = 0) { this.veilCol.set(col); this.veilT = v; this.veilRate = rate; }
   jolt(a = 1) { this.shake = Math.max(this.shake, a); }
   walkBob() { this.bob = 1; }
@@ -222,10 +226,13 @@ export class Stage {
   }
   update(dt: number) {
     this.t += dt; const u = this.u, t = this.t; u.uT.value = t;
-    this.tweens = this.tweens.filter(f => f(dt));
+    this.tweens = this.tweens.filter(f => f(dt)); this.dollyStep?.(dt);
     const k = 1 - Math.exp(-dt * 2.6); this.look.lerp(this.lookT, k); this.bob = Math.max(0, this.bob - dt * .9); this.shake = Math.max(0, this.shake - dt * 1.4);
     const ez = (n: 'Fire' | 'Water' | 'Fog' | 'Glory' | 'Cloth', v: number) => { u['u' + n].value += (v - u['u' + n].value) * (1 - Math.exp(-dt * 1.8)); };
     ez('Fire', this.fxT.fire); ez('Water', this.fxT.water); ez('Fog', this.fxT.fog); ez('Glory', this.fxT.glory); ez('Cloth', this.fxT.cloth * this.motion);
+    if (this.bolts && (this.boltT -= dt) < 0) this.bolt();
+    this.boltA = Math.max(0, this.boltA - dt * 1.5);
+    u.uBolt.value = this.boltA * this.boltA * (this.motion < 1 ? .25 : this.boltA > .62 && this.boltA < .76 ? .3 : 1);
     this.rockS += (this.rock - this.rockS) * k;
     // Mouth and eyes
     this.openS += (this.open - this.openS) * (1 - Math.exp(-dt * 22)); u.uOpen.value = this.openS;
@@ -247,5 +254,5 @@ export class Stage {
     this.r.autoClear = true; this.r.render(this.scene, this.cam);
     if (this.snap > 0 || this.veil > 0) { this.r.autoClear = false; this.r.render(this.overScene, this.overCam); this.r.autoClear = true; }
   }
-  reset() { this.keep(new Set()); this.current = ''; this.veil = this.veilT = 1; this.tweens = []; this.open = 0; this.focus = null; }
+  reset() { this.keep(new Set()); this.current = ''; this.veil = this.veilT = 1; this.tweens = []; this.dollyStep = null; this.open = 0; this.focus = null; }
 }

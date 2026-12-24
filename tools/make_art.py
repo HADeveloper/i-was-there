@@ -6,10 +6,10 @@ A picture is remade only when its prompt, seed or parents change. art/seeds.json
 import argparse, glob, hashlib, json, os, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STYLE = ("Photorealistic documentary-style film photograph, 35mm vintage cinema lens, natural light from one real source, "
-  "deep but readable shadows, muted earth palette with sparing madder red and faded indigo, hand-woven natural fabrics with frayed edges, "
-  "road dust, sun-weathered Levantine people with natural skin texture and unstyled dark hair, ancient Near East, unposed, fine film grain. "
-  "No text, no modern objects.")
-W, H = 1536, 864
+  "deep but readable shadows, muted earth palette. The ancient Near East: everyone wears plain rectangular tunics and wrapped cloaks of coarse handwoven wool or linen, "
+  "sleeveless or loose, belted with cord, with loosely wrapped cloth on the head; long uncombed dark hair; weathered Levantine faces with natural skin texture; "
+  "bare arms, sandals, dust. Everything is handmade from stone, clay, wood, leather and cloth. Unposed, fine film grain.")
+W, H = 1280, 720
 
 ap = argparse.ArgumentParser()
 ap.add_argument("story"); ap.add_argument("--only", default=""); ap.add_argument("--force", action="store_true")
@@ -45,7 +45,10 @@ def make(key, out, prompt, refs, w, h):
         s = seed + i; t = time.time()
         o = out if not a.variants else out.replace(".png", f".s{s}.png").replace("/art/", "/art/tmp/")
         os.makedirs(os.path.dirname(o), exist_ok=True)
-        img = model().generate_image(seed=s, prompt=prompt, width=w, height=h, num_inference_steps=4, image_paths=refs or None)
+        from mflux.models.flux2.variants import Flux2KleinEdit
+        from mflux.models.flux2.variants.txt2img.flux2_klein import Flux2Klein
+        m = model(); m.__class__ = Flux2KleinEdit if refs else Flux2Klein  # same weights, two pipelines
+        img = m.generate_image(seed=s, prompt=prompt, width=w, height=h, num_inference_steps=4, **({"image_paths": refs} if refs else {}))
         (img.image if hasattr(img, "image") else img).save(o)
         if not a.variants: open(side, "w").write(sig)
         made += 1; print(f"{key} seed {s} {time.time()-t:.0f}s -> {o}", flush=True)
@@ -53,7 +56,7 @@ def make(key, out, prompt, refs, w, h):
 for w, c in S["cast"].items():
     if c.get("look") and any(w in s.get("cast", []) for s in S["shots"].values()) and (not only or f"cast:{w}" in only or not os.path.exists(cast_path(w))):
         make("jesus" if w == "jesus" else f"{sid}/cast/{w}", cast_path(w),
-             f"Head and shoulders portrait photograph of {c['look']}. Facing the camera, neutral expression, soft overcast daylight, plain mud-plaster wall behind. {STYLE}", [], 768, 768)
+             f"Head and shoulders portrait photograph of {c['look']}. Facing the camera, relaxed calm face, soft overcast daylight, plain mud-plaster wall behind. {STYLE}", [], 512, 512)
 
 done = set()
 def shot(k):

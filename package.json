@@ -10,6 +10,8 @@
     "check": "node tools/check_stories.mjs"
   },
   "dependencies": {
+    "@fontsource/gentium-book-plus": "^5.3.1",
+    "@fontsource/im-fell-double-pica": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
