@@ -149,6 +149,7 @@ def finish(id_, L, raw, layers, f, k, por):
         Vs, Fs, VL, n = [], [], [], 0
         for i, (nm, V, F, C, tris, kd, *_) in enumerate(layers):
             if tris and len(F) > tris * sc: V, F = fast_simplification.simplify(V.astype('f4'), F.astype('i4'), target_count=int(tris * sc), agg=4); V, F = np.asarray(V, float), np.asarray(F, int)
+            if nm == 'knot' and sc < 1 and len(F) > 1500: F = F[(np.arange(len(F)) // 80) % 2 == 0]; u = np.unique(F); V, F = V[u], np.searchsorted(u, F)      # every other lock is enough from afar
             Vs.append(V); Fs.append(F + n); VL.append(np.full(len(V), i)); n += len(V)
         return np.vstack(Vs), np.vstack(Fs), np.concatenate(VL)
     V, F, VL = lighter(1.); g = Glb(); Jn = skel.joints(L); hi = len(layers) - 1; ishead = VL == hi
