@@ -105,7 +105,7 @@ export class Director {
   /** The baby in the manger, the young child with his mother. */
   private small(s: Set, moved: boolean) { const w = this.w;
     if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const q = w.at('manger').clone().add(new THREE.Vector3(.5, .95, .1)); this.glow = w.lights.add(q, 0xffb878, 1.5, .07, 4); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
-    if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
+    if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(-.04, .52, -.3); this.child.rotation.y = Math.PI; m.group.add(this.child); } }
   }
   /** You are walking to the next place: doors open, and those who go ahead of you go. */
   private async ahead(s: Set) { for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const id of s.lead || []) if (s.cast?.[id]) await this.role(id, s.cast[id]!, false); if (s.lead) this.small(s, false); }
