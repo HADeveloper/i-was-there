@@ -27,7 +27,7 @@ def height(mat, u, v):
     g = lambda a, b: h[b % n, a % n]
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fy) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fy
 
-WEAR = dict(plaster=-1., y0=0., top=99., soot=None); BAG = {}; SOLIDS = []; FLOORS = []; PLACES = {}; DOORS = {}; LAMPS = {}; WINDOWS = []
+WEAR = dict(plaster=-1., y0=0., top=99., soot=None); BAG = {}; SOLIDS = []; FLOORS = []; PLACES = {}; DOORS = {}; LAMPS = {}; WINDOWS = []; ROOMS = {}
 class Frame:
     """where things are being built: chunk name, position, yaw (three.js rotation.y)"""
     stack = [("none", 0., 0., 0., 0.)]; dyn = None
@@ -125,20 +125,25 @@ def slab(mat, x0, x1, z0, z1, y, cell=.3, amp=.03, depth=0., down=False, tint=1.
     Y = y + amp * fbm(pw * .8, 2) + depth * (height(mat, u, v) - .5)
     if fn is not None: Y = Y + fn(XX, ZZ)
     grid(mat, np.stack([XX, Y, ZZ], -1), np.stack([u, v], -1), flip=down, tint=tint)
-def rbox(mat, c, s, yaw=0, r=.12, n=3, amp=.02, tilt=(0, 0), tint=1., uvo=None, grain=None, seed=None):
-    """a rough block: subdivided box, rounded edges, noise. r is rounding as a share of the smallest side"""
+def rbox(mat, c, s, yaw=0, r=.12, n=3, amp=.02, tilt=(0, 0), tint=1., uvo=None, grain=None, seed=None, drop=(), chip=0.):
+    """a rough block: subdivided box, rounded edges, noise. r is rounding as a share of the smallest side; drop: hidden faces (axis, sign) to leave out"""
     s = np.asarray(s, float) / 2; rr = r * s.min() * 2; T = TILE[mat]; o = np.asarray(uvo if uvo is not None else (abs(math.sin(c[0] * 12.9 + c[2] * 78.2 + c[1] * 3.3)) * 7, abs(math.sin(c[0] * 39.3 + c[2] * 11.1)) * 7)); cy, sy = math.cos(yaw), math.sin(yaw)
     for ax in range(3):
         for sg in (-1, 1):
+            if (ax, sg) in drop: continue
             a, b = [(1, 2), (2, 0), (0, 1)][ax]; na, nb = ((4 if s[k] * 2 < .3 and n < 5 else min(12, 3 + (n - 3) + int(round(s[k] * 2 / max(s.min() * 2, .22))))) if n > 2 else 2 for k in (a, b))
             def ln(h, m): return np.array([-h, h]) if m == 2 else np.concatenate([[-h], np.linspace(-(h - rr), h - rr, m - 2), [h]])
-            A, B = np.meshgrid(ln(s[a], na), ln(s[b], nb)); Q = np.zeros(A.shape + (3,)); Q[..., a] = A; Q[..., b] = B; Q[..., ax] = sg * s[ax]
+            la, lb = ln(s[a], na), ln(s[b], nb)
+            if chip:      # a long timber: more points near its ends, which are split and worn
+                f = lambda v, h: np.unique(np.concatenate([v, [sg_ * (h - e) for sg_ in (-1, 1) for e in (.0, .02, .05, .09, .15)]])); la, lb = (f(la, s[a]) if a == 0 else np.linspace(-s[a], s[a], 7)), (f(lb, s[b]) if b == 0 else np.linspace(-s[b], s[b], 7))
+            A, B = np.meshgrid(la, lb); Q = np.zeros(A.shape + (3,)); Q[..., a] = A; Q[..., b] = B; Q[..., ax] = sg * s[ax]
             core = np.clip(Q, -(s - rr), s - rr); d = Q - core; N = unit(d) if n > 2 else np.eye(3)[ax] * sg * np.ones(Q.shape); Q = core + N * rr if n > 2 else Q
             uv = np.stack([Q[..., 0 if ax != 0 else 2], Q[..., 1 if ax != 1 else 2]], -1)
             if grain is not None:      # wood: the grain (v) follows the long side
                 g = grain; oth = a if b == g else b if a == g else a; uv = np.stack([Q[..., oth], Q[..., g if ax != g else b]], -1)
             uv = uv / T + o + ax * .31
             if amp: Q = Q + N * (amp * 2 * fbm((Q + np.asarray(c)) * (1.2 / max(s.max(), .1)) + 5, 2))[..., None]
+            if chip: q = np.clip((np.abs(Q[..., 0]) - s[0] + .15) / .15, 0, 1); k = noise3(np.stack([np.sign(Q[..., 0]) * 3.1 + Q[..., 0] * 2, Q[..., 1] * 16, Q[..., 2] * 16], -1)) * .5 + .5; Q = np.stack([Q[..., 0] - np.sign(Q[..., 0]) * q * k * chip, Q[..., 1] * (1 - .30 * q * k) - .02 * np.exp(-(Q[..., 0] / .45) ** 2), Q[..., 2] * (1 - .22 * q * (1 - k))], -1)
             tx, tz = tilt; y = Q[..., 1] * math.cos(tx) - Q[..., 2] * math.sin(tx); z = Q[..., 1] * math.sin(tx) + Q[..., 2] * math.cos(tx); x = Q[..., 0] * math.cos(tz) - y * math.sin(tz); y = Q[..., 0] * math.sin(tz) + y * math.cos(tz)
             ny = N[..., 1] * math.cos(tx) - N[..., 2] * math.sin(tx); nz = N[..., 1] * math.sin(tx) + N[..., 2] * math.cos(tx); nx = N[..., 0] * math.cos(tz) - ny * math.sin(tz); ny = N[..., 0] * math.sin(tz) + ny * math.cos(tz)
             P = np.stack([c[0] + x * cy + z * sy, c[1] + y, c[2] - x * sy + z * cy], -1); NN = np.stack([nx * cy + nz * sy, ny, -nx * sy + nz * cy], -1)

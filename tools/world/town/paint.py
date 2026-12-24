@@ -79,17 +79,58 @@ def earth(seed, base, pebbles=260, crack=60, cw=.03, chaff=700):
     yy, xx = np.mgrid[:N, :N] / N; F1, _, I = cells(xx, yy, R.random((pebbles, 2)), R.uniform(.003, .010, (pebbles, 1)) * R.uniform(.7, 1.3, (pebbles, 2)), k=2.2); p = sm(-F1, -1, -.7); C = C * (1 - p[..., None]) + p[..., None] * np.array([.68, .62, .52]) * (1 + R.normal(0, .12, pebbles)[I])[..., None] * (1 + .05 * g)[..., None]; H += p * .10 * (1 - F1.clip(0, 1))
     if chaff: C, _ = flecks(R, chaff, (5, 26), (1, 1), STRAWS, C, H, var=.3)
     return C, H, .95 + 0 * H
-def rubble(): return masonry(11, n=2048, rows=19, wmin=.040, wmax=.105, chips=3200)
+def lay(R, T, hmin, hmax, amin, amax):
+    """courses of roughly squared stones the way a village mason sets them; sizes in metres on a tile of T metres. Returns x0,y0,x1,y1 of every stone"""
+    hs = []
+    while sum(hs) < T: hs.append(R.uniform(hmin, hmax))
+    hs = np.array(hs) * T / sum(hs); ys = np.concatenate([[0], np.cumsum(hs)]); out = []; kept = []; n = len(hs)
+    for r in range(n):
+        h, y = hs[r], ys[r]; free = [(R.random() * T,) * 2] if not kept else []
+        if kept: k = sorted(kept); free = [(k[a][1], k[(a + 1) % len(k)][0] + (T if a == len(k) - 1 else 0)) for a in range(len(k))]
+        else: free = [(free[0][0], free[0][0] + T)]
+        kept = []
+        for a, b in free:
+            x = a
+            while x < b - 1e-6:
+                w = h * R.uniform(amin, amax) if R.random() > .16 else h * R.uniform(.5, .8); rest = b - x - w; w = b - x if rest < h * .55 else w
+                q = R.random()
+                if q < .09 and r < n - 1 and w < h * 1.6 and .3 < (x - a) / max(b - a, 1e-3) < .9: out.append((x, y, x + w, y + h + hs[r + 1])); kept.append((x % T, x % T + w))
+                elif q < .24 and h > hmin * 1.25: m = h * R.uniform(.35, .65); out += [(x, y, x + w, y + m), (x, y + m, x + w, y + h)]
+                else: out.append((x, y, x + w, y + h))
+                x += w
+        kept = [k for k in kept if k[1] <= T] ; 
+    return np.array(out)
+def coursed(seed, T, n=2048, h=(.15, .27), asp=(.95, 1.9), base=(184, 171, 149), joint=.009, warm=.045, grey=.5, flush=.55, spread=.085, contrast=.9, dark=.74, wob=.011):
+    """squared rubble in lime and mud mortar: thin joints, half of them smeared flush, the others weathered back"""
+    R = np.random.default_rng(seed); px = n / T; big = lambda a: cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC); f_ = lambda s_, o=4, g=.5: big(fb(R, s_, o, g)); S = lay(R, T, *h, *asp); m = len(S); yy, xx = np.mgrid[:n, :n] / px
+    wx, wy = xx + wob * f_(26, 2) + .004 * f_(5, 3), yy + wob * 1.25 * f_(34, 2) + .004 * f_(5, 3); E = np.full((n, n), -1., np.float32); I = np.zeros((n, n), np.int32); X = np.zeros((n, n), np.float32); Y = X.copy(); soft = lambda a, b, k=.018: -k * np.logaddexp(-a / k, -b / k)
+    for i, (x0, y0, x1, y1) in enumerate(S):
+        w, hh = (x1 - x0) / 2, (y1 - y0) / 2; cx, cy = x0 + w, y0 + hh; pad = .07; xi = np.arange(int((x0 - pad) * px), int((x1 + pad) * px)); yi = np.arange(int((y0 - pad) * px), int((y1 + pad) * px)); ix = np.ix_(yi % n, xi % n)
+        u = (wx[ix] - cx + T / 2) % T - T / 2; v = (wy[ix] - cy + T / 2) % T - T / 2; j = joint / 2 * R.uniform(.5, 1.6, 4); s4 = R.normal(0, .035, 4); bow = R.uniform(-.010, .004, 4)
+        d = soft(soft(w - j[0] - u * (1 + 0) + s4[0] * v + bow[0] * (1 - (v / hh) ** 2) * -1, w - j[1] + u + s4[1] * v), soft(hh - j[2] - v + s4[2] * u, hh - j[3] + v + s4[3] * u), .008 + .012 * R.random())
+        c = d > E[ix]; E[ix] = np.where(c, d, E[ix]); I[ix] = np.where(c, i, I[ix]); X[ix] = np.where(c, u / w, X[ix]); Y[ix] = np.where(c, v / hh, Y[ix])
+    W_ = np.stack([S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]], 1); g = np.asarray(Image.open(LAND / "drystone.png").convert("RGB")).astype(np.float32) / 255; K = g.shape[0] / 600; ba = np.array([(b[2] - b[0]) / (b[3] - b[1]) for b in BLOCKS]); B = np.array(BLOCKS, float)[[R.choice(np.argsort(np.abs(np.log(ba / a)))[:9]) for a in W_[:, 0] / W_[:, 1]]] * K; fx, fy = R.choice([-1, 1], m), R.choice([-1, 1, 1], m); ed = .84
+    A = cv2.remap(g, ((B[I, 0] + B[I, 2]) / 2 + np.clip(X * fx[I] * ed, -.93, .93) * (B[I, 2] - B[I, 0]) / 2).astype(np.float32), ((B[I, 1] + B[I, 3]) / 2 + np.clip(Y * fy[I] * ed, -.93, .93) * (B[I, 3] - B[I, 1]) / 2).astype(np.float32), cv2.INTER_CUBIC).clip(.03, 1)
+    lm = A @ np.array([.3, .59, .11], np.float32); cnt = np.maximum(np.bincount(I.ravel(), None, m), 1); mean = np.bincount(I.ravel(), lm.ravel(), m) / cnt; det = np.clip((lm / mean[I]) ** contrast, .45, 1.6); sat = A / np.maximum(lm, .05)[..., None]; L_ = np.log(det)
+    # mortar: fl says how full the joint is here; full joints lap over the edges of the stones
+    fl = sm(f_(70, 3) + .35 * f_(12, 2), .1 - flush, 1.1 - flush); lap = (.0085 * fl - .003) * (1 + .6 * f_(7, 3)); stone = sm(E, lap, lap + .005); edge = 1 - sm(E, 0, .035)
+    off = R.uniform(-1, 1, m)[I]; tilt = .5 * (R.normal(0, .5, m)[I] * X + R.normal(0, .5, m)[I] * Y); grit = f_(2.2, 2)
+    Hs = .66 + .13 * off + .07 * tilt - .16 * edge ** 2 + .42 * (wb(L_, 3) - wb(L_, 40)) + .035 * f_(30, 4); Hm = .30 + .30 * fl + .03 * f_(9, 3) + .015 * grit; H = Hs * stone + Hm * (1 - stone)
+    tone = np.clip(R.normal(0, spread, m), -.2, .16)[I]; hue = R.random(m); t = np.stack([np.where(hue < grey, .995, 1 + warm * .5), np.ones(m), np.where(hue < grey, 1.0, 1 - warm)], 1)[I]
+    C = np.array(base) / 255 * det[..., None] * (.6 + .4 * sat / sat.mean((0, 1))) * (1 + tone + .045 * f_(70, 3))[..., None] * t; l = sm(f_(22, 5, .7), 1.2, 2.1) * (.4 + .6 * sm(f_(90, 2), -.3, .9)); C *= (1 - .20 * l)[..., None]
+    mo = np.array(base) / 255 * [1.0, .965, .91] * ((dark + .10 * (fl - .5)) * (1 + .05 * f_(40, 2) + .035 * grit))[..., None]; C = C * stone[..., None] + mo * (1 - stone[..., None]); cav = np.clip(wb(H, 9) - H, 0, .3); C = C * (1 - .75 * cav)[..., None]
+    return C.clip(0, 1), H.clip(0, 1), .94 + 0 * H
+def rubble(): return coursed(11, 4.8, h=(.13, .235))
 def basalt():
-    C, H, r = masonry(23, rows=10, wmin=.08, wmax=.2, base=(80, 76, 72), mortar=(112, 96, 76), warm=.05, contrast=1.1, lich=.1); R = np.random.default_rng(4); pit = sm(nz(R, 1.6), 1.6, 2.6); return C * (1 - .45 * pit[..., None]), H - .05 * pit, r - .07
-def cobble(): return masonry(31, rows=92, wmin=.042, wmax=.10, base=(170, 154, 128), mortar=(150, 130, 102), joint=.17, kind="pave", depth_var=.20, contrast=.75, edge=.78, chips=1500, warm=.05, lich=.15)
+    C, H, r = coursed(23, 2.5, n=1024, h=(.14, .26), base=(84, 80, 76), warm=.03, contrast=1.0, dark=1.05, flush=.35, spread=.11); R = np.random.default_rng(4); pit = sm(nz(R, 1.6), 1.6, 2.6); return C * (1 - .45 * pit[..., None]), H - .05 * pit, r - .07
+def cobble(): return masonry(31, rows=92, wmin=.042, wmax=.10, base=(170, 154, 128), mortar=(158, 141, 115), joint=.10, kind="pave", depth_var=.20, contrast=.75, edge=.78, chips=1500, warm=.05, lich=.15)
 def plaster():
-    R = np.random.default_rng(8); f = fb(R, 60, 6, .6); g = fb(R, 3, 3); yy, xx = np.mgrid[:N, :N] / N; sw = sum(np.sin(2 * np.pi * (a * xx + b * yy) + 2.2 * fb(R, 90, 2) + c) for a, b, c in ((3, 5, 0), (-4, 6, 1), (2, 7, 2))) / 3; k = cracks(R, 46, .016, .03) * sm(fb(R, 70, 2), -.2, 1.0)
-    so = tile(pic(LAND / "soil.png", 0), N); so = so / so.mean((0, 1)); so = 1 + (so - 1) * .30; C = np.array([184, 161, 129]) / 255 * so * (1 + .055 * f + .03 * g + .03 * sw)[..., None]; H = .5 + .05 * f + .012 * g + .05 * sw; C, _ = flecks(R, 2200, (6, 34), (1, 1), STRAWS, C, H, var=.25); C *= (1 - .35 * k)[..., None]; H -= .07 * k; return C, H, .95 + 0 * H
+    R = np.random.default_rng(8); f = fb(R, 60, 6, .6); g = fb(R, 3, 3); yy, xx = np.mgrid[:N, :N] / N; sw = sum(np.sin(2 * np.pi * (a * xx + b * yy) + 2.2 * fb(R, 90, 2) + c) for a, b, c in ((3, 5, 0), (-4, 6, 1), (2, 7, 2))) / 3; k = cracks(R, 26, .016, .03) * sm(fb(R, 70, 2), -.2, 1.0)
+    so = tile(pic(LAND / "soil.png", 0), N); so = so / so.mean((0, 1)); so = 1 + (so - 1) * .12; C = np.array([186, 170, 146]) / 255 * so * (1 + .055 * f + .03 * g + .03 * sw)[..., None]; H = .5 + .05 * f + .012 * g + .05 * sw; C, _ = flecks(R, 2200, (6, 34), (1, 1), STRAWS, C, H, var=.25); C *= (1 - .22 * k)[..., None]; H -= .07 * k; return C, H, .95 + 0 * H
 def straw():
     R = np.random.default_rng(9); C = np.full((N, N, 3), .20) * [1, .78, .48]; return (*flecks(R, 5200, (120, 420), (3, 7), STRAWS, C, np.zeros((N, N)), curve=.25), .82 + 0 * C[..., 0])
 def strawfloor():
-    R = np.random.default_rng(10); C, H, r = earth(14, (104, 82, 58), 300, 70, .03, 0); d = sm(fb(R, 70, 3), -.9, .9); A, HA = flecks(R, 5200, (34, 150), (1, 4), STRAWS, C, np.zeros((N, N)), curve=.3); w = np.clip(sm(d + .28 * nz(R, 9), .28, .62), 0, 1)[..., None]; B, HB = flecks(R, 900, (30, 120), (1, 3), STRAWS, C, np.zeros((N, N)), curve=.3); return A * w + B * (1 - w), .35 + .35 * HA * w[..., 0] + .30 * HB * (1 - w[..., 0]) + .1 * w[..., 0], .92 + 0 * H
+    R = np.random.default_rng(10); C, H, r = earth(14, (84, 65, 45), 120, 70, .03, 0); d = sm(fb(R, 70, 3), -1.6, .8); A, HA = flecks(R, 5200, (34, 150), (1, 4), STRAWS, C, np.zeros((N, N)), curve=.3); w = np.clip(sm(d + .30 * nz(R, 5) + .22 * nz(R, 1.5), -.1, .9), 0, 1)[..., None]; B, HB = flecks(R, 2600, (30, 120), (1, 3), STRAWS, C, np.zeros((N, N)), curve=.3); return A * w + B * (1 - w), .35 + .35 * HA * w[..., 0] + .30 * HB * (1 - w[..., 0]) + .1 * w[..., 0], .92 + 0 * H
 def mudroof():
     R = np.random.default_rng(15); C, H, r = earth(15, (176, 156, 126), 200, 60, .02, 900); a = tile(pic(LAND / "soil.png", 0), N); l = a @ [.3, .59, .11]; return C * (.35 + .65 * a / a.mean((0, 1))), H + .5 * (l - wb(l, 25)), r
 def floor():

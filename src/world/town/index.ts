@@ -4,25 +4,30 @@ import type { Ctx, Floor2, Land, Light, Solid, Time, Town } from '../types';
 
 // The town is built and baked by tools/world/town (Python). Here it is loaded, lit and given its doors.
 type Rec = { chunk: string; mat: string; n: number; i: number; big: boolean; org: number[]; scale: number; uv: number; lamps: string[]; lod: number[]; box: number[][]; o: [number, number][] };
-type Data = { v: string; bytes: number; indmax: number; parts: Rec[]; solids: Solid[]; floors: Floor2[]; places: Town['places']; lamps: Record<string, { pos?: [number, number, number]; watts?: number; range?: number; fill?: number[]; group?: string[] }>;
+type Data = { v: string; bytes: number; indmax: number; parts: Rec[]; rooms: Record<string, number[]>; solids: Solid[]; floors: Floor2[]; places: Town['places']; lamps: Record<string, { pos?: [number, number, number]; watts?: number; range?: number; fill?: number[]; group?: string[] }>;
   doors: Record<string, { pos: number[]; hinge: number[]; yaw: number; swing: number; start: number; solid: { x: number; z: number; w: number; d: number; yaw: number; y0: number; y1: number } }> };
-const LOOK: Record<string, { rough?: number; metal?: number; bump?: number; side?: THREE.Side; color?: number }> = { straw: { side: THREE.DoubleSide, bump: .8 }, weave: { side: THREE.DoubleSide }, bronze: { metal: .85, rough: .42, color: 0xb98a4a }, ashlar: { bump: .8 } };
+const LOOK: Record<string, { rough?: number; metal?: number; bump?: number; side?: THREE.Side; color?: number }> = { straw: { side: THREE.DoubleSide, bump: .8 }, weave: { side: THREE.DoubleSide }, bronze: { metal: .85, rough: .42, color: 0xb98a4a }, ashlar: { bump: .8 }, limestone: { bump: .6 } };
 const SAME: Record<string, string> = { bronze: 'terracotta', ashlar: 'limestone' };
 const GLOW: Record<Time, number> = { night: 1, glory: 1, predawn: .8, dawn: .25, day: 0, dusk: 1, dark: 1 };
 /** Rooms you can only see from close by, and which house they are in. */
 const NEAR: Record<string, number> = { r_guest: 34, r_upper: 34, r_star: 30, r_hills: 34, r_hall: 60, r_priv: 30, r_naz1: 30, r_naz2: 30 };
 
-/** Plaster that has come away in patches, mud splashed at the foot of walls, soot over lamps, rain streaks. */
-const WEAR_MAP = (wall: boolean, map: boolean) => map ? `vec4 tx = texture2D(map, vMapUv); vec3 base = tx.rgb;
-  ${wall ? `{ vec4 p = texture2D(uPl, vMapUv * 1.92); float h = dot(tx.rgb, vec3(.33)), g = dot(p.rgb, vec3(.33)); float k = vWear.x + (.42 - h) * .55 + (g - .45) * .5; plas = smoothstep(.47, .53, k); float under = smoothstep(.36, .49, k) * (1. - plas); lip = (smoothstep(.44, .50, k) - smoothstep(.50, .56, k)) * .5; base = mix(base * (1. - .38 * under), p.rgb * 1.04, plas); }` : ''}
-  base = mix(base, base * vec3(.52, .44, .35), vWear.y * .85); base *= 1. - .82 * vWear.z; diffuseColor.rgb *= base;` : '';
+/** Shut, these doors hide the room behind them. */
+const ROOM_DOOR: Record<string, string> = { r_guest: 'guest_door', r_upper: 'guest_upper', r_star: 'star_door', r_hills: 'hills_house' };
 
+/** Plaster that has come away in patches, mud splashed at the foot of walls, soot over lamps, rain streaks. */
+const WEAR_MAP = (wall: boolean, map: boolean, room: boolean) => map ? `vec4 tx = texture2D(map, vMapUv); vec3 base = tx.rgb;
+  ${wall ? `{ vec4 p = texture2D(uPl, vMapUv * 1.92); float h = dot(tx.rgb, vec3(.33)), g = dot(p.rgb, vec3(.33)); float k = vWear.x + (.42 - h) * .55 + (g - .45) * .5; plas = smoothstep(.47, .53, k); float under = smoothstep(.36, .49, k) * (1. - plas); lip = (smoothstep(.44, .50, k) - smoothstep(.50, .56, k)) * .5; base = mix(base * (1. - .38 * under), p.rgb * 1.04, plas); }` : ''}
+  base = mix(base, base * ${room ? (wall ? 'vec3(.34, .30, .26)' : 'vec3(.62, .57, .51)') : 'vec3(.52, .45, .37)'}, vWear.y * .88); base *= 1. - ${room ? '.93' : '.82'} * vWear.z; diffuseColor.rgb *= base;` : '';
+
+/** some servers undo the gzip on the way, some do not */
+const unzip = async (b: ArrayBuffer) => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 const casts = (r: Rec) => r.mat !== 'glow' && r.mat !== 'dark' && !(r.chunk.startsWith('lane_') && r.mat !== 'straw');
 
 export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   const base = `${ctx.base}world/town/`; let D!: Data, buf!: ArrayBuffer;
   for (let n = 0; ; n++) {      // the two files belong together; if a new build landed between the two reads, read again
-    D = await fetch(base + 'town.json', { cache: 'no-cache' }).then(r => r.json() as Promise<Data>); buf = await fetch(`${base}town.bin?v=${D.v}`).then(r => r.arrayBuffer()); if (buf.byteLength === D.bytes || n > 3) break; await new Promise(r => setTimeout(r, 500));
+    D = await fetch(base + 'town.json', { cache: 'no-cache' }).then(r => r.json() as Promise<Data>); buf = await unzip(await fetch(`${base}town.bin.gz?v=${D.v}`).then(r => r.arrayBuffer())); if (buf.byteLength === D.bytes || n > 3) break; await new Promise(r => setTimeout(r, 500));
   }
   await MeshoptDecoder.ready;
   const low = ctx.quality === 'low', group = new THREE.Group(); group.name = 'town'; const mgr = new THREE.TextureLoader(), wait: Promise<unknown>[] = [], tex = new Map<string, THREE.Texture>();
@@ -32,7 +37,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   const lights: Record<string, Light> = {}, lampPos: Record<string, THREE.Vector3> = {}, fillPos: Record<string, THREE.Vector3> = {}, level: Record<string, number> = {}, lampSet: Record<string, (v: number) => void> = {}, flames: { m: THREE.Mesh; id: string; seed: number }[] = [];
   const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5.2, 1.9), toneMapped: true }), flameGeo = new THREE.SphereGeometry(.011, 10, 10); { const p = flameGeo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) { const k = 1 - Math.min(1, y / .011) * .75; p.setXYZ(i, p.getX(i) * k, y * 3.1, p.getZ(i) * k); } } }
   for (const [id, l] of Object.entries(D.lamps)) {
-    if (!l.pos) continue; const p = new THREE.Vector3(...l.pos); lampPos[id] = p; level[id] = 1; const big = id.startsWith('hall'), L = ctx.lights.add(p, 0xffc88c, l.watts!, .10, l.range); lights[id] = L; const F = l.fill ? ctx.lights.add(fillPos[id] = new THREE.Vector3(...(l.fill as [number, number, number])), 0xffb27a, l.fill[3], .06, 3.6) : null; if (F) lights[id + ':fill'] = F;
+    if (!l.pos) continue; const p = new THREE.Vector3(...l.pos); lampPos[id] = p; level[id] = 1; const big = id.startsWith('hall'), L = ctx.lights.add(p, 0xffd2a2, l.watts!, .10, l.range); lights[id] = L; const F = l.fill ? ctx.lights.add(fillPos[id] = new THREE.Vector3(...(l.fill as [number, number, number])), 0xffc79a, l.fill[3], .06, 3.6) : null; if (F) lights[id + ':fill'] = F;
     const m = new THREE.Mesh(flameGeo, flameMat); m.position.copy(p); if (big) m.scale.setScalar(2.6); group.add(m); flames.push({ m, id, seed: id.length * 3.7 + p.x }); lampSet[id] = v => { level[id] = v; L.set(v); F?.set(v); m.visible = v > .02; };
   }
   const uGlow = { value: 1 }, gates: Record<string, { value: number }> = {}, gateOf: Record<string, string> = { guest: 'guest_door', guest_upper: 'guest_upper', star: 'star_door', hills: 'hills_house' };
@@ -51,19 +56,19 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
       s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 lamp; attribute vec4 wear; varying vec4 vWear; varying vec4 vLamp; varying float vSky; uniform vec3 uLamp[3], uFill[3]; flat varying vec3 vF0; flat varying vec3 vF1; flat varying vec3 vF2; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvLamp = lamp; vWear = wear; vSky = color.a * color.a; vLP0 = (viewMatrix * vec4(uLamp[0], 1.)).xyz; vLP1 = (viewMatrix * vec4(uLamp[1], 1.)).xyz; vLP2 = (viewMatrix * vec4(uLamp[2], 1.)).xyz; vF0 = (viewMatrix * vec4(uFill[0], 1.)).xyz; vF1 = (viewMatrix * vec4(uFill[1], 1.)).xyz; vF2 = (viewMatrix * vec4(uFill[2], 1.)).xyz;')
         .replace('#include <color_vertex>', 'vColor = vec4(color.rgb * 1.6, 1.);');
       s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec4 vWear; ${wall ? 'uniform sampler2D uPl, uPlN; float plas = 0., lip = 0.;' : ''} varying vec4 vLamp; varying float vSky; uniform float uG0, uG1, uG2, uGlow; flat varying vec3 vF0; flat varying vec3 vF1; flat varying vec3 vF2; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() { vec3 bounced = vec3(0.);`)
-        .replace('#include <map_fragment>', WEAR_MAP(wall, !!m.map))
+        .replace('#include <map_fragment>', WEAR_MAP(wall, !!m.map, room))
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness${m.normalMap ? ' * texture2D(normalMap, vNormalMapUv).b' : ''}; ${wall ? 'roughnessFactor = mix(roughnessFactor, .95, plas);' : ''}`)
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', (wall ? 'mapN = mix(mapN, texture2D(uPlN, vNormalMapUv * 1.92).xyz * 2. - 1., plas); mapN.y += lip;' : '') + 'mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale;'))
         .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight );
           { vec3 q = pointLight.position; float v = 1.; bool mine = false; if (distance(q, vLP0) < .16) { v = vLamp.x * uG0; mine = true; } else if (distance(q, vLP1) < .16) v = vLamp.y * uG1; else if (distance(q, vLP2) < .16) v = vLamp.z * uG2; else if (min(distance(q, vF0), min(distance(q, vF1), distance(q, vF2))) < .1) v = 0.;
-            directLight.color *= v;${room ? ' if (mine) bounced = pointLight.color * vec3(1., .88, .70) * vLamp.w * vLamp.w * ' + D.indmax.toFixed(2) + ';' : ''} }`))
+            directLight.color *= v * dot(q + vViewPosition, q + vViewPosition) / (dot(q + vViewPosition, q + vViewPosition) + .28);${room ? ' if (mine) bounced = pointLight.color * vec3(1.36, 1.30, 1.18) * vLamp.w * vLamp.w * ' + D.indmax.toFixed(2) + ';' : ''} }`))
         .replace('#include <lights_fragment_end>', `irradiance *= ${room ? 'vSky' : '(.16 + .84 * vSky)'}; ${room ? '' : `bounced = vec3(1., .60, .28) * uGlow * vLamp.w * vLamp.w * ${(D.indmax * 6).toFixed(2)};`} irradiance += bounced;
           #if defined(USE_ENVMAP) && defined(STANDARD)
           radiance *= vSky; iblIrradiance *= ${room ? 'vSky' : '(.16 + .84 * vSky)'}; radiance += bounced * .12;
           #endif
           #include <lights_fragment_end>`);
     };
-    m.customProgramCacheKey = () => 'town3' + wall + !!m.map + room + (r.mat === 'dark'); mats.set(key, m); return m;
+    m.customProgramCacheKey = () => 'town5' + wall + !!m.map + room + (r.mat === 'dark'); mats.set(key, m); return m;
   }
   // ---- geometry. Streets are one batch per material with three levels of detail per house; rooms, doors and whatever a lamp shines on are meshes of their own.
   type Item = { box: THREE.Box3; at: number; set(l: number): void }; const items: Item[] = [], chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {}, batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>();
@@ -80,13 +85,19 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     if (!room && !door && !r.lamps.length) { (batches.get(r.mat) || batches.set(r.mat, []).get(r.mat)!).push({ r, lods, box, m: new THREE.Matrix4().makeScale(r.scale, r.scale, r.scale).setPosition(org) }); continue; }
     const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = casts(r) && !room; m.receiveShadow = true; m.name = r.chunk + ':' + r.mat;
     if (door) { const id = r.chunk.slice(2); let q = doorG[id]; if (!q) { q = doorG[id] = new THREE.Group(); q.position.copy(org); group.add(q); } q.add(m); continue; }
-    m.position.copy(org); if (!room) { group.add(m); const cast = m.castShadow; items.push({ box, at: 0, set(l) { m.visible = l < 3; m.castShadow = cast && l < 2; if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
+    m.position.copy(org); if (!room) { group.add(m); let cast: THREE.Mesh | null = m.castShadow ? m : null;
+      if (cast && lods.length > 1) {      // a coarser twin throws the shadow and is never drawn itself
+        m.castShadow = false; const s = new THREE.Mesh(lods[1], m.material), draw = lods[1].drawRange; cast = s; s.scale.copy(m.scale); s.position.copy(org); s.castShadow = true; s.name = m.name + ':shadow'; s.onBeforeRender = () => { draw.count = 0; }; s.onAfterRender = () => { draw.count = Infinity; }; group.add(s);
+      }
+      items.push({ box, at: 0, set(l) { m.visible = l < 3; if (cast) { cast.castShadow = l < 2; if (cast !== m) cast.visible = l < 2; } if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
     let c = chunks.get(r.chunk); if (!c) { c = { g: new THREE.Group(), box: new THREE.Box3() }; c.g.name = r.chunk; chunks.set(r.chunk, c); group.add(c.g); } c.g.add(m); c.box.union(box);
   }
   for (const [mat, L] of batches) {
     const G = L.map(p => p.lods.map((g, i) => { const q = i ? compact(g) : g; q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; if (q.index!.array instanceof Uint16Array) q.setIndex(new THREE.BufferAttribute(new Uint32Array(q.index!.array), 1)); return q; })), all = G.flat();
     const b = new THREE.BatchedMesh(L.length, all.reduce((a, g) => a + g.attributes.position.count, 0), all.reduce((a, g) => a + g.index!.count, 0), material(L[0].r)); b.name = 'streets:' + mat; b.castShadow = casts(L[0].r); b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false;
-    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); items.push({ box: p.box, at: 0, set(l) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); } }); }); group.add(b); G.flat().forEach(g => g.dispose());
+    // shadows: only what is near throws one, and always from the coarser copy
+    const lod: number[] = [], near: number[][] = [], show = (v: boolean) => { for (let i = 0; i < L.length; i++) if (lod[i] === 2) b.setVisibleAt(i, v); else if (lod[i] === 0 && near[i].length > 1) b.setGeometryIdAt(i, near[i][v ? 0 : 1]); }, before = b.onBeforeShadow; b.onBeforeShadow = function (this: any, ...a: any[]) { show(false); (before as any).apply(this, a); }; b.onAfterShadow = () => show(true); group.add(b); G.flat().forEach(g => g.dispose());
+    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); items.push({ box: p.box, at: 0, set(l) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); lod[id] = l; if (l < 3) near[id] = ids; } }); });
   }
   group.traverse(o => { if (o.parent && !(o as THREE.Mesh).isMesh) o.updateMatrix(); });
   // ---- doors
@@ -97,14 +108,17 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   }
   const lamps: Town['lamps'] = {}; for (const [id, l] of Object.entries(D.lamps)) lamps[id] = { set: v => (l.group || [id]).forEach(k => lampSet[k]?.(v)) };
   await Promise.all(wait);
-  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [9, 34, 260] : ctx.quality === 'mid' ? [16, 55, 700] : [22, 70, 1200]; let time: Time = 'night', want = 1;
+  const within = (id: string, box: THREE.Box3) => { const r = D.rooms[id]; if (!r) return box.containsPoint(cam); const x = cam.x - r[0], z = cam.z - r[2], c = Math.cos(r[3]), s = Math.sin(r[3]); return Math.abs(cam.y - r[1]) < r[5] / 2 && Math.abs(x * c - z * s) < r[4] / 2 && Math.abs(x * s + z * c) < r[6] / 2; };
+  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [7, 26, 260] : ctx.quality === 'mid' ? [10, 34, 700] : [13, 42, 1200], IN = [1, 7, 60]; let time: Time = 'night', want = 1, inside = '';
   return {
     group, solids, floors: D.floors, places: D.places, doors, lamps,
     setTime(t) { time = t; want = GLOW[t]; void time; },
     update(dt, t, c) {
       uGlow.value += (want - uGlow.value) * Math.min(1, dt * 1.5); c.getWorldPosition(cam);
-      for (const [id, k] of chunks) { const d = k.box.distanceToPoint(cam); k.g.visible = d < (NEAR[id] ?? 420) * (low ? .7 : 1); }
-      if (cam.distanceToSquared(seenAt) > 1) { seenAt.copy(cam); for (const i of items) { const d = i.box.distanceToPoint(cam), e = i.at, l = d < K[0] + (e < 1 ? 2 : 0) ? 0 : d < K[1] + (e < 2 ? 4 : 0) ? 1 : d < K[2] ? 2 : 3; if (l !== i.at || !(i as any).on) { i.at = l; (i as any).on = true; i.set(l); } } }
+      let now = ''; for (const [id, k] of chunks) if (within(id, k.box)) now = id;
+      for (const [id, k] of chunks) { const d = k.box.distanceToPoint(cam), door = ROOM_DOOR[id]; k.g.visible = d < (NEAR[id] ?? 420) * (low ? .7 : 1) && (d < 7 || !door || gates[door].value > .05) && (now === '' || now === id || d < 1.5 && !!door && gates[door].value > .05); }
+      // indoors you see the street only through a doorway: a few metres of it are enough
+      if (now !== inside || cam.distanceToSquared(seenAt) > 1) { const J = now ? IN : K; inside = now; seenAt.copy(cam); for (const i of items) { const d = i.box.distanceToPoint(cam), e = i.at, l = d < J[0] + (e < 1 ? 2 : 0) ? 0 : d < J[1] + (e < 2 ? 4 : 0) ? 1 : d < J[2] ? 2 : 3; if (l !== i.at || !(i as any).on) { i.at = l; (i as any).on = true; i.set(l); } } }
       for (const f of flames) { const l = level[f.id]; if (l <= .02) continue; const n = Math.sin(t * 9 + f.seed) * .5 + Math.sin(t * 17.3 + f.seed * 2) * .3; f.m.scale.y = (f.id.startsWith('hall') ? 2.6 : 1) * (1 + .16 * n) * (.4 + .6 * l); f.m.rotation.z = n * .06; f.m.visible = cam.distanceToSquared(f.m.position) < 2500; }
     },
     dispose() { group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); for (const m of mats.values()) m.dispose(); for (const t of tex.values()) t.dispose(); for (const l of Object.values(lights)) l.remove(); },

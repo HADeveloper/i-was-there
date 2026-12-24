@@ -40,14 +40,15 @@ def moving_door(id, x, y, z, w, h, yaw=0, swing=1.45, start=0., tint=.75):
     """a real door: its own little mesh round its hinge; swings inwards (towards local -z)"""
     ch = "d_" + id; p = W(x, y, z)
     with Frame(ch, x, y, z, yaw): door_leaf(w, h, tint=tint); c = W(w / 2, h / 2, 0); DOORS[id] = dict(pos=c, hinge=p, yaw=yawW(), swing=swing, start=start, solid=dict(x=c[0], z=c[2], w=w, d=.12, yaw=yawW(), y0=p[1] - .2, y1=p[1] + h))
-def frame_stones(x, z, w, h, y=0, tint=1., wood=True, t=.34, seed=0):
+def frame_stones(x, z, w, h, y=0, tint=1., wood=True, t=.34, seed=0, chip=.05):
     """dressed jambs, a threshold and a lintel round an opening in a wall whose face is at local z, facing +z"""
     yy = y; k = 0
+    for s in (-1, 1): rbox('plaster', (x + s * (w / 2 + .08), y + h / 2, z - t / 2 + .035), (.15, h, t - .04), n=2, amp=0, tint=.62, drop={(1, -1), (1, 1)})      # mortar between the stones
     while yy < y + h - .02:
         hh = min(.26 + .07 * ((k * 5 + seed) % 3), y + h - yy); hh = hh if y + h - yy - hh > .12 else y + h - yy
-        for s in (-1, 1): ww = .20 + .13 * ((k + (s > 0) + seed) % 2); rbox("limestone", (x + s * (w / 2 + ww / 2 - .02), yy + hh / 2, z - t / 2 + .045), (ww, hh - .012, t), r=.10, amp=.012, tint=tint * (.9 + .05 * ((k * 3 + seed) % 4)))
+        for s in (-1, 1): ww = .20 + .13 * ((k + (s > 0) + seed) % 2); rbox("limestone", (x + s * (w / 2 + ww / 2 - .02), yy + hh / 2, z - t / 2 + .045), (ww, hh + .010, t), r=.07, amp=.012, tint=tint * (.9 + .05 * ((k * 3 + seed) % 4)), drop={(1, -1), (1, 1)})
         yy += hh; k += 1
-    if wood: rbox("planks", (x, y + h + .09, z - t / 2 + .05), (w + .62, .17, t + .02), r=.16, amp=.012, grain=0, tint=.62)
+    if wood: rbox("planks", (x, y + h + .09, z - t / 2 + .05), (w + .62, .17, t + .02), r=.16, amp=.016, grain=0, tint=.62, chip=chip)
     else: rbox("limestone", (x, y + h + .13, z - t / 2 + .06), (w + .66, .27, t + .02), r=.10, amp=.02, tint=tint)
 def window(side_pts, i, u, v, w=.34, h=.42, lit=False, depth=.30):
     """bars, a wooden lintel and a dark or glowing back; side_pts is the block ring, i the side"""
@@ -61,6 +62,11 @@ def block(x0, x1, z0, z1, h, par=.45, doors=(), wins=(), mat="rubble", base=-1.6
     """one house volume. doors: (side,u,w,h,y). wins: (side,u,v,w,h,lit)"""
     kit.WEAR['top'] = h + par; pts = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; holes = [(s, u - w / 2, u + w / 2, y, y + hh) for s, u, w, hh, y in doors] + [(s, u - w / 2, u + w / 2, v, v + hh) for s, u, v, w, hh, _ in wins] + list(extra)
     tp = ring(mat, pts, base, h + par, holes, cell=cell or CELL, coarse={2: 2} if cell is None else None, depth=depth, thick=.34, tint=tint, skip=skip, low=[(*g, h + .03) for g in gaps]); caps(mat if mat != "plaster" else "plaster", tp, .30, h, tint=tint)
+    if mat == "rubble" and base == -1.6 and x1 - x0 > 1.6:      # bigger squared stones bond the front corners
+        for sx, xx in ((-1, x0), (1, x1)):
+            y, k = -.12, int(abs(x0 * 7 + z1 * 3)) % 2; q = np.random.default_rng(int(abs(x0 * 31 + z1 * 17 + xx * 5)) + 3)
+            while y < h + par - .30:
+                hh = q.uniform(.22, .33); L, D = (q.uniform(.40, .56), q.uniform(.24, .30)) if k % 2 else (q.uniform(.24, .30), q.uniform(.40, .56)); o = .030 - .012 * y; rbox("limestone", (xx + sx * (o - L / 2), y + hh / 2, z1 + o - D / 2), (L, hh - .012, D), r=.09, amp=.016, tint=np.asarray(tint) * q.uniform(.86, 1.0), drop={(0, -sx), (2, -1), (1, -1)}); y += hh; k += 1
     if roof: slab("mudroof", x0 + .26, x1 - .26, z0 + .26, z1 - .26, h, .45, .05, .02)
     for s, u, v, w, hh, lit in wins: window(pts, s, u, v, w, hh, lit)
     for s in beams:                      # roof beams poke through the wall
@@ -104,8 +110,9 @@ def lane(l):
             for k in (0, -1): e = P[:, k]; Q = np.stack([e, e - [0, .45, 0]]); grid("cobble", Q, np.stack([SS[:, k][None].repeat(2, 0) / 2.6, np.array([[0], [.17]]).repeat(len(S), 1)], -1), flip=(k == 0) == up)
             lo = 0 if ya < yb else -1; e = P[lo]; hd = -d[lo] if lo == 0 else d[lo]
             if abs(ya - yb) > .05:   # worn kerb stones hold the front of each step
-                q = -w / 2 + .1; yaw = math.atan2(-nn[lo][1], nn[lo][0])
-                while q < w / 2 - .15: g = min(rng.uniform(.28, .62), w / 2 - q); c = m[lo] + nn[lo] * (q + g / 2) - hd * .09; dip = .035 * math.exp(-((q + g / 2) / .7) ** 2); rbox("limestone", (c[0], y - .10 - dip, c[1]), (g - .02, .25, .27), yaw=yaw + rng.uniform(-.05, .05), r=.2, amp=.022, tint=rng.uniform(.8, .98)); q += g
+                Q = np.stack([e, e - [0, .4, 0]]) + np.array([hd[0], 0, hd[1]]) * .022; grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=(lo == 0) != up, tint=.75)
+                q = -w / 2 + .1; yaw = math.atan2(-nn[lo][1], nn[lo][0]); back = 1 if -hd @ [math.sin(yaw), math.cos(yaw)] > 0 else -1; hid = {(1, -1), (2, back), (0, 1), (0, -1)}
+                while q < w / 2 - .15: g = min(rng.uniform(.28, .62), w / 2 - q); c = m[lo] + nn[lo] * (q + g / 2) - hd * .09; dip = .035 * math.exp(-((q + g / 2) / .7) ** 2); rbox("limestone", (c[0], y - .10 - dip, c[1]), (g - .004, .25, .27), yaw=yaw + rng.uniform(-.05, .05), r=.2, amp=.022, tint=rng.uniform(.8, .98), drop=hid); q += g
             else: Q = np.stack([e, e - [0, .4, 0]]); grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=(lo == 0) != up)
             c = sm((a + b) / 2); dd = sm(b) - sm(a); FLOORS.append(dict(x=c[0], z=c[1], w=w, d=float(np.linalg.norm(dd)) + .16, yaw=math.atan2(-dd[0], -dd[1]), y=y))
 

@@ -3,7 +3,7 @@ import pathlib, sys
 import numpy as np, cv2
 from PIL import Image
 import paint
-USE = set()
+USE = set(); QN = dict(rubble=58, strawfloor=62, limestone=66); QC = dict(rubble=70, strawfloor=70, straw=70)
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parents[2]; RAW = ROOT / "art/raw/town"; LIB = ROOT / "tools/library/raw"; OUT = ROOT / "public/world/town"; WORK = HERE / "work"; OUT.mkdir(parents=True, exist_ok=True); WORK.mkdir(exist_ok=True); R = np.random.default_rng(5)
 blur = lambda a, s: cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REFLECT)
 from textures_util import *
@@ -27,5 +27,5 @@ def run(n):
     np.save(WORK / f"h_{n}.npy", cv2.resize(np.clip(h, 0, 1).astype(np.float32), (h.shape[0] // 2,) * 2, interpolation=cv2.INTER_AREA)); l = lum(a); fine = l - wb(l, 2.5)
     H = (h * k + fine * .35) * 22; gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * .5; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * .5; M = np.stack([-gx, gy, np.ones_like(H)], -1); M /= np.linalg.norm(M, axis=-1, keepdims=True)
     o = np.clip(np.stack([M[..., 0] * .5 + .5, M[..., 1] * .5 + .5, rough], -1), 0, 1); o = cv2.resize(o.astype(np.float32), (sn, sn), interpolation=cv2.INTER_AREA); (OUT / f"{n}_n.jpg").unlink(missing_ok=True)
-    Image.fromarray((o * 255 + .5).astype(np.uint8)).save(OUT / f"{n}_n.webp", quality=80, method=6, use_sharp_yuv=True); Image.fromarray((cv2.resize(a, (sc, sc), interpolation=cv2.INTER_AREA) * 255 + .5).astype(np.uint8)).save(OUT / f"{n}.webp", quality=80, method=6); print(n, kind, (OUT / f"{n}.webp").stat().st_size // 1024, (OUT / f"{n}_n.webp").stat().st_size // 1024, "KB", flush=True)
+    Image.fromarray((o * 255 + .5).astype(np.uint8)).save(OUT / f"{n}_n.webp", quality=QN.get(n, 80), method=6, use_sharp_yuv=True); Image.fromarray((cv2.resize(a, (sc, sc), interpolation=cv2.INTER_AREA) * 255 + .5).astype(np.uint8)).save(OUT / f"{n}.webp", quality=QC.get(n, 80), method=6); print(n, kind, (OUT / f"{n}.webp").stat().st_size // 1024, (OUT / f"{n}_n.webp").stat().st_size // 1024, "KB", flush=True)
 for n in (sys.argv[1:] or SPEC): run(n)

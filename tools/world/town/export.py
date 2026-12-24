@@ -49,13 +49,14 @@ def run(fast):
     # soot: a black tongue on the wall over every lamp
     wear = np.concatenate([c["X"] for c in ch])
     for k in names:
-        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip(1.15 * np.exp(-(h / (.13 + .16 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.1), 0, 1))
+        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip(1.25 * np.exp(-(h / (.15 + .19 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.5), 0, 1))
     # ---- drop what nobody can see: buried faces, undersides of stones
     seen = (ao > .004) | (ind > .0004) | isroom
     for k in names: seen[vis[k][0]] |= vis[k][1] > .02
     for i, c in enumerate(ch):
         if c["c"][:2] in ("r_", "d_") or c["m"] in ("glow", "dark"): continue
-        c["F"] = c["F"][seen[off[i]:off[i + 1]][c["F"]].any(1)]
+        f = c["F"]; long = (np.linalg.norm(c["P"][f] - c["P"][f[:, [1, 2, 0]]], axis=2).max(1) > .2) & (c["m"] == "planks")      # poles whose two ends are both buried still show in the middle
+        c["F"] = f[seen[off[i]:off[i + 1]][f].any(1) | long]
     ch2 = [c for c in ch if len(c["F"])]; keepi = [i for i, c in enumerate(ch) if len(c["F"])]
     # ---- pack
     buf = []; rec = []; pos = 0
@@ -68,8 +69,8 @@ def run(fast):
         if door: lv[:, :3] = 0; near = []
         us = float(np.abs(c["U"]).max()) + 1e-6; col = np.concatenate([np.clip(c["T"] / 1.6, 0, 1), A[:, None]], 1); f = c["F"]; g = b - a > 65535; pq = np.zeros((b - a, 4), np.int16); pq[:, :3] = np.round(q / sc * (4095 if c['c'][:2] != 'r_' else 8191)) * (8 if c['c'][:2] != 'r_' else 4); nq = np.zeros((b - a, 4), np.int8); nq[:, :3] = np.round(N[a:b] * 31) * 4
         rec.append(dict(chunk=c["c"], mat=c["m"], n=int(b - a), i=int(f.size), big=bool(g), org=[round(float(x), 5) for x in org], scale=sc, uv=us, lamps=near, box=[[round(float(x), 2) for x in p.min(0)], [round(float(x), 2) for x in p.max(0)]],
-            o=[put(pq), put(nq), put((np.round(c["U"] / us * 16383) * 4).astype(np.uint16)), put((np.round(col * 63) * 4).astype(np.uint8)), put(np.minimum(np.round(lv * 85) * 3, 255).astype(np.uint8)), put((np.round(np.clip(wear[a:b], 0, 1) * 63) * 4).astype(np.uint8)), put(f.astype(np.uint32 if g else np.uint16))]))
+            o=[put(pq), put(nq), put((np.round(c["U"] / us * (16383 if c['c'][:2] == 'r_' else 8190)) * (4 if c['c'][:2] == 'r_' else 8)).astype(np.uint16)), put((np.round(col * 63) * 4).astype(np.uint8)), put(np.minimum(np.round(lv * 85) * 3, 255).astype(np.uint8)), put((np.round(np.clip(wear[a:b], 0, 1) * 63) * 4).astype(np.uint8)), put(f.astype(np.uint32 if g else np.uint16))]))
     (kit.WORK / "town.raw.bin").write_bytes(b"".join(buf)); R = lambda o: round(o, 4) if isinstance(o, float) else {k: R(v) for k, v in o.items()} if isinstance(o, dict) else [R(v) for v in o] if isinstance(o, (list, tuple)) else (R(float(o)) if isinstance(o, np.floating) else o)
-    (kit.WORK / "town.raw.json").write_text(json.dumps(R(dict(indmax=INDMAX, parts=rec, solids=kit.SOLIDS, floors=kit.FLOORS, places=kit.PLACES, doors=kit.DOORS, lamps=kit.LAMPS)), separators=(",", ":")))
+    (kit.WORK / "town.raw.json").write_text(json.dumps(R(dict(indmax=INDMAX, parts=rec, solids=kit.SOLIDS, floors=kit.FLOORS, places=kit.PLACES, doors=kit.DOORS, lamps=kit.LAMPS, rooms=kit.ROOMS)), separators=(",", ":")))
     print("wrote", round(pos / 1e6, 2), "MB", len(rec), "parts; tris by chunk:", {k: sum(len(c["F"]) for c in ch if c["c"] == k) // 1000 for k in sorted({c["c"] for c in ch})}, "solids", len(kit.SOLIDS), "floors", len(kit.FLOORS), round(time.time() - t0, 1), "s")
     import subprocess; q = subprocess.run(["node", str(kit.HERE / "pack.mjs")], capture_output=True, text=True); print(q.stdout, q.stderr[-800:])
