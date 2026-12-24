@@ -22,7 +22,7 @@ const HINT: Record<string, [string, string]> = { hold: ['Hold E, or press and ho
 
 export class Director {
   private tasks: { f: (dt: number) => unknown; ok: (v: unknown) => void; no: (e: Error) => void }[] = []; private stopped = false; private shot = ''; private place: string; private marker = new Marker(); private aim = new Marker(); private speaker: Person | null = null; private journey: Promise<void> | null = null; private open = new Map<string, number>(); private halo: { remove(): void } | null = null;
-  private fires = new Map<string, ReturnType<World['land']['fire']>>(); private zoo = new Map<string, Animal>(); private flocks: Flock[] = []; private skip = false; private roles = new Map<string, Role>(); private carried: THREE.Object3D | null = null; private t = 0; private many = 1; private idle = 0; private base = 1; private lean = 0;
+  private fires = new Map<string, ReturnType<World['land']['fire']>>(); private zoo = new Map<string, Animal>(); private flocks: Flock[] = []; private skip = false; private roles = new Map<string, Role>(); private carried: THREE.Object3D | null = null; private t = 0; private many = 1; private idle = 0; private base = 1; private lean = 0; private still = 0; private turn = 0;
   constructor(private S: Story, private g: Staging, private w: World, private snd: Sound, private hud: Hud, private set: Settings) { this.place = g.place; w.scene.add(this.marker.sprite, this.aim.sprite); this.aim.kind = 'do'; hud.subs = set.subs; w.camera.add(hud.panel); hud.panel.position.set(0, -.18, -1.7); this.many = S.beats.length; }
 
   /** Every frame, after the world has moved and before the controls are cleared. */
@@ -37,7 +37,12 @@ export class Director {
     const w = this.w, c = w.ctl; if (c.x || c.z || this.journey) this.lean = 0;
     else if (who && this.base === 1) { const p = who.group.position.clone(); p.y += 1.3; const d = p.sub(w.head), far = d.length(); if (far > 1.7 && d.normalize().dot(w.gaze) > .82) this.lean = 1.6; }
     this.lean = Math.max(0, this.lean - dt); w.zoom = this.lean > 0 ? Math.max(this.base, 1.32) : this.base;
+    // Left alone for a moment, your eyes find whoever is speaking.
+    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
+    const p = who.group.position, h = w.head, far = Math.hypot(p.x - h.x, p.z - h.z); if (far > 14 || far < .5) return; let dy = Math.atan2(h.x - p.x, h.z - p.z) - w.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = Math.atan2(p.y + this.tall(who) - h.y, far) - w.pitch;
+    if (Math.hypot(dy, dp) < (this.turn ? .06 : .38)) { this.turn = 0; return; } this.turn = Math.min(1, this.turn + dt * 1.5); const k = this.turn * Math.min(1, dt * 1.8); w.yaw += dy * k; w.pitch += dp * k;
   }
+  private tall(who: Person) { for (const [id, p] of this.w.cast) if (p === who) { const q = this.roles.get(id)?.pose || ''; return /ground|kneel|bow|lie|sleep/.test(q) ? .95 : /sit/.test(q) ? 1.2 : 1.5; } return 1.5; }
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
   stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.zoom = 1; this.w.crouch(0); }
