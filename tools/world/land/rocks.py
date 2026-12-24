@@ -8,9 +8,9 @@ def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) 
 def sdf(U, Y, V):
     """u towards the fire, y up, v to the side; the mouth is at u = 0"""
     P = (U, Y, V); w = noise3(P, 6, 1); e = lambda c, r: (np.sqrt(((U - c[0]) / r[0]) ** 2 + ((Y - c[1]) / r[1]) ** 2 + ((V - c[2]) / r[2]) ** 2) - 1) * min(r)
-    d = smin(e((-6.2, .4, -.5), (6.6, 3.7, 6.2)), e((-7.5, .2, 5.6), (5.2, 2.5, 4.6)), 1.4); d = smin(d, e((-5.5, -.2, -6.6), (3.8, 2.1, 3.0)), .9); d = smin(d, e((-1.6, -.4, 4.4), (1.8, 1.5, 1.5)), .4); d += .38 * w + .16 * noise3(P, 2.4, 2)
-    y = Y + .28 * noise3((U, Y * .3, V), 5, 3) + V * .04; b = y / .62; f = b - np.floor(b); lay = np.floor(b); r = np.random.default_rng(5).random(64); d += .34 * (r[(lay.astype(int) + 20) % 64] - .5) + .16 * ss(.80, .95, f) - .10 * ss(.0, .5, f) * (1 - ss(.5, .85, f))      # beds of stone, each set in or out
-    c = np.abs(noise3(P, 3.2, 7)); d += .30 * np.exp(-(c / .10) ** 2)                                                                          # cracks
+    d = smin(e((-6.2, .4, -.5), (6.6, 3.7, 6.2)), e((-7.5, .2, 5.6), (5.2, 2.5, 4.6)), 1.4); d = smin(d, e((-5.5, -.2, -6.6), (3.8, 2.1, 3.0)), .9); d = smin(d, e((-1.6, -.4, 4.4), (1.8, 1.5, 1.5)), .4); d += .42 * w + .20 * noise3(P, 2.4, 2) + .07 * noise3(P, 1.1, 12)
+    y = Y + .28 * noise3((U, Y * .3, V), 5, 3) + V * .04; b = y / .62; f = b - np.floor(b); lay = np.floor(b); r = np.random.default_rng(5).random(64); d += .25 * (r[(lay.astype(int) + 20) % 64] - .5) + .07 * ss(.80, .95, f) - .08 * ss(.0, .5, f) * (1 - ss(.5, .85, f))      # beds of stone, each set in or out
+    c = np.abs(noise3(P, 3.2, 7)); d += .07 * np.exp(-(c / .10) ** 2)                                                                          # cracks
     h = np.maximum(np.abs(V + .15) / 2.75, 0) ** 2.4 + (np.maximum(Y, 0) / (2.25 - .16 * np.clip(-U, 0, 5))) ** 2.4; hol = (h ** (1 / 2.4) - 1) * 1.7; hol = np.maximum(hol, -(U + 4.7 + .5 * np.cos(V)) ) + .16 * noise3(P, 1.7, 9) + .10 * ss(.78, .95, f)
     return -smin(-d, hol, .22)
 def net(s):
