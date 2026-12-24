@@ -30,6 +30,7 @@ wad = np.abs(noise(190, 8) + .35 * noise(60, 9)); H -= wild * (3.2 + 1.2 * noise
 H = G(H, 1.2)
 
 # 2 roads: a smoothed profile cut into the slope
+LANE = 1.0          # metres beyond a lane's edge that stay under it (a grid cell and a bit)
 path = np.zeros((N, N)); wheel = np.zeros((N, N)); lanes = []
 def line(pts, w, ys=None, soft=5., keep=None):
     global H
@@ -103,6 +104,18 @@ for k, r0 in (("fold", 3.4), ("camp", 2.8), ("magicamp", 4), ("hills", 9)): path
 path = np.maximum(path, .85 * (1 - ss(0, 1.5, pen)))
 H += (.25 + .75 * wild) * (1 - path) * (1 - .7 * terrace) * (.11 * noise(5.5, 95) + .05 * np.abs(noise(3.4, 96))) + wild * (1 - path) * (.05 * noise(2.6, 91) + .02 * noise(1.6, 92)); rock *= 1 - path
 
+# the lanes have the last word: no earth above the paving, whatever the houses beside them did
+if tp.exists():
+    for l in L:
+        q, w_ = [list(v) for v in l["pts"]], l.get("w", 2.4)
+        for end in (0, -1):          # where a lane leaves the town the ground climbs or falls away gently from its last stone
+            a, b = q[end], q[1 if end == 0 else -2]; n = np.hypot(a[0] - b[0], a[2] - b[2]); ux, uz = (a[0] - b[0]) / n, (a[2] - b[2]) / n
+            if np.hypot(a[0], a[2] * 1.3) > 27: e = [[a[0] + ux * d_, a[1] + max(0, d_ - 1.5) * .2, a[2] + uz * d_] for d_ in (1.5, 16)]; q = e[::-1] + q if end == 0 else q + e
+        for a, b in zip(q[:-1], q[1:]):
+            dx, dz = b[0] - a[0], b[2] - a[2]; t = (((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz)).clip(0, 1); r = np.hypot(X - a[0] - t * dx, Z - a[2] - t * dz) - w_ / 2 - LANE
+            H = np.where(r < 4, np.minimum(H, a[1] + (b[1] - a[1]) * t - .06 + np.maximum(r, 0) * 1.1), H)
+    r = np.hypot(np.maximum(np.abs(X) - 7.3, 0), np.maximum(np.abs(Z - .25) - 5.95, 0)) - LANE; H = np.where(r < 1.6, np.minimum(H, 41.75 - .05 + np.maximum(r, 0) * 1.5), H)
+
 # 6 write
 lo_, hi = float(H.min()) - .5, float(H.max()) + .5; K = (hi - lo_) / 65535; I = np.round((H - lo_) / K).astype(np.uint16); H = I * K + lo_; D = I.copy(); D[:, 1:] = I[:, 1:] - I[:, :-1]; D[1:, 0] = I[1:, 0] - I[:-1, 0]; b = D.tobytes(); by = np.frombuffer(b, np.uint8).reshape(-1, 2); z = gzip.compress(by[:, 0].tobytes() + by[:, 1].tobytes(), 9); (OUT / "height.bin.gz").write_bytes(z)
 grass = np.clip(.62 + .33 * noise(22, 93) + .22 * noise(7, 94), 0, 1) * (1 - .93 * desert) * (1 - path) * (1 - .8 * rock); im = np.stack([rock, grass, path], -1); im = np.clip(im * 255 + .5, 0, 255).astype(np.uint8)
@@ -119,12 +132,14 @@ nT = len(trees); k = 0
 while k < 46:
     x, z = R.uniform(-470, 300), R.uniform(-470, 470)
     if tx(desert, x, z) < .3 and tx(path, x, z) < .02 and tx(near, x, z) < .3 and tx(terrace, x, z) < .1 and free(x, z, 14): tree(0 if R.random() < .6 else 1, x, z, R.uniform(.6, 1.05)); k += 1
-for a, x, z, s in ((1, -146.4, -239.4, 1.15), (0, -325.5, 158.5, 1.2), (2, -349, 139, 1.0), (2, -351.5, 143, .85), (2, 66, 38, 1.05), (2, -66, -12, .95), (1, 199, 171.5, .95), (0, 239, 158, 1.0), (1, 128, 281, .9)): tree(a, x, z, s)
+for a, x, z, s in ((1, -146.4, -239.4, 1.15), (0, -325.5, 158.5, 1.2), (2, -349, 139, 1.0), (2, -351.5, 143, .85), (2, 66, 38, 1.05), (2, -66, -12, .95), (1, 194, 179, .95), (0, 239, 158, 1.0), (1, 128, 281, .9)): tree(a, x, z, s)
 out = list(walls)
-cs_, sn_ = np.cos(-.45), np.sin(-.45); loc = lambda u, v: (penc[0] + u * cs_ + v * sn_, penc[1] - u * sn_ + v * cs_); pw, pd = 6., 4.5; gate = (-1.5, pd)
+cs_, sn_ = np.cos(-.45), np.sin(-.45); loc = lambda u, v: (penc[0] + u * cs_ + v * sn_, penc[1] - u * sn_ + v * cs_); pw, pd = 6., 4.5; gate = (-1.5, pd); wh = lambda p: hh(*p) + .58 + .52 * float(ss(1.4, 5.5, np.hypot(p[0] - loc(*gate)[0], p[1] - loc(*gate)[1])))          # worn low beside the gate, so you see in as you come
 for (u0, v0), (u1, v1) in (((-pw, -pd), (pw, -pd)), ((pw, -pd), (pw, pd)), ((pw, pd), (gate[0] + .75, pd)), ((gate[0] - .75, pd), (-pw, pd)), ((-pw, pd), (-pw, -pd))):
     n_ = max(1, round(np.hypot(u1 - u0, v1 - v0) / 1.95))
-    for i in range(n_): p0, p1 = loc(u0 + (u1 - u0) * i / n_, v0 + (v1 - v0) * i / n_), loc(u0 + (u1 - u0) * (i + 1) / n_, v0 + (v1 - v0) * (i + 1) / n_); out.append((*p0, hh(*p0) + 1.1, *p1, hh(*p1) + 1.1, min(hh(*p0), hh(*p1)), 2))
+    for i in range(n_): p0, p1 = loc(u0 + (u1 - u0) * i / n_, v0 + (v1 - v0) * i / n_), loc(u0 + (u1 - u0) * (i + 1) / n_, v0 + (v1 - v0) * (i + 1) / n_); out.append((*p0, wh(p0), *p1, wh(p1), min(hh(*p0), hh(*p1)), 2))
+# nothing stands between the fire and Bethlehem
+see = lambda x, z: (lambda a, b: 0 < a < 170 and abs(b) < .06 * a + 3)(-((x - 215) * 215 + (z - 185) * 185) / 283.6, ((x - 215) * 185 - (z - 185) * 215) / 283.6); trees = [t for t in trees if not see(t[1], t[2])]
 json.dump(dict(n=N, cell=C, lo=lo_, k=K, trees=[[float(v) for v in t] for t in trees], walls=[[round(float(v), 2) for v in w] for w in out], gate=[*loc(*gate), -.45], lamps=[[round(float(q['x'] + np.sin(q['yaw']) * q['d'] * .5), 2), round(float(q['y'] + R.uniform(1.3, 4.6)), 2), round(float(q['z'] + np.cos(q['yaw']) * q['d'] * .5), 2), round(R.uniform(.35, 1), 2)] for q in plots if q['id'] != 'hills'], pen=dict(x=penc[0], z=penc[1], w=12, d=9, yaw=-.45), cave=dict(x=cave[0], z=cave[1], yaw=ca, y=base)), open(OUT / "land.json", "w"), separators=(",", ":"))
 print("height", round(lo_, 1), round(hi, 1), (OUT / "height.bin.gz").stat().st_size // 1024, "KB; walls", len(out), "trees", nT, len(trees), "plots", len(plots)); [print(k, round(hh(a["x"], a["z"]), 2), "want", a["y"]) for k, a in A.items()]
 def prof(a, b, n=20): t = np.linspace(0, 1, n); return at(H, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t).round(1).tolist()
