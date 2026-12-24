@@ -5,7 +5,7 @@ import { Sky } from './sky';
 import { campfire, smokeSky } from './fire';
 import { Life, loadLeaves } from './life';
 
-export interface LandPlus extends Land { /** the wise men's star: a world position, or null to put it away */ star(pos: THREE.Vector3 | null, level?: number): void; /** where the glory light comes from (default: 9 m up, 22 m south-east of the shepherds' fire) */ angel: THREE.Vector3; /** in `glory`: tears the sky open above the angel for the great company, 0 shut to 1 wide */ rift(level: number, seconds?: number): void; sky: Sky; /** the sheepfold: centre, size and turn, and the middle of its gate gap */ pen: Meta['pen']; gate: number[] }
+export interface LandPlus extends Land { /** the wise men's star: a world position, or null to put it away */ star(pos: THREE.Vector3 | null, level?: number): void; /** where the glory light comes from (default: 9 m up, 22 m south-east of the shepherds' fire) */ angel: THREE.Vector3; /** in `glory`: how much the great company behind the angel lights the land, 0 to 1 */ rift(level: number, seconds?: number): void; sky: Sky; /** the sheepfold: centre, size and turn, and the middle of its gate gap */ pen: Meta['pen']; gate: number[] }
 
 export async function createLand(ctx: Ctx): Promise<LandPlus> {
   const { renderer: r, quality: q } = ctx, base = ctx.base.replace(/\/?$/, '/') + 'world/land/', group = new THREE.Group(); group.name = 'land'; const solids: Solid[] = [], aniso = Math.min(q === 'low' ? 2 : 8, r.capabilities.getMaxAnisotropy()), L = ['soil', 'grass', 'rock', 'gravel', 'desert', 'bark', 'drystone'];

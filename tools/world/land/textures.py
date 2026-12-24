@@ -39,12 +39,29 @@ def standin(name):
                     if -60 < x + ox < S + 60 and -60 < y + oy < S + 60: cv2.line(im, (int(x + ox), int(y + oy)), (p[0] + ox, p[1] + oy), c.tolist(), 1, cv2.LINE_AA)
         a = im.astype(np.float32) / 255; return a, lum(a) * 9
     c = np.abs(nz(26) + .5 * nz(9)); cr = np.exp(-(c / .05) ** 2); pit = np.clip(nz(3) - 1.2, 0, 1); a *= (1 - .45 * cr - .3 * pit)[..., None]; a *= 1 - .22 * np.clip(nz(18) - .4, 0, 1)[..., None]; return a, nz(20) * 4 + nz(5) * 1.2 - cr * 8 - pit * 4
+def clean(a):
+    # the rock photograph is spotted with lichen, which repeats as leopard spots: cover every blotch with bare stone from elsewhere in the picture
+    r = np.random.default_rng(3); H, W = a.shape[:2]; l = lum(a); s = a.max(-1) - a.min(-1); m = ((s > .13) & (a[..., 2] < a[..., 0] - .10)) | (l < .62)
+    k = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)); m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, k(5)); m = cv2.dilate(cv2.morphologyEx(m, cv2.MORPH_OPEN, k(9)), k(19)); base = cv2.inpaint((a * 255).astype(np.uint8), m, 9, cv2.INPAINT_TELEA).astype(np.float32) / 255; lo = cv2.GaussianBlur(base, (0, 0), 14); hi = a - cv2.GaussianBlur(a, (0, 0), 14); free = 1 - cv2.dilate(m, k(25)); out = a.copy(); st = 48; w = np.zeros((H, W), np.float32); acc = np.zeros_like(a); win = np.outer(np.hanning(st * 2), np.hanning(st * 2)).astype(np.float32) + 1e-4
+    spots = [(y, x) for y in range(0, H - 2 * st, 12) for x in range(0, W - 2 * st, 12)]; score = np.array([free[y:y + 2 * st, x:x + 2 * st].mean() for y, x in spots]); best = [spots[i] for i in np.argsort(-score)[:40]]; print("rock: %.0f%% covered, cleanest patch %.2f" % (m.mean() * 100, score.max()))
+    for y in range(-st, H, st):
+        for x in range(-st, W, st):
+            sy, sx = best[r.integers(len(best))]; p = hi[sy:sy + 2 * st, sx:sx + 2 * st]; p = np.rot90(p, r.integers(4)); p = np.clip(p, -.16, .16); y0, y1, x0, x1 = max(0, y), min(H, y + 2 * st), max(0, x), min(W, x + 2 * st); q = p[y0 - y:y1 - y, x0 - x:x1 - x]; ww = win[y0 - y:y1 - y, x0 - x:x1 - x]; acc[y0:y1, x0:x1] += q * ww[..., None]; w[y0:y1, x0:x1] += ww
+    f = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 4)[..., None]; f = np.clip(f * 1.6, 0, 1); return np.clip(a * (1 - f) + (lo + acc / w[..., None] * 1.25) * f, 0, 1)
+def joints(a, h):
+    # limestone breaks along angular joints: blocks a little apart in tone and tilt, open cracks that come and go
+    r = np.random.default_rng(8); yy, xx = np.mgrid[:S, :S].astype(np.float32); xx = xx + nz(26) * 9 + nz(5) * 1.6; yy = yy + nz(26) * 9 + nz(5) * 1.6; n = 17; px, py = r.random((2, n)) * S; d = np.full((3, S, S), 1e9, np.float32); idx = np.zeros((S, S), int)
+    for i in range(n):
+        dx = (xx - px[i] + S / 2) % S - S / 2; dy = (yy - py[i] + S / 2) % S - S / 2; q = np.hypot(dx * 1.0, dy * 1.45); near = q < d[0]; d[1] = np.where(near, d[0], np.minimum(d[1], q)); d[0] = np.where(near, q, d[0]); idx = np.where(near, i, idx)
+    e = d[1] - d[0]; open_ = np.clip(.55 + nz(55) * .55, 0, 1); wide = 2.2 + 3.2 * open_; cr = np.exp(-(e / wide) ** 2) * (.25 + .75 * open_); lip = np.exp(-(e / 26) ** 2); tone = r.uniform(.93, 1.07, n)[idx]; tone = wb(tone.astype(np.float32), 3); tilt = (r.uniform(-1, 1, n)[idx] * ((xx - px[idx] + S / 2) % S - S / 2) + r.uniform(-1, 1, n)[idx] * ((yy - py[idx] + S / 2) % S - S / 2)) * .035
+    rough = nz(3.2) * .45 + nz(9) * 1.0 + nz(24) * 2.0; a = a * (tone * (1 + .035 * nz(5) + .05 * nz(20)) * (1 - .50 * cr) * (1 - .10 * lip))[..., None]; return a, h * .8 + rough + wb(tilt.astype(np.float32), 2.5) - cr * 11 - lip * 2.5
 def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
     p = RAW / ("none" if name == "drystone" else f"{name}.png"); a = None
-    if p.exists(): a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; b = bl(a, 130); a = np.clip(a * (.12 + .88 * b.mean((0, 1)) / np.maximum(b, .03)), 0, 1); a = cv2.resize(seamless(a), (S, S), interpolation=cv2.INTER_AREA); l = lum(a); h = ((l - wb(l, 2.5)) * f[0] + (wb(l, 1.2) - wb(l, 9)) * 1.6 * f[1] + (wb(l, 6) - wb(l, 40)) * 2 * f[2]) * 26
+    if p.exists(): a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; a = clean(a) if name == "rock" else a; b = bl(a, 130); a = np.clip(a * (.12 + .88 * b.mean((0, 1)) / np.maximum(b, .03)), 0, 1); a = cv2.resize(seamless(a), (S, S), interpolation=cv2.INTER_AREA); l = lum(a); h = ((l - wb(l, 2.5)) * f[0] + (wb(l, 1.2) - wb(l, 9)) * 1.6 * f[1] + (wb(l, 6) - wb(l, 40)) * 2 * f[2]) * 26
     else: a, h = standin(name); h = h.astype(np.float32)
+    if name == "rock": a, h = joints(a, h.astype(np.float32))
     a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
-L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((143, 135, 118), .5, .42, .36), gravel=((153, 136, 112), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
+L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((146, 137, 121), .5, .9, .36), gravel=((153, 136, 112), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
 for k, v in L.items():
     if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)
