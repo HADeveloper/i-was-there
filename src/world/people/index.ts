@@ -36,7 +36,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
   const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? .5 : 1, () => list.find(r => r.id === 'angel')?.group.position ?? null); group.add(host.group);
   const wombs: Record<string, { value: number }> = { elizabeth: { value: 1 }, mary: { value: 0 } };
-  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = true; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id]); } }
+  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = id !== 'angel'; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id]); } }
 
   async function make(id: string, at: [number, number], yaw: number, y?: number, tint?: number) {
     const src = await get(id), o = cloneSkinned(src); let root!: THREE.Bone; o.traverse(b => { if (b.name === 'hips') root = b as THREE.Bone; });
@@ -58,7 +58,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       return r;
     },
     babe() {
-      const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
+      const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
       return o;
     },
     host(level) { host.set(level); }, setGround(f) { ground = f; },
