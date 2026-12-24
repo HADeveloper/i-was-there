@@ -78,7 +78,7 @@ def moves(M):
 def strip(iris_rgb, seed=1):
     """The strip under the face: eyeball front (256 square), teeth (256 wide), tongue and mouth dark."""
     rng = np.random.default_rng(seed); W = SIZE; img = np.zeros((STRIP, W, 3), np.float32); n = STRIP; yy, xx = np.mgrid[0:n, 0:n]; u, v = (xx + .5) / n * 2 - 1, (yy + .5) / n * 2 - 1; r = np.hypot(u, v); a = np.arctan2(v, u)
-    noise = gaussian_filter(rng.random((n, n)), 6); noise = (noise - noise.min()) / np.ptp(noise); scl = np.array([.80, .755, .70]) * (1 - .1 * noise[..., None]); scl = scl * (1 - np.array([.10, .30, .32]) * sm(.45, 1.0, r)[..., None])
+    noise = gaussian_filter(rng.random((n, n)), 6); noise = (noise - noise.min()) / np.ptp(noise); scl = np.array([.80, .755, .70]) * .6 * (1 - .1 * noise[..., None]); scl = scl * (1 - np.array([.10, .30, .32]) * sm(.45, 1.0, r)[..., None])
     vein = gaussian_filter(rng.random((n, n)), 1.2); vein = np.abs(vein - .5) < .012; scl = scl * (1 - np.array([.04, .22, .2]) * (gaussian_filter(vein.astype(float), .8) * sm(.5, .9, r))[..., None])
     R = .47; q = r / R; fib = sum(np.cos(a * k + rng.random() * 6.3) * rng.random() for k in range(9, 70)) / 14; fib = .5 + .5 * np.tanh(fib * (.5 + q)); ir = np.array(iris_rgb, float); irc = ir * (.72 + .75 * fib[..., None] * sm(.25, .8, q)[..., None]); irc = irc + ir * .5 * np.exp(-((q - .5) / .14) ** 2)[..., None]
     irc = irc * (1 - .75 * sm(.80, 1.0, q)[..., None]); irc = irc * (sm(.36, .43, q)[..., None]) + .006; k = (1 - sm(.93, 1.04, q))[..., None]; img[:, :n] = scl * (1 - k) + irc * k

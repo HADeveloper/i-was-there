@@ -11,18 +11,18 @@ const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p 
   float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 
 export function wear(m: THREE.SkinnedMesh) {
-  const mat = m.material as THREE.MeshStandardMaterial; if (!m.geometry.attributes._k || !mat.map) return; mat.map.anisotropy = 8; mat.metalness = 0;
+  const mat = m.material as THREE.MeshStandardMaterial; if (!m.geometry.attributes._k || !mat.map) return; mat.map.anisotropy = 8; mat.metalness = 0; mat.shadowSide = THREE.BackSide;
   mat.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _k; varying float vK; varying vec3 vP, vPN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = _k; vP = position; vPN = normal;');
     s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vK; varying vec3 vP, vPN; float vSoft; ${NOISE}
-      float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 2300.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
+      float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 3300.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : .5; float isCloth = step(.6, vK) * step(vK, 1.4), fade = 0., wv = 0.; if (isCloth > .5) { wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .62 : .95;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00028, hy = dFdy(wv) * .00028; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
   };
-  mat.customProgramCacheKey = () => 'wear2';
+  mat.customProgramCacheKey = () => 'wear3';
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
