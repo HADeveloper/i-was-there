@@ -86,7 +86,7 @@ export class Director {
   private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { if (this.roles.get(id)?.light) { this.halo?.remove(); this.halo = null; } this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
   /** The baby in the manger, the young child with his mother. */
   private small(s: Set, moved: boolean) { const w = this.w;
-    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const m = w.at('manger'), d = w.at('manger_in'), q = new THREE.Vector3(m.x, m.y + .85, m.z); q.x += (d.x - m.x) * .32; q.z += (d.z - m.z) * .32; this.glow = w.lights.add(q, 0xffbe7c, 3.2, .07, 6); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
+    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const q = w.at('manger').clone().add(new THREE.Vector3(.5, .95, .1)); this.glow = w.lights.add(q, 0xffc88e, 3.4, .07, 5); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
     if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
   }
   /** You are walking to the next place: doors open, and those who go ahead of you go. */
