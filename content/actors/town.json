@@ -1,0 +1,104 @@
+{
+ "id": "town",
+ "title": "Town textures",
+ "look": "",
+ "cast": {},
+ "shots": {
+  "rubble": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. Ancient village house wall in the Judean hills: rough undressed pale honey-grey limestone fieldstones of many sizes in uneven courses, big stones and small ones, narrow gaps chinked with little stone chips and dried brown earth mortar, weathered, two and a half metres of wall."
+  },
+  "plaster": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. Old hand-smeared mud plaster on a village house wall: pale buff brown clay mixed with chopped straw, soft trowel and hand marks, fine cracks, a few small worn places where limestone shows through, two and a half metres of wall."
+  },
+  "cobble": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. An ancient village lane paved with worn irregular limestone: polished uneven flat stones and cobbles of many sizes, fitted roughly, pale dust and packed earth and tiny pebbles in the joints, two and a half metres of paving."
+  },
+  "strawfloor": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Floor of an animals' room in an old stone house: trampled golden straw and chaff scattered over dark packed earth and a few worn flagstones, stalks lying in every direction, two metres of floor."
+  },
+  "straw": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. A deep loose bed of clean dry golden wheat straw, individual stalks lying in every direction, one metre across."
+  },
+  "mudroof": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. An ancient flat roof of rolled pale clay mud mixed with chopped straw, smooth and faintly cracked, small pebbles, wind-blown dust, two and a half metres of roof."
+  },
+  "planks": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. An old rough hand-hewn cedar plank door: four wide vertical boards, grey-brown dry wood, deep grain, knots, splits, adze marks, no metal, no handle."
+  },
+  "basalt": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. Ancient Galilean house wall of rough black basalt fieldstones in uneven courses, dark grey pitted volcanic stones of many sizes, gaps packed with small basalt chips and pale brown mud, two and a half metres of wall."
+  },
+  "floor": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Packed earth floor inside a poor ancient village house, swept, pale brown beaten clay, faint cracks, small scuffs and dust, two metres of floor."
+  },
+  "weave": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. Coarse handwoven undyed wool cloth with narrow stripes of brown and faded madder red, laid perfectly flat, visible thick threads, half a metre of cloth."
+  },
+  "fresco": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of a wall surface photographed exactly square-on, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no sky, no ground, no objects, no door, no window, sharp natural detail, photogrammetry texture reference. Ancient Herodian palace wall of fine painted lime plaster: one large plain panel of deep red ochre framed by a thin cream line and a wide dark ochre-yellow band, matte, worn, hairline cracks, faint brush marks."
+  },
+  "marble": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Ancient palace floor of large square polished cream and dark grey stone tiles in a plain chequer, worn, fine cracks, dull sheen, three metres of floor."
+  }
+ }
+}
