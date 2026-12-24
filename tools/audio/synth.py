@@ -124,6 +124,15 @@ def flutter(secs, seed):
     n = int(secs * SR); r = rng(('fl', seed)); g = np.clip(smooth(r, n, 9), 0, 1) ** 1.5 * (.5 + .5 * np.clip(smooth(r, n, .8) + .3, 0, 1)); x = filt(r.normal(size=n), 'band', [90, 700]) * g
     for _ in range(int(secs * 1.4)): m = int(.006 * SR); place(x, r.normal(size=m) * np.exp(-np.arange(m) / 60) * .25, r.uniform(0, secs - .1), r.uniform(.1, 1))
     p = np.array([x * .8, np.roll(x, 90)]); return p * .12
+def drone(secs, notes, seed, bright=900, bow=.05):
+    """low strings held with an uneven bow: a few players a hair apart on each note"""
+    n = int(secs * SR); out = np.zeros((2, n)); r = rng(('drone', seed))
+    for m, a in notes:
+        for v in range(4):
+            c = r.normal(0, 5) + 5 * smooth(r, n, .3) + 3 * smooth(r, n, 5); p = (np.cumsum(hz(m) * 2 ** (c / 1200)) / SR + r.uniform()) % 1; k = np.arange(1, 40); k = k[k * hz(m) < 5000]; x0 = np.arange(4096) / 4096 * TAU
+            w = (((1 / k) * (1 + .5 * np.sin(k * 1.7)))[:, None] * np.sin(k[:, None] * x0)).sum(0); x = np.interp(p * 4096, np.arange(4097), np.append(w, w[0])) * (.65 + .35 * smooth(r, n, .16)) * (1 + .12 * smooth(r, n, 6))
+            x = filt(x, 'low', bright) + filt(r.normal(size=n), 'band', [250, 1800]) * bow * np.clip(.5 + .5 * smooth(r, n, .4), 0, 1); q = r.uniform(.2, .8); out += np.array([1 - q, q])[:, None] * x * a
+    return room(out, 2.8, 2600, .35, .03, 9)[:, :n]
 MAKERS = {('music', 'glory'): (m_glory, 1), ('music', 'host'): (m_host, 1), ('amb', 'glory'): (a_glory, 2), ('sfx', 'glory_hit'): (s_glory_hit, 2), ('sfx', 'heartbeat'): (heartbeat, 1), ('sfx', '_shofar'): (lambda k: shofar(4.2, k, jump=[None, 3.6, 3.3][k]), 3)}
 if __name__ == '__main__':
     want = sys.argv[1:]

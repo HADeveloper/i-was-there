@@ -8,5 +8,6 @@
  "sfx/newborn_cry": "newborn_cry.medium.0.wav",
  "sfx/cloth_tear": "cloth_tear.medium.1.wav",
  "amb/village_night": "village_night.medium.0.wav",
- "amb/morning": "morning.medium.0.wav"
+ "amb/morning": "morning.medium.0.wav",
+ "amb/stable": "stable.medium.8.wav"
 }

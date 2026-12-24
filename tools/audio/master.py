@@ -114,6 +114,11 @@ def choose(kind, i):
     if not fs: return None, 0
     w = {f: worth(kind, f) for f in fs}; b = max(w, key=w.get); return b, w[b]
 
+# low strings we play ourselves under takes that came out as drums alone. id: (notes, dB against the take, brightness)
+UNDER = {'dread': ([(26, 1), (33, .45), (38, .35), (39, .16)], -3, 700)}
+def under(i, y):
+    if i not in UNDER: return y
+    nt, g, br = UNDER[i]; d = synth.drone(y.shape[1] / SR, nt, i, br); return y * 10 ** ((-20 - lufs(y)) / 20) + d * 10 ** ((-20 + g - lufs(d)) / 20)
 def layered(i, pick):
     """effects built from other takes"""
     r = rng(('lay', i)); sh = lambda n=None: load(pick('_shofar')[0] if n is None else n).mean(0)
@@ -139,8 +144,9 @@ ROOM, HALL = {}, dict(res=((48, 6, 1.0), (86, 6, .8), (141, 7, .5), (233, 8, .25
 BED = {
  'library': (-31, dict(res=((55, 7, .9), (104, 7, .6), (176, 8, .4)), tilt=1.2), [('fire_small', -1, 2600, 1.2)], 0),
  'room_night': (-33, ROOM, [('night', -9, 5200, .5)], -13),
+ 'stable': (-30, dict(tilt=1.1), [('stable.sm-sfx.2', -2, 5200, .8), ('stable.medium.8', -10, 1500, 1.4)], 0),
  'lamp_quiet': (-34, dict(tilt=.8), [], -5),
- 'room_quiet': (-33, dict(tilt=1.2, air=.8), [('morning', -8, 2400, .6)], 0),
+ 'room_quiet': (-33, dict(tilt=1.2, air=.8), [('room_quiet', -7, 2600, .6)], 0),
  'tomb': (-33, dict(res=((58, 16, 1.6), (91, 14, 1.0), (147, 14, .5)), tilt=.5, air=.25), [], 0),
  'great_hall': (-31, HALL, [('crowd_far', -9, 1300, 5)], 0),
  'palace_night': (-32, dict(tilt=1.1), [('night', -6, 6000, 1.5), ('palace_room', -5, 5000, 2)], 0),
@@ -148,7 +154,7 @@ BED = {
 def bed(i):
     lv, tn, parts, fl = BED[i]; S = 26.0; x = synth.tone(S, i, **tn); x = x * 10 ** ((-30 - lufs(x)) / 20)
     for src, g, lp, h in parts:
-        f, _ = choose('amb', src)
+        f = f'{RAW}/amb/{src}.wav' if '.' in src else choose('amb', src)[0]
         if not f: return None
         y = filt(cut_amb(load(f)[:, :-int(.7 * SR)], S), 'low', lp); y = room(y, h, lp, .55, .01, 3)[:, :int(S * SR)] if h > .55 else y; n = min(y.shape[1], x.shape[1]); x = x[:, :n]; y = y[:, :n]; x = x + y * 10 ** ((-30 + g - lufs(y)) / 20)
     if fl: y = synth.flutter(S, i)[:, :x.shape[1]]; x = x + y * 10 ** ((-30 + fl - lufs(y)) / 20)
@@ -168,7 +174,7 @@ def main():
             if kind == 'amb' and i in BED:
                 b = bed(i)
                 if b is None: continue
-                y = fit_loud(b[0], b[1], -8); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); R[f'amb/{i}'] = dict(take='our room tone + ' + ', '.join(os.path.basename(choose('amb', p[0])[0]) for p in BED[i][2]), len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1)); print(kind, i, R[f'amb/{i}'], flush=True); continue
+                y = fit_loud(b[0], b[1], -8); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); R[f'amb/{i}'] = dict(take='our room tone + ' + ', '.join(p[0] if '.' in p[0] else os.path.basename(choose('amb', p[0])[0]) for p in BED[i][2]), len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1)); print(kind, i, R[f'amb/{i}'], flush=True); continue
             if kind == 'sfx':
                 sp = spec.SFX.get(i)
                 if i in LAYER:
@@ -181,7 +187,7 @@ def main():
                 y = peak_to(y, g); encode(y, f'{OUT}/sfx/{i}.mp3', '96k'); info = dict(len=round(len(y) / SR, 2), attack=round(attack_ms(y), 1), peak=round(db(np.abs(y).max()), 1))
             elif not f: continue
             elif kind == 'amb': y = fit_loud(cut_amb(load(f)[:, :-int(.7 * SR)]), LOUD.get(i, -28), -4); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1))
-            else: y = fit_loud(cut_music(load(f), spec.MUSIC[i]['sec']), -20, -1.5); encode(y, f'{OUT}/music/{i}.mp3', '128k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(np.percentile(e, 98) - np.percentile(e, 5)), 1), quiet=round(float((e < np.median(e) - 24).mean()), 2))
+            else: y = fit_loud(under(i, cut_music(load(f), spec.MUSIC[i]['sec'])), -20, -1.5); encode(y, f'{OUT}/music/{i}.mp3', '128k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(np.percentile(e, 98) - np.percentile(e, 5)), 1), quiet=round(float((e < np.median(e) - 24).mean()), 2))
             s = S.get(f, {}); R[f'{kind}/{i}'] = dict(take=os.path.basename(f), worth=round(v, 2), **info, clap=s.get('clap'), rank=s.get('rank'), like=s.get('like'), tags=dict(list(s.get('tags', {}).items())[:4])); print(kind, i, R[f'{kind}/{i}'], flush=True)
     json.dump(R, open(RAW + '/report.json', 'w'), indent=0)
 if __name__ == '__main__': main()
