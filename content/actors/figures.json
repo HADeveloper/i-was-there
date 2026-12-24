@@ -11,7 +11,7 @@
    "look": "a tall solemn young man with long dark hair and a calm face, a plain floor-length white linen robe with wide sleeves, bare feet, no wings"
   },
   "mary": {
-   "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering"
+   "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, gentle brown eyes, relaxed smooth forehead, serene warm expression, dark hair under a plain faded blue-grey wool head covering"
   },
   "joseph": {
    "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands"
@@ -92,7 +92,7 @@
    "actor": true
   },
   "mary": {
-   "prompt": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "prompt": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, gentle brown eyes, relaxed smooth forehead, serene warm expression, dark hair under a plain faded blue-grey wool head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
    "cast": [
     "mary"
    ],
@@ -276,7 +276,7 @@
    "plain": true
   },
   "mary_face": {
-   "prompt": "a sharp close-up studio photograph of the head of an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "prompt": "a sharp close-up studio photograph of the head of an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, gentle brown eyes, relaxed smooth forehead, serene warm expression, dark hair under a plain faded blue-grey wool head covering. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
    "cast": [
     "mary"
    ],
