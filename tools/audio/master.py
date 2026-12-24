@@ -22,7 +22,7 @@ def rms(x, w=.02, h=.005):
 def short(x, w=1.0): return 20 * np.log10(rms(x, w, .25))
 
 # ---- effects
-def cut_sfx(x, L, mode):
+def cut_sfx(x, L, mode, first=14):
     """mono; start just before the attack, one event or the whole gesture, with a natural tail"""
     x = x.mean(0) if x.ndim > 1 else x; x = filt(x, 'high', 45); H = .005; e = 20 * np.log10(rms(x, .012, H)); pk = e.max(); flo = np.percentile(e, 8)
     if mode == 'one':
@@ -31,7 +31,7 @@ def cut_sfx(x, L, mode):
         def clean(i):
             j = min(len(e), i + int(L / H)); aft = e[i + int(.12 / H):j]; return e[i:i + 20].max() - pk - .25 * (e[max(0, i - 30):max(1, i - 4)].mean() - flo) / 6 - (3 if (j - i) * H < L * .6 else 0) - (2 if len(aft) and aft.max() > e[i:i + 20].max() - 4 else 0)
         i = max(on, key=clean) if on else int(e.argmax())
-    else: i = next((k for k in range(len(e)) if e[k] >= pk - 14), 0)
+    else: i = next((k for k in range(len(e)) if e[k] >= pk - first), 0)
     lo = max(flo + 4, pk - 34); s = i                                       # walk back to where the sound begins, at most 25 ms
     while s > 0 and e[s - 1] > lo and i - s < 5: s -= 1
     a = max(0, int(s * H * SR)); n = int(L * SR); y = x[a:a + n].copy()
@@ -64,7 +64,7 @@ def tame(x, over=11):
     """duck lone transients that would give a loop away"""
     e = 20 * np.log10(rms(x, .03, .01)); med = sg.medfilt(e, 151); g = -np.clip(e - med - over, 0, 18); g = np.minimum.reduce([np.roll(g, k) for k in range(-3, 4)]); g = np.convolve(g, np.ones(5) / 5, 'same'); return x * 10 ** (np.interp(np.arange(x.shape[1]), (np.arange(len(g)) * .01 + .015) * SR, g) / 20)
 def cut_amb(x, L=26.0):
-    x = filt(x, 'high', 40); best = None; n = int(L * SR)
+    x = filt(x, 'high', 55); best = None; n = int(L * SR)
     if x.shape[1] < n + SR: n = x.shape[1] - int(.5 * SR)
     for a in range(int(.4 * SR), x.shape[1] - n + 1, SR):
         s = x[:, a:a + n]; e = short(s); d = np.abs(spectrum(s[:, :3 * SR]) - spectrum(s[:, -3 * SR:])).mean(); c = (e.max() - np.median(e)) + (np.median(e) - e.min()) * .6 + d * .5
@@ -134,6 +134,26 @@ def layered(i, pick):
         for k in range(4): x = synth.vary(b, r, 2.5); place(o, x, 0 if k == 0 else .03 + .06 * k, 1 if k == 0 else .55)
         n = o.shape[1]; w = filt(r.normal(size=n), 'low', 160) * np.exp(-np.arange(n) / SR / 2.2) * .05; o[0] = o[0] / np.abs(o).max() + w; return room(o, 2.2, 3800, .25, .04, 8).mean(0)
     if i == 'drums_wild': return load(pick('_drums')[0]).mean(0)
+# quiet beds: our own room tone with generated takes set far back in it. id: (loudness, room-tone settings, [(take id, dB under the tone, lowpass, hall seconds)])
+ROOM, HALL = {}, dict(res=((48, 6, 1.0), (86, 6, .8), (141, 7, .5), (233, 8, .25)), tilt=1.5, air=.8)
+BED = {
+ 'library': (-31, dict(res=((55, 7, .9), (104, 7, .6), (176, 8, .4)), tilt=1.2), [('fire_small', -1, 2600, 1.2)], 0),
+ 'room_night': (-33, ROOM, [('night', -9, 5200, .5)], -13),
+ 'lamp_quiet': (-34, dict(tilt=.8), [], -5),
+ 'room_quiet': (-33, dict(tilt=1.2, air=.8), [('morning', -8, 2400, .6)], 0),
+ 'tomb': (-33, dict(res=((58, 16, 1.6), (91, 14, 1.0), (147, 14, .5)), tilt=.5, air=.25), [], 0),
+ 'great_hall': (-31, HALL, [('crowd_far', -9, 1300, 5)], 0),
+ 'palace_night': (-32, dict(tilt=1.1), [('night', -6, 6000, 1.5), ('palace_room', -5, 5000, 2)], 0),
+}
+def bed(i):
+    lv, tn, parts, fl = BED[i]; S = 26.0; x = synth.tone(S, i, **tn); x = x * 10 ** ((-30 - lufs(x)) / 20)
+    for src, g, lp, h in parts:
+        f, _ = choose('amb', src)
+        if not f: return None
+        y = filt(cut_amb(load(f)[:, :-int(.7 * SR)], S), 'low', lp); y = room(y, h, lp, .55, .01, 3)[:, :int(S * SR)] if h > .55 else y; n = min(y.shape[1], x.shape[1]); x = x[:, :n]; y = y[:, :n]; x = x + y * 10 ** ((-30 + g - lufs(y)) / 20)
+    if fl: y = synth.flutter(S, i)[:, :x.shape[1]]; x = x + y * 10 ** ((-30 + fl - lufs(y)) / 20)
+    return x, lv
+LOUD = {'hill_quiet': -31, 'sea_still': -32, 'drips': -31, 'palace_room': -31, 'village_night': -30, 'sheep': -31, 'stable': -30}
 LAYER = {'horn_one': ('_shofar', 3.6, 0), 'horn_ram': ('_shofar', 2.8, 0), 'horn_long': ('_shofar', 6, 0), 'horns_far': ('_shofar', 5.8, 0), 'horns_all': ('_shofar', 5.8, 0), 'great_shout': ('_roar', 5.5, 0), 'drums_wild': ('_drums', 5.8, 0)}
 def encode(y, f, rate):
     os.makedirs(os.path.dirname(f), exist_ok=True); y = np.atleast_2d(y); t = f'/tmp/iwt_{os.getpid()}.wav'; sf.write(t, y.T, SR, subtype='PCM_24')
@@ -145,18 +165,22 @@ def main():
         for i in w[kind]:
             if only and i not in only: continue
             f, v = choose(kind, i)
+            if kind == 'amb' and i in BED:
+                b = bed(i)
+                if b is None: continue
+                y = fit_loud(b[0], b[1], -8); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); R[f'amb/{i}'] = dict(take='our room tone + ' + ', '.join(os.path.basename(choose('amb', p[0])[0]) for p in BED[i][2]), len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1)); print(kind, i, R[f'amb/{i}'], flush=True); continue
             if kind == 'sfx':
                 sp = spec.SFX.get(i)
                 if i in LAYER:
                     f = pick(LAYER[i][0])[0]
                     if not f: continue
                     y = cut_sfx(np.atleast_2d(layered(i, pick)), LAYER[i][1], 'all'); g = -3
-                elif f and sp: y = cut_sfx(load(f), sp['len'], sp['cut']); g = -3 + (sp.get('gain') or 0) / 2; y = soft(y, 1.35)
+                elif f and sp: y = cut_sfx(load(f), sp['len'], sp['cut'], sp.get('first', 14)); g = -3 + (sp.get('gain') or 0) / 2; y = soft(y, 1.35)
                 elif f: x = load(f).mean(0); y = x if i == 'heartbeat' else cut_sfx(x, 6, 'all') if attack_ms(x) > 30 else x; g = -3
                 else: continue
                 y = peak_to(y, g); encode(y, f'{OUT}/sfx/{i}.mp3', '96k'); info = dict(len=round(len(y) / SR, 2), attack=round(attack_ms(y), 1), peak=round(db(np.abs(y).max()), 1))
             elif not f: continue
-            elif kind == 'amb': y = fit_loud(cut_amb(load(f)), -28, -8); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1))
+            elif kind == 'amb': y = fit_loud(cut_amb(load(f)[:, :-int(.7 * SR)]), LOUD.get(i, -28), -4); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1))
             else: y = fit_loud(cut_music(load(f), spec.MUSIC[i]['sec']), -20, -1.5); encode(y, f'{OUT}/music/{i}.mp3', '128k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(np.percentile(e, 98) - np.percentile(e, 5)), 1), quiet=round(float((e < np.median(e) - 24).mean()), 2))
             s = S.get(f, {}); R[f'{kind}/{i}'] = dict(take=os.path.basename(f), worth=round(v, 2), **info, clap=s.get('clap'), rank=s.get('rank'), like=s.get('like'), tags=dict(list(s.get('tags', {}).items())[:4])); print(kind, i, R[f'{kind}/{i}'], flush=True)
     json.dump(R, open(RAW + '/report.json', 'w'), indent=0)

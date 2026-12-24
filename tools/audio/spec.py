@@ -99,7 +99,7 @@ SFX = {
  'newborn_cry': s('a newborn baby crying for the first time, a few small wavering cries, heard close in a quiet stone room, tender', 6, 4, 'all', hear='a newborn baby crying'),
  'cloth_tear': s('a long strip of linen cloth torn by hand, one quick clean rip', 3, 1.2, 'all', hear='tearing cloth'),
  'cloth_wipe': s('a damp cloth rubbing across a smooth wax covered wooden tablet, one soft wipe', 3, .9, 'all', hear='wiping a board with a cloth', gain=-6),
- 'door': s('an old wooden door on leather hinges swinging open, short soft creak and a wooden bump', 4, 1.6, 'all', hear='a wooden door opening'),
+ 'door': s('an old wooden door on leather hinges swinging open, short soft creak and a wooden bump', 4, 2.7, 'all', hear='a wooden door opening', first=30),
  # the library and the game itself
  'ui_find': s(['one soft warm muted pluck of a low gut string on a small wooden lyre, short, gentle, dry', 'a soft wooden tap, fingertip on a hollow wooden box, short and warm'], 3, .7, hear='a soft short plucked string', gain=-10),
  # raw material for the layered ones (built in synth.py)
@@ -116,7 +116,7 @@ AMB = {
  'fire_small': a('small campfire of thorn twigs crackling gently, close, soft low flames, at night', 'a small campfire crackling'),
  'sheep': a('a flock of resting sheep in a stone fold at night, quiet breathing, shuffling, chewing, occasional very soft low bleat', 'sheep in a barn'),
  'village_night': a('a small sleeping stone village at night, still air, faint distant crickets, light wind between houses', 'quiet village at night with crickets'),
- 'stable': a('the inside of a small stone stable at night, animals breathing slowly, hay rustling softly, a donkey and an ox chewing, warm and close', 'animals in a stable with hay rustling'),
+ 'stable': a('the inside of a small stone stable at night, animals breathing slowly, hay rustling softly, a donkey and an ox chewing, warm and close', 'cow and donkey resting in a barn at night, straw rustling, slow animal breathing'),
  'morning': a('early morning in green countryside hills, gentle birdsong, light breeze, fresh and peaceful', 'birds singing in the morning'),
  'city_dusk': a('an ancient walled town at dusk heard from a rooftop, distant murmur of people, far off dogs, swifts, soft wind', 'distant town at dusk'),
  'room_night': a('the inside of a small mud brick room at night, near silence, very soft air, a tiny oil lamp flame flutter, faint night outside', 'a quiet room at night'),

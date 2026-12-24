@@ -3,5 +3,10 @@
  "music/run": "run.medium.1.wav",
  "sfx/ui_find": "ui_find.medium.0.wav",
  "sfx/thunder": "thunder.medium.1.wav",
- "music/host": "host.medium.2.wav"
+ "music/host": "host.medium.2.wav",
+ "amb/sheep": "sheep.sm-sfx.2.wav",
+ "sfx/newborn_cry": "newborn_cry.medium.0.wav",
+ "sfx/cloth_tear": "cloth_tear.medium.1.wav",
+ "amb/village_night": "village_night.medium.0.wav",
+ "amb/morning": "morning.medium.0.wav"
 }

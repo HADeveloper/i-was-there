@@ -111,6 +111,19 @@ def best(i, kind='sfx'):
     f = p.get(f'{kind}/{i}'); x, _ = sf.read(f); return x.mean(1) if x.ndim > 1 else x
 def vary(x, r, semis=2.0, stretch=1.0):
     n = int(len(x) / 2 ** (r.uniform(-semis, semis) / 12)); return sg.resample(x, n)
+def tone(secs, seed, tilt=1.0, res=((62, 9, 1.0), (118, 7, .6), (205, 8, .35)), air=.5, move=.25):
+    """the sound of a room with nobody talking: soft dark noise, a few body resonances, a little air"""
+    n = int(secs * SR); out = []
+    for c in range(2):
+        r = rng(('tone', seed, c)); w = r.normal(size=n + SR); x = filt(w, 'low', 220) * 1.0 + filt(w, 'low', 900) * .28 * tilt + filt(r.normal(size=n + SR), 'band', [900, 5200]) * .035 * air
+        for f, q, a in res: b, aa = sg.iirpeak(f, q, fs=SR); x += sg.lfilter(b, aa, r.normal(size=n + SR)) * a * 1.6
+        x = filt(x[SR:], 'high', 48); out.append(x * (1 + move * .5 * smooth(r, n, .25)))
+    m = (out[0] + out[1]) * .35; return np.array([out[0] * .8 + m, out[1] * .8 + m]) * .1
+def flutter(secs, seed):
+    """a lamp flame: soft irregular puffs of low noise and now and then a tiny tick"""
+    n = int(secs * SR); r = rng(('fl', seed)); g = np.clip(smooth(r, n, 9), 0, 1) ** 1.5 * (.5 + .5 * np.clip(smooth(r, n, .8) + .3, 0, 1)); x = filt(r.normal(size=n), 'band', [90, 700]) * g
+    for _ in range(int(secs * 1.4)): m = int(.006 * SR); place(x, r.normal(size=m) * np.exp(-np.arange(m) / 60) * .25, r.uniform(0, secs - .1), r.uniform(.1, 1))
+    p = np.array([x * .8, np.roll(x, 90)]); return p * .12
 MAKERS = {('music', 'glory'): (m_glory, 1), ('music', 'host'): (m_host, 1), ('amb', 'glory'): (a_glory, 2), ('sfx', 'glory_hit'): (s_glory_hit, 2), ('sfx', 'heartbeat'): (heartbeat, 1), ('sfx', '_shofar'): (lambda k: shofar(4.2, k, jump=[None, 3.6, 3.3][k]), 3)}
 if __name__ == '__main__':
     want = sys.argv[1:]
