@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // Every animal of a kind is drawn in at most three calls (one per level of detail). Bones live in a small float texture, a row per animal.
 export const BONES = ['body', 'hips', 'chest', 'neck1', 'neck2', 'head', 'jaw', 'earL', 'earR', 'tail1', 'tail2', 'f1L', 'f2L', 'f3L', 'f4L', 'f1R', 'f2R', 'f3R', 'f4R', 'h1L', 'h2L', 'h3L', 'h4L', 'h1R', 'h2R', 'h3R', 'h4R'] as const;
@@ -36,7 +37,7 @@ function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, c
         #endif
         }\n#include <lights_fragment_end>`.replace('ROOM', '1.1'));
     if (wool > 0) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + WOOL)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n vec4 wv = coat(vRest); float wk = uWool * mix(.3, 1., vColor.a) * mix(1.7, 1., step(.5, uWool)); diffuseColor.rgb *= mix(1., .52 + .85 * wv.w, wk); 
+      .replace('#include <color_fragment>', `#include <color_fragment>\n vec4 wv = coat(vRest); float wk = uWool * mix(.3, 1., vColor.a) * mix(1.7, 1., step(.5, uWool)); FURCUT diffuseColor.rgb *= mix(1., .52 + .85 * wv.w, wk); 
       { // the road and the fold leave their mark: dust along the back and flanks, mud up the legs, more on some than on others
         float h = vRest.y / uTall, r1 = fract(vSeed * .618 + .21), r2 = fract(vSeed * .377 + .53); vec2 o = vec2(r1, r2) * 7.; float n1 = texture2D(tCurl, vRest.zy * .83 + o).r, n2 = texture2D(tCurl, vRest.xz * 1.9 + o.yx).r, n3 = texture2D(tCurl, vRest.zy * 3.1 - o).r, n = n1 * .45 + n2 * .25 + n3 * .3;
         float dust = smoothstep(.50, .74, n) * (.12 + .3 * r1), mud = smoothstep(.5 + .2 * r2, .1, h + (n - .5) * .7) * (.3 + .6 * r2), lum = dot(diffuseColor.rgb, vec3(.3, .55, .15)); float skin = step(.05, vColor.a);
@@ -46,14 +47,17 @@ function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, c
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n if (wet > .5) roughnessFactor = .3;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if (wet < .5) normal = normalize(normal - vRV * wv.xyz * wk * mix(1., 1.6, step(.5, uWool)));`)
       .replace('#include <opaque_fragment>', `{ float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.5); outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * .6) * rim * .7 * uWool; float lu = dot(outgoingLight, vec3(.3, .55, .15)); outgoingLight = mix(outgoingLight, lu * normalize(diffuseColor.rgb + .02) * 1.75, .4 * uWool); if (wet > .5) { float sx = normal.x < 0. ? -1. : 1.; outgoingLight += smoothstep(.975, .99, dot(normal, normalize(vec3(sx * .5, .5, .68)))) * (.03 + 7. * reflectedLight.indirectDiffuse); } }\n#include <opaque_fragment>`);
-    if (fleece) s.fragmentShader = s.fragmentShader.replace('FLEECE', '').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n float cut = smoothstep(vLay * .93 - .03, vLay * .93 + .10, wv.w); if (cut < .08 || vColor.a < .02) discard; diffuseColor.a = cut; diffuseColor.rgb *= mix(1., .55 + .62 * vLay, min(1., vColor.a * 1.6));`);
+    s.fragmentShader = s.fragmentShader.replace('FURCUT', fleece ? 'float cut = smoothstep(vLay * .93 - .03, vLay * .93 + .10, wv.w); if (cut < .08 || vColor.a < .02) discard;' : '');
+    if (fleece) s.fragmentShader = s.fragmentShader.replace('FLEECE', '').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n diffuseColor.a = cut; diffuseColor.rgb *= mix(1., .55 + .62 * vLay, min(1., vColor.a * 1.6));`);
   };
-  m.customProgramCacheKey = () => `beast5${depth ? 'd' : ''}${fleece ? 'f' : ''}${wool > 0 ? 'w' : ''}`;
+  m.customProgramCacheKey = () => `beast6${depth ? 'd' : ''}${fleece ? 'f' : ''}${wool > 0 ? 'w' : ''}`;
 }
 export interface Shape { rest: THREE.Vector3[]; tips: Record<string, THREE.Vector3>; belly: number; geos: THREE.BufferGeometry[] }
-const loader = new GLTFLoader(), MAX = 64, LAYERS = 12;
+/** Reads the files that tools/world/things/pack.mjs has squeezed. */
+export const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const MAX = 64, LAYERS = 12, LAYS = [12, 8, 6];
 export class Herd {
-  group = new THREE.Group(); shape!: Shape; tex: THREE.DataTexture; data = new Float32Array(NB * 3 * 4 * MAX); meshes: THREE.InstancedMesh[] = []; private rows: THREE.InstancedBufferAttribute[] = []; private fur: THREE.InstancedMesh | null = null; private furRow!: THREE.InstancedBufferAttribute; private furN = 0; private n = [0, 0, 0];
+  group = new THREE.Group(); shape!: Shape; tex: THREE.DataTexture; data = new Float32Array(NB * 3 * 4 * MAX); meshes: THREE.InstancedMesh[] = []; private rows: THREE.InstancedBufferAttribute[] = []; private fur: THREE.InstancedMesh | null = null; private furRow!: THREE.InstancedBufferAttribute; private furLay!: THREE.InstancedBufferAttribute; private furN = 0; private n = [0, 0, 0];
   constructor(public kind: string) { this.tex = new THREE.DataTexture(this.data, NB * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
   async load(url: string, wool: number, curl: number, shadows: boolean, fleece = 0) {
     const g = await loader.loadAsync(url); g.scene.updateMatrixWorld(true); const sk: THREE.SkinnedMesh[] = []; g.scene.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) sk.push(o as THREE.SkinnedMesh); }); sk.sort((a, b) => a.name.localeCompare(b.name));
@@ -68,15 +72,15 @@ export class Herd {
       const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), e = new THREE.MeshDistanceMaterial(); patch(d, uni, 0, 1, true); patch(e, uni, 0, 1, true); I.customDepthMaterial = d; I.customDistanceMaterial = e; this.meshes.push(I); this.group.add(I);
     }
     if (fleece && geos[1]) {
-      const G = geos[1].clone(), cap = LAYERS * 6, lay = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.furRow = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.furRow.setUsage(THREE.DynamicDrawUsage); G.setAttribute('aRow', this.furRow); G.setAttribute('aLay', lay); for (let i = 0; i < cap; i++) lay.setX(i, (i % LAYERS + 1) / LAYERS);
+      const G = geos[1].clone(), cap = LAYERS * 6, lay = this.furLay = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); lay.setUsage(THREE.DynamicDrawUsage); this.furRow = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); this.furRow.setUsage(THREE.DynamicDrawUsage); G.setAttribute('aRow', this.furRow); G.setAttribute('aLay', lay);
       const m = (sk[1].material as THREE.MeshStandardMaterial).clone(); m.metalness = 0; m.side = THREE.FrontSide; m.transparent = m.depthWrite = true; patch(m, uni, wool, curl, false, fleece, tall); const F = this.fur = new THREE.InstancedMesh(G, m, cap); F.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); F.frustumCulled = false; F.count = 0; F.receiveShadow = shadows; this.group.add(F);
     }
     const tip = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), P = geos[0].attributes.position, box = new THREE.Box3().setFromBufferAttribute(P as THREE.BufferAttribute); let nose = rest[5].clone(); const B = geos[0].attributes.bIdx;
     for (let i = 0; i < P.count; i++) if (B.getX(i) === 5 && P.getZ(i) > nose.z) nose.set(0, P.getY(i), P.getZ(i)); this.shape = { rest, tips: { nose, top: tip(0, box.max.y, 0), tail: tip(0, 0, box.min.z) }, belly, geos }; return this;
   }
   begin() { this.n = [0, 0, 0]; this.furN = 0; }
-  /** The near ones get real depth to their wool. */
-  fluff(row: number, m: THREE.Matrix4, tint: THREE.Color, roof = false) { const F = this.fur; if (!F || this.furN + LAYERS > F.instanceMatrix.count) return; for (let i = 0; i < LAYERS; i++) { F.setMatrixAt(this.furN, m); F.setColorAt(this.furN, tint); this.furRow.setX(this.furN++, row + (roof ? .3 : 0)); } }
+  /** The near ones get real depth to their wool, in fewer layers a step further off (step 0, 1, 2). */
+  fluff(row: number, m: THREE.Matrix4, tint: THREE.Color, roof = false, step = 0) { const F = this.fur, L = LAYS[step]; if (!F || this.furN + L > F.instanceMatrix.count) return; for (let i = 0; i < L; i++) { this.furLay.setX(this.furN, (i + 1) / L); F.setMatrixAt(this.furN, m); F.setColorAt(this.furN, tint); this.furRow.setX(this.furN++, row + (roof ? .3 : 0)); } }
   put(row: number, lod: number, m: THREE.Matrix4, tint: THREE.Color, roof = false) { const L = Math.min(lod, this.meshes.length - 1), i = this.n[L]++, I = this.meshes[L]; I.setMatrixAt(i, m); I.setColorAt(i, tint); this.rows[L].setX(i, row + (roof ? .3 : 0)); }
-  end() { this.meshes.forEach((I, k) => { I.count = this.n[k]; I.visible = I.count > 0; if (I.count) { I.instanceMatrix.needsUpdate = true; I.instanceColor!.needsUpdate = true; this.rows[k].needsUpdate = true; } }); this.tex.needsUpdate = true; const F = this.fur; if (F) { F.count = this.furN; F.visible = F.count > 0; if (F.count) { F.instanceMatrix.needsUpdate = true; F.instanceColor!.needsUpdate = true; this.furRow.needsUpdate = true; } } }
+  end() { this.meshes.forEach((I, k) => { I.count = this.n[k]; I.visible = I.count > 0; if (I.count) { I.instanceMatrix.needsUpdate = true; I.instanceColor!.needsUpdate = true; this.rows[k].needsUpdate = true; } }); this.tex.needsUpdate = true; const F = this.fur; if (F) { F.count = this.furN; F.visible = F.count > 0; if (F.count) { F.instanceMatrix.needsUpdate = true; F.instanceColor!.needsUpdate = true; this.furRow.needsUpdate = this.furLay.needsUpdate = true; } } }
 }

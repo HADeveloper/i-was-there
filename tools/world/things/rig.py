@@ -1,7 +1,7 @@
 """Gives an animal its bones and weights and writes three levels of detail. blender -b --factory-startup -P rig.py -- <kind> [mesh.glb]
 Without a mesh it models a plain stand-in from the same joints. Bones are plain points (no rest rotation): src/world/things/rig.ts moves them.
 -> public/world/things/<kind>.glb : armature, <kind>_0, _1, _2. Joint fixes for a real mesh go in fit/<kind>.json: {"joint":[x,y,z],...}."""
-import bpy, bmesh, sys, os, json, math
+import bpy, bmesh, sys, os, json, math, subprocess
 import numpy as np
 from mathutils import Vector, noise
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); from animals import KINDS, TRUNK, HEAD, EAR, HORNS, LOD
@@ -210,4 +210,4 @@ for i, n in enumerate(LOD[K]):
 bpy.data.objects.remove(ob); bpy.ops.object.select_all(action="DESELECT")
 for o in out: o.select_set(True)
 dst = f"{R}/public/world/things/{K}.glb"; bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=86, export_animations=False, export_vertex_color="MATERIAL", export_all_influences=False)
-print("RIG", K, os.path.getsize(dst) // 1024, "kB")
+subprocess.run(["node", f"{R}/tools/world/things/pack.mjs", dst], check=True); print("RIG", K, os.path.getsize(dst) // 1024, "kB")

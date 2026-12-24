@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { curls } from './rig';
+import { curls, loader } from './rig';
 
 // The lamb you carry (tools/world/things/held.py). It is seen from half a metre, so it has a body of its own: skin, a coat of thin shells that carry drawn locks (curls.webp), wet eyes that blink, and two sleeves that hold it.
 // Vertex colour alpha is the length of the fur; uv is how much a point goes with the head, and with the left ear.
@@ -29,7 +28,7 @@ float hair(vec3 p, float k) { vec3 w = triW(); return texture2D(tCurl, p.zy * k)
 vec4 curls(vec3 p, float k) { vec3 w = triW(), a = texture2D(tCurl, p.zy * k).rgb, b = texture2D(tCurl, p.xz * k + .37).rgb, c = texture2D(tCurl, p.xy * k + .71).rgb; a.gb -= .5; b.gb -= .5; c.gb -= .5; return vec4(w.x * vec3(0., a.b, a.g) + w.y * vec3(b.g, 0., b.b) + w.z * vec3(c.g, c.b, 0.), dot(w, vec3(a.r, b.r, c.r))); }`;
 const RIM = (k: string) => `{ float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.2); outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * .7) * rim * ${k}; float lu = dot(outgoingLight, vec3(.3, .55, .15)); outgoingLight = mix(outgoingLight, lu * normalize(diffuseColor.rgb + .02) * 1.75, .5) * (1. + .55 * exp(-lu * 9.)); }\n#include <opaque_fragment>`;   // moonlight would turn cream to blue: half its colour is taken back
 export async function loadHeld(base: string, high: boolean) {
-  const [g, curl] = await Promise.all([new GLTFLoader().loadAsync(`${base}held.glb`), curls(base)]);
+  const [g, curl] = await Promise.all([loader.loadAsync(`${base}held.glb`), curls(base)]);
   const U = { uHead: { value: new THREE.Matrix3() }, uBr: { value: new THREE.Vector3() }, tCurl: { value: curl }, uLen: { value: .0125 }, uLid: { value: 1 } };
   const geo = (n: string) => (g.scene.getObjectByName(n) as THREE.Mesh).geometry;
   const mat = (name: string, defs: string, frag: (f: string) => string, o: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: name !== 'eye', roughness: .92, ...o }); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = `${defs}\n` + s.vertexShader.replace('#include <common>', `#include <common>\n${VERT}\n#ifdef EYE\n varying vec2 vE;\n#endif\n#ifdef SHELL\n attribute float aLay; varying float vLay; uniform float uLen;\n#endif`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${NORM}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${BODY}\n#ifdef EYE\n vE = uv * 2. - 1.;\n#endif`); s.fragmentShader = frag(`${defs}\n` + s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG}`)); }; m.customProgramCacheKey = () => 'held-' + name; return m; };

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import layout from '../../../content/world/judea.json';
 import type { Ctx, Land, Part, Solid } from '../types';
 import { Beast, type Mode, type Nature } from './beast';
 import { loadHeld } from './held';
-import { Herd } from './rig';
+import { Herd, loader } from './rig';
 
 // Animals and hand props. Animals are drawn per kind (rig.ts) and thought about one by one (beast.ts); this file gives them company and manners.
 export type Kind = 'sheep' | 'lamb' | 'goat' | 'donkey' | 'ox' | 'camel';
@@ -36,7 +35,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
   await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
-    ...['props', 'close'].map(n => new GLTFLoader().loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
+    ...['props', 'close'].map(n => loader.loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   // the rooms under a roof, and how high their floors are: an animal stands on that floor and takes the room's light, whatever the hill beneath it does
   const rooms = await fetch(`${ctx.base}world/town/town.json`).then(r => r.json()).then((D: { rooms: Record<string, number[]>; floors: { x: number; z: number; y: number }[] }) => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
   const roof = (x: number, z: number) => rooms.find(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.yaw), n = Math.sin(r.yaw); return Math.abs(dx * c - dz * n) < r.w / 2 && Math.abs(dx * n + dz * c) < r.d / 2; });
@@ -79,7 +78,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
         if (b.walking || b.mode === 'held' || seen && (near || (frame + i) % (d < 70 ? 2 : 5) === 0) || near && (frame + i) % 3 === 0 || !b.group.userData.on) { const gap = b.group.userData.gap ?? 0; b.update(Math.min(.1, dt + gap), feetEye, near); b.group.userData.gap = 0; b.group.userData.on = true; } else b.group.userData.gap = (b.group.userData.gap ?? 0) + dt;
         if (b.dead) { all.splice(i, 1); free.get(k)!.push(b.row); continue; }
         if (!b.group.parent || !(seen || d < 26)) continue; if (!root) b.group.updateWorldMatrix(true, false); const lod = root ? 0 : d < (high ? 3.4 : 2) * big ? 0 : d < (high ? 13 : 8) * big ? 1 : 2;
-        W.copy(b.group.matrixWorld); const tint = b.indoor && LAMPLIT[k] ? lit.copy(b.tint).multiply(LAMPLIT[k]!) : b.tint; b.herd.put(b.row, lod, W, tint, b.indoor); if (d < 40) ground(b); if (d < 3.8 * big && seen) b.herd.fluff(b.row, W, tint, b.indoor);
+        W.copy(b.group.matrixWorld); const tint = b.indoor && LAMPLIT[k] ? lit.copy(b.tint).multiply(LAMPLIT[k]!) : b.tint; b.herd.put(b.row, lod, W, tint, b.indoor); if (d < 40) ground(b); if (d < 3.8 * big && seen) b.herd.fluff(b.row, W, tint, b.indoor, d < 1.5 * big ? 0 : d < 2.5 * big ? 1 : 2);
       }
       herds.forEach(h => h.end()); patch.visible = patch.count > 0; patch.instanceMatrix.needsUpdate = true;
     },

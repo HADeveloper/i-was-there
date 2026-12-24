@@ -1,7 +1,7 @@
 """The newborn lamb carried in someone's arms, seen from half a metre: curled up, legs folded under, head turned to the one who holds it. Two sleeves hold it.
 blender -b --factory-startup -P tools/world/things/held.py  ->  public/world/things/held.glb : skin, coat (what the fur stands on), eye, sleeves.
 three's axes: x right, y up, z towards the viewer. Vertex colour alpha = length of the fur; uv = (how much it moves with the head, how much with the left ear)."""
-import bpy, bmesh, os, math, sys
+import bpy, bmesh, os, math, sys, subprocess
 import numpy as np
 from mathutils import Vector, noise
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))); bpy.ops.wm.read_factory_settings(use_empty=True); C = bpy.context; col = C.scene.collection
@@ -104,4 +104,4 @@ bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in (ob, 
 for o in (ob, coat, eye_, sl): print("HELD", o.name, len(o.data.polygons))
 V = co(ob.data); d = np.linalg.norm(V - np.array((-.117, -.070, .110)), axis=1); ca = ob.data.color_attributes[0]; print('HELD hoof', ca.name, ca.domain, V[d.argmin()], d.min(), tuple(ca.data[int(d.argmin())].color), V.min(0), V.max(0))
 for q in (-1, 1): print("HELD ear", q, EB[q][0], f)
-dst = f"{R}/public/world/things/held.glb"; bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_vertex_color="MATERIAL", export_animations=False); print("HELD kB", os.path.getsize(dst) // 1024)
+dst = f"{R}/public/world/things/held.glb"; bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_vertex_color="MATERIAL", export_animations=False); subprocess.run(["node", f"{R}/tools/world/things/pack.mjs", dst], check=True)
