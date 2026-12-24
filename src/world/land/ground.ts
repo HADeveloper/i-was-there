@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export interface Meta { n: number; cell: number; lo: number; k: number; trees: number[][]; walls: number[][]; pen: { x: number; z: number; w: number; d: number; yaw: number }; cave: { x: number; z: number; yaw: number; y: number } }
+export interface Meta { n: number; cell: number; lo: number; k: number; trees: number[][]; walls: number[][]; lamps: number[][]; gate: number[]; pen: { x: number; z: number; w: number; d: number; yaw: number }; cave: { x: number; z: number; yaw: number; y: number } }
 /** uniforms every land material shares */
 export const shared = { uTime: { value: 0 }, uWind: { value: new THREE.Vector3(1, .35, .5) }, uNoise: { value: null as THREE.Texture | null }, tC: { value: null as THREE.Texture | null }, tN: { value: null as THREE.Texture | null }, tG: { value: null as THREE.Texture | null }, tS: { value: null as THREE.Texture | null }, uWall: { value: null as THREE.Texture | null } };
 export const SIZE = 960, HALF = 480;
@@ -52,7 +52,7 @@ export function rockMaterial(o: { scale?: number; tint?: number; inst?: boolean;
       .replace('#include <map_fragment>', /* glsl */`{ vec3 N = normalize(vWn), w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec3 p = vWp * ${(o.scale ?? .75).toFixed(3)}; const float L = ${(o.layer ?? 2).toFixed(1)};
         vec3 c = vec3(0.); vec3 t = vec3(0.); if (w.x > .02) { c += texture(tC, vec3(p.zy, L)).rgb * w.x; vec3 q = texture(tN, vec3(p.zy, L)).xyz * 2. - 1.; t += vec3(0., q.y, q.x) * w.x; gR += q.z * w.x; } if (w.y > .02) { c += texture(tC, vec3(p.xz, L)).rgb * w.y; vec3 q = texture(tN, vec3(p.xz, L)).xyz * 2. - 1.; t += vec3(q.x, 0., q.y) * w.y; gR += q.z * w.y; } if (w.z > .02) { c += texture(tC, vec3(p.xy, L)).rgb * w.z; vec3 q = texture(tN, vec3(p.xy, L)).xyz * 2. - 1.; t += vec3(q.xy, 0.) * w.z; gR += q.z * w.z; }
         vec4 n = texture(uNoise, vWp.xz * .11 + vWp.y * .07); c *= .72 + .55 * n.g; c = mix(c, c * vec3(1.08, .98, .82), n.r * .6); gWN = normalize(N + t * .85); diffuseColor.rgb *= c; }`)
-      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gWN, 0.)).xyz);'); }; return m;
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .4; material.specularF90 = .3;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gWN, 0.)).xyz);'); }; return m;
 }
 
 export class Ground {
@@ -73,7 +73,7 @@ export class Ground {
         if (side > .01 && wr > .02) { vec3 a = pow(abs(N), vec3(3.)); a.y *= .35; a /= a.x + a.y + a.z; vec3 q = vWp * .42; vec3 cc = texture(tC, vec3(q.zy, 2.)).rgb * a.x + texture(tC, vec3(q.xy, 2.)).rgb * a.z + texture(tC, vec3(q.xz, 2.)).rgb * a.y; vec3 nx = texture(tN, vec3(q.zy, 2.)).xyz * 2. - 1., nzz = texture(tN, vec3(q.xy, 2.)).xyz * 2. - 1.; float k = side * wr; c = mix(c, cc, k); W = mix(W, vec3(0., nx.y, nx.x) * a.x + vec3(nzz.xy, 0.) * a.z, k); }
         c *= mix(.80, 1.22, m.r) * mix(.84, 1.16, m2.g); c = mix(c, c * vec3(1.05, .97, .84), smoothstep(.4, .7, m2.r)); c = mix(c, c * vec3(.86, .93, .72), smoothstep(.55, .8, m2.g) * wg * .7); float cav = smoothstep(.0, .55, n.z / 1.); gAO *= mix(1., .45 + .55 * cav, .8);
         diffuseColor.rgb = c; gWN = normalize(N + W * mix(1.1, .55, smoothstep(10., 70., dist))); gR = .97 - .12 * wp; }`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gWN, 0.)).xyz);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO; reflectedLight.directDiffuse *= mix(1., gAO, .35);'); }; return m;
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gWN, 0.)).xyz);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= .3; material.specularF90 = .25;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO; reflectedLight.directDiffuse *= mix(1., gAO, .35);'); }; return m;
   }
   private node(l: number, i: number, j: number) {
     const key = `${l},${i},${j}`, old = this.cache.get(key); if (old) return old; const Q = Ground.Q, st = 1 << l, n = this.f.n, h = this.f.h, c = this.f.c, w = Q + 3, p = new Float32Array(w * w * 3), up = new Int8Array(w * w * 3); let lo = 1e9, hi = -1e9;
@@ -91,7 +91,7 @@ export class Ground {
   /** hills past the edge of the map, rising to a ragged skyline */
   private far() {
     const f = this.f, per = 64, side = per * 4, rings = 18, p: number[] = [], c: number[] = [], ix: number[] = [], hash = (x: number, z: number) => { let v = 0, a = 1; for (const [s, q] of [[620, 1.3], [290, 4.1], [140, 2.2], [66, 5.7]] as const) { v += a * (Math.sin(x / s + q + 1.7 * Math.sin(z / s * .8 + q * 2)) * Math.cos(z / s * 1.1 - q)); a *= .5; } return v; };
-    for (let r = 0; r <= rings; r++) { const s = 1 + Math.pow(r / rings, 2) * 7; for (let k = 0; k < side; k++) { const e = k / per | 0, t = (k % per) / per * 2 - 1, x = [t, 1, -t, -1][e] * HALF, z = [-1, t, 1, -t][e] * HALF, X = x * s, Z = z * s, b = f.height(x, z), m = Math.min(1, r / 5), q = Math.hypot(X, Z), east = Math.min(1, Math.max(0, (X / q + .2)));
+    for (let r = 0; r <= rings; r++) { const s = 1 + Math.pow(r / rings, 2) * 3.8; for (let k = 0; k < side; k++) { const e = k / per | 0, t = (k % per) / per * 2 - 1, x = [t, 1, -t, -1][e] * HALF, z = [-1, t, 1, -t][e] * HALF, rd = HALF * s / Math.hypot(x, z), kr = Math.min(1, r / 9), X = x * (s + (rd - s) * kr), Z = z * (s + (rd - s) * kr), b = f.height(x, z), m = Math.min(1, r / 5), q = Math.hypot(X, Z), east = Math.min(1, Math.max(0, (X / q + .2)));
       const y = b * (1 - m) + m * (18 + hash(X, Z) * (16 + 52 * Math.min(1, (q - 480) / 1500)) + Math.min(1, (q - 480) / 2200) * (70 - 75 * east) - east * 20); p.push(X, r ? y - (r === 1 ? .5 : 0) : y - .05, Z); const v = .78 + .2 * hash(X * 3, Z * 3); c.push(.40 * v, .325 * v, .22 * v); } }
     for (let r = 0; r < rings; r++) for (let k = 0; k < side; k++) { const a = r * side + k, b = r * side + (k + 1) % side, d = a + side, e = b + side; ix.push(a, b, d, b, e, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.frustumCulled = false; return m;

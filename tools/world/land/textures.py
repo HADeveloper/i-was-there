@@ -19,8 +19,17 @@ def pebbles(n, r0, r1, seed):
         x, y = r.integers(0, S, 2); a = r0 * (r1 / r0) ** (r.random() ** 2.2); b = a * r.uniform(.55, 1); t = r.random() * 3.14; k = int(a * 1.3) + 2; yy, xx = np.mgrid[-k:k + 1, -k:k + 1]; u = xx * np.cos(t) + yy * np.sin(t); v = -xx * np.sin(t) + yy * np.cos(t); p = r.uniform(1.4, 3); d = (np.abs(u / a) ** p + np.abs(v / b) ** p) ** (1 / p); z = np.clip(1 - d ** 3, 0, 1) * b * .8 * (1 + .25 * (u * r.normal() + v * r.normal()) / a); iy = (y + yy) % S; ix = (x + xx) % S; m = z > h[iy, ix]; h[iy, ix] = np.where(m, z, h[iy, ix]); idc[iy, ix] = np.where(m, r.random(), idc[iy, ix])
     return h, idc
 def standin(name):
-    n = lambda s: nz(s)[..., None]; C = {"soil": (.46, .37, .27), "grass": (.56, .47, .29), "rock": (.62, .59, .52), "gravel": (.63, .55, .43), "desert": (.60, .50, .38)}[name]; a = np.ones((S, S, 3), np.float32) * C * (1 + .07 * n(1) + .06 * n(6) + .05 * n(40))
+    n = lambda s: nz(s)[..., None]; C = {"soil": (.46, .37, .27), "grass": (.56, .47, .29), "rock": (.62, .59, .52), "gravel": (.63, .55, .43), "desert": (.60, .50, .38), "bark": (.42, .37, .31), "drystone": (.62, .59, .51)}[name]; a = np.ones((S, S, 3), np.float32) * C * (1 + .07 * n(1) + .06 * n(6) + .05 * n(40))
     if name in ("soil", "gravel", "desert"): h, i = pebbles(*{"soil": (900, 2.5, 26), "gravel": (3600, 2, 14), "desert": (5200, 3, 18)}[name], 5); m = np.clip(h / 1.5, 0, 1)[..., None]; a = a * (1 - m) + m * np.array([.66, .61, .52]) * (.72 + .4 * i[..., None]) * (1 + .05 * n(1.2)); a *= 1 - .5 * np.clip(wb((h > .5).astype(np.float32), 3) - (h > .5), 0, 1)[..., None]; return a, h + nz(1.5) * .3 + nz(12) * 1.2
+    if name == "bark": yy, xx = np.mgrid[:S, :S]; w = nz(60) * 26 + nz(16) * 7; u = (xx + w) / S * 2 * np.pi; q = np.abs(np.sin(u * 9 + nz(40) * .8)) * .6 + np.abs(np.sin(u * 23 + nz(22))) * .4; cr = np.abs(nz(8)); q = q ** .6; return a * (.45 + .65 * q[..., None]) * (1 - .25 * (cr < .06)[..., None]), q * 11 + nz(2) * .5
+    if name == "drystone":
+        h = np.zeros((S, S), np.float32); col = np.zeros((S, S), np.float32); y = 0; r = np.random.default_rng(4)
+        while y < S:
+            H_ = int(r.integers(70, 150)); H_ = S - y if S - y - H_ < 60 else H_; x = int(r.integers(0, 90)); x0 = x
+            while x < x0 + S:
+                W_ = int(r.integers(90, 260)); W_ = x0 + S - x if x0 + S - x - W_ < 80 else W_; yy, xx = np.mgrid[:H_, :W_]; u = (xx - W_ / 2) / (W_ / 2 - 5); v = (yy - H_ / 2) / (H_ / 2 - 5); d = (np.abs(u) ** 5 + np.abs(v) ** 5) ** .2 + .06 * np.sin(u * 3 + r.random() * 6) * np.cos(v * 3 + r.random() * 6); z = np.clip((1.02 - d) * 9, 0, 1) ** .6 * (16 + r.random() * 12 + 5 * u * r.normal() + 5 * v * r.normal()); h[y:y + H_, (x + xx[0]) % S] = z; col[y:y + H_, (x + xx[0]) % S] = r.uniform(.72, 1.15); x += W_
+            y += H_
+        m = np.clip(h / 6, .10, 1)[..., None]; return a * col[..., None] * m * (1 + .09 * n(5) + .10 * n(18)), h + nz(2) * .5 + nz(7) * 1.2
     if name == "grass":
         im = (a * 200).clip(0, 255).astype(np.uint8).copy()
         for _ in range(26000):
@@ -36,6 +45,6 @@ def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
     else: a, h = standin(name); h = h.astype(np.float32)
     a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
-L = dict(soil=((136, 114, 86), .9, 1.0, .5), grass=((150, 130, 92), .9, 1.0, .5), rock=((176, 168, 150), .8, .9, .55), gravel=((172, 152, 122), .9, .9, .4), desert=((166, 142, 110), .9, 1., .5))
+L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((150, 130, 92), .9, 1.0, .5), rock=((176, 168, 150), .8, .9, .55), gravel=((172, 152, 122), .9, .9, .4), desert=((166, 142, 110), .9, 1., .5), bark=((112, 100, 86), .7, 1.05, .8), drystone=((150, 142, 124), .8, 1., .6))
 for k, v in L.items():
     if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)

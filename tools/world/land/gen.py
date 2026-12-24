@@ -50,7 +50,7 @@ for r in J["roads"]:
 # 3 terraces round the town and Elisabeth's hill: level strips held by drystone walls
 def terr(cx, cz, rin, rout, st, seed, squash=1.):
     global H
-    r = np.hypot(X - cx, (Z - cz) * squash) + 9 * noise(60, seed); m = ss(rin, rin + 10, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)); q = H / st + .16 * noise(40, seed + 1); f = q - np.floor(q); edge = .88
+    r = np.hypot(X - cx, (Z - cz) * squash) + 9 * noise(60, seed); m = ss(rin, rin + 10, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)); q = H / st + .16 * noise(40, seed + 1); f = q - np.floor(q); edge = .925
     T = (np.floor(q) + np.where(f < edge, f * .10, .10 * edge + ss(edge, 1, f) * (1 - .10 * edge)) - .16 * noise(40, seed + 1)) * st + .42 * st; g = np.hypot(*np.gradient(H, C)); m = m * ss(.05, .10, G(g, 3)) * (1 - ss(.42, .6, G(g, 3)))
     H = mix(H, T, m); return m, q, edge
 walls = []
@@ -58,11 +58,11 @@ def contours(m, q, edge, st, hmin=.45):
     """follow each terrace lip and lay wall pieces along it"""
     f = q - np.floor(q); L = np.floor(q)
     for l in range(int(q[m > .3].min()), int(q[m > .3].max()) + 1):
-        b = (q > l + .94).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+        b = (q > l + .915).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
         for c in cs:
             c = c[:, 0].astype(float)
             if len(c) < 20: continue
-            c[:, 0] = G(c[:, 0], 2.2, mode="wrap"); c[:, 1] = G(c[:, 1], 2.2, mode="wrap"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, s[-1], 2.0); x, z = np.interp(t, s, c[:, 0]) * C - 480, np.interp(t, s, c[:, 1]) * C - 480
+            c[:, 0] = G(c[:, 0], 1.3, mode="wrap"); c[:, 1] = G(c[:, 1], 1.3, mode="wrap"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, s[-1], 2.0); x, z = np.interp(t, s, c[:, 0]) * C - 480, np.interp(t, s, c[:, 1]) * C - 480
             for i in range(len(t) - 1):
                 mx, mz = (x[i] + x[i + 1]) / 2, (z[i] + z[i + 1]) / 2; r_, c_ = int((mz + 480) / C), int((mx + 480) / C)
                 if not (2 < r_ < N - 3 and 2 < c_ < N - 3) or m[r_, c_] < .55 or path[r_, c_] > .03 or R.random() < .05: continue
@@ -72,8 +72,8 @@ for (m, q, e), st in TT: contours(m, q, e, st)
 terrace = np.maximum.reduce([t[0][0] for t in TT])
 
 # 4 limestone: ledges on steep and convex ground, away from the paths
-g = np.hypot(*np.gradient(G(H, 2), C)); n = noise(26, 61) + .6 * noise(9, 62); rock = ss(.55, 1.25, n + 2.6 * (g - .20)) * (1 - ss(.05, .3, path)) * (1 - terrace * .75) * (1 - .8 * near) 
-st = .55 + .25 * noise(70, 63); q = (H + .35 * noise(12, 64)) / np.clip(st, .3, 1); f = q - np.floor(q); H = mix(H, (np.floor(q) + ss(.62, .95, f)) * np.clip(st, .3, 1) - .35 * noise(12, 64), rock * .8 * wild)
+g = np.hypot(*np.gradient(G(H, 2), C)); n = noise(26, 61) + .6 * noise(9, 62); rock = ss(.62, 1.15, n + .35 * noise(4, 65) + 2.6 * (g - .20)) * (1 - ss(.05, .3, path)) * (1 - terrace * .75) * (1 - .8 * near) 
+st = .55 + .25 * noise(70, 63); q = (H + .35 * noise(12, 64)) / np.clip(st, .3, 1); f = q - np.floor(q); H = mix(H, (np.floor(q) + ss(.62, .95, f)) * np.clip(st, .3, 1) - .35 * noise(12, 64), rock * .92 * wild)
 fx, fz = A["fold"]["x"], A["fold"]["z"]
 
 # 5 level places
@@ -86,8 +86,8 @@ r = np.hypot(X - fx, Z - fz); H = mix(H, 12 + (-(X - fx) * .035 - (Z - fz) * .05
 penc = (fx + 12.7, fz - 12.7); pen = level(*penc, 13, 10, -.45, 12.9, 6)
 # the hill the cave is cut into, west of the fire (behind you when you look out to the south-east)
 cave = (fx - 16.5, fz + 6.5); ca = -.375          # opening faces the fire
-u = (X - cave[0]) * np.cos(ca) + (Z - cave[1]) * np.sin(ca); v = -(X - cave[0]) * np.sin(ca) + (Z - cave[1]) * np.cos(ca); hump = 4.6 * (1 - ss(-1.0, .5, u + .5 * noise(5, 72))) * ss(-26, -9, u) * (1 - ss(5, 14, np.abs(v) + 1.5 * noise(8, 73))); hollow = ss(-5.4, -3.6, u) * (1 - ss(2.0, 3.0, np.abs(v)))
-base = float(at(G(H, 4), cave[0], cave[1])[0]); H += hump * (1 - hollow); H = mix(H, base, hollow * (1 - ss(0, 2, u))); rock = np.maximum(rock, ss(1.0, 2.6, hump) * .95)
+u = (X - cave[0]) * np.cos(ca) + (Z - cave[1]) * np.sin(ca); v = -(X - cave[0]) * np.sin(ca) + (Z - cave[1]) * np.cos(ca); hump = 3.1 * (1 - ss(-7.4, -5.6, u + .4 * noise(5, 72))) * ss(-30, -12, u) * (1 - ss(5, 14, np.abs(v) + 1.5 * noise(8, 73)))
+base = float(at(G(H, 4), cave[0], cave[1])[0]); H = mix(H, base, (1 - ss(1, 7, u)) * ss(-9, -6, u) * (1 - ss(5, 12, np.abs(v)))); H += hump; rock = np.maximum(rock, ss(1.0, 2.6, hump) * .8)
 tp = ROOT / "content/world/town-plots.json"; plots = []
 if tp.exists():
     T = json.loads(tp.read_text()); plots = T if isinstance(T, list) else T.get("plots", []); L = [] if isinstance(T, list) else T.get("lanes", [])
@@ -95,9 +95,9 @@ if tp.exists():
         pts = l["pts"] if isinstance(l, dict) else l; w_ = l.get("w", 2.4) if isinstance(l, dict) else 2.4; ys = [q[1] for q in pts]; lo = line([(q[0], q[2]) for q in pts], w_, ys, 2.5); path[:] = np.maximum(path, 1 - ss(w_ * .45, w_ * .7, lo))
     for q in plots: r = level(q["x"], q["z"], q["w"] + .6, q["d"] + .6, q.get("yaw", 0), q["y"], 1.3); path[:] = np.maximum(path, (1 - ss(.3, 2.2, r)) * .8)
 yard = 1 - ss(.75, 1.25, np.hypot(X / 60, Z / 42) + .1 * noise(14, 81)); path = np.maximum(path, yard * .55)
-for k, r0 in (("fold", 4.5), ("camp", 3.2), ("magicamp", 4), ("hills", 9)): path = np.maximum(path, .75 * (1 - ss(r0 * .5, r0, np.hypot(X - A[k]["x"], Z - A[k]["z"]) + noise(3, 82) * .5)))
+for k, r0 in (("fold", 3.4), ("camp", 2.8), ("magicamp", 4), ("hills", 9)): path = np.maximum(path, .75 * (1 - ss(r0 * .5, r0, np.hypot(X - A[k]["x"], Z - A[k]["z"]) + noise(3, 82) * .9 + noise(1.6, 83) * .4)))
 path = np.maximum(path, .85 * (1 - ss(0, 1.5, pen)))
-H += wild * (1 - path) * (.045 * noise(2.6, 91) + .02 * noise(1.6, 92)); rock *= 1 - path
+H += (.25 + .75 * wild) * (1 - path) * (1 - .7 * terrace) * (.11 * noise(5.5, 95) + .05 * np.abs(noise(3.4, 96))) + wild * (1 - path) * (.05 * noise(2.6, 91) + .02 * noise(1.6, 92)); rock *= 1 - path
 
 # 6 write
 lo_, hi = float(H.min()) - .5, float(H.max()) + .5; K = (hi - lo_) / 65535; I = np.round((H - lo_) / K).astype(np.uint16); H = I * K + lo_; D = I.copy(); D[:, 1:] = I[:, 1:] - I[:, :-1]; D[1:, 0] = I[1:, 0] - I[:-1, 0]; b = D.tobytes(); by = np.frombuffer(b, np.uint8).reshape(-1, 2); z = gzip.compress(by[:, 0].tobytes() + by[:, 1].tobytes(), 9); (OUT / "height.bin.gz").write_bytes(z)
@@ -116,9 +116,21 @@ while k < 46:
     x, z = R.uniform(-470, 300), R.uniform(-470, 470)
     if tx(desert, x, z) < .3 and tx(path, x, z) < .02 and tx(near, x, z) < .3 and tx(terrace, x, z) < .1 and free(x, z, 14): tree(0 if R.random() < .6 else 1, x, z, R.uniform(.6, 1.05)); k += 1
 for a, x, z, s in ((1, -146.4, -239.4, 1.15), (0, -325.5, 158.5, 1.2), (2, -349, 139, 1.0), (2, -351.5, 143, .85), (2, 66, 38, 1.05), (2, -66, -12, .95), (1, 199, 171.5, .95), (0, 239, 158, 1.0), (1, 128, 281, .9)): tree(a, x, z, s)
-W = [[round(a, 2) for a in (x0, z0, hh(x0, z0), x1, z1, hh(x1, z1))] + [k] for x0, z0, x1, z1, k in walls]
-json.dump(dict(n=N, cell=C, lo=lo_, k=K, trees=[[float(v) for v in t] for t in trees], walls= [[round(float(v), 2) for v in w] for w in walls], pen=dict(x=penc[0], z=penc[1], w=12, d=9, yaw=-.45), cave=dict(x=cave[0], z=cave[1], yaw=ca, y=base)), open(OUT / "land.json", "w"), separators=(",", ":"))
-print("height", round(lo_, 1), round(hi, 1), (OUT / "height.bin.gz").stat().st_size // 1024, "KB; walls", len(walls), "trees", nT, len(trees), "plots", len(plots)); [print(k, round(hh(a["x"], a["z"]), 2), "want", a["y"]) for k, a in A.items()]
+def ends(x0, z0, x1, z1):
+    """top and foot of the bank at each end of a wall piece, and which way is downhill"""
+    L = np.hypot(x1 - x0, z1 - z0) + 1e-6; nx, nz = -(z1 - z0) / L, (x1 - x0) / L; o = np.linspace(-1.35, 1.35, 9); A_, B_ = at(H, x0 + nx * o, z0 + nz * o), at(H, x1 + nx * o, z1 + nz * o); side = 1 if A_[-1] + B_[-1] < A_[0] + B_[0] else -1; return float(A_.max()), float(B_.max()), float(A_.min()), float(B_.min()), side
+out = []
+for x0, z0, x1, z1, k in walls:
+    a, b_, c, e, sd = ends(x0, z0, x1, z1)
+    if a - c < .5: continue
+    if sd < 0: x0, z0, x1, z1, a, b_, c, e = x1, z1, x0, z0, b_, a, e, c      # always faces downhill to its +normal side
+    L = np.hypot(x1 - x0, z1 - z0); ox, oz = -(z1 - z0) / L * .22, (x1 - x0) / L * .22; out.append((x0 + ox, z0 + oz, a, x1 + ox, z1 + oz, b_, min(c, e), 1))
+cs_, sn_ = np.cos(-.45), np.sin(-.45); loc = lambda u, v: (penc[0] + u * cs_ + v * sn_, penc[1] - u * sn_ + v * cs_); pw, pd = 6., 4.5; gate = (-1.5, pd)
+for (u0, v0), (u1, v1) in (((-pw, -pd), (pw, -pd)), ((pw, -pd), (pw, pd)), ((pw, pd), (gate[0] + .75, pd)), ((gate[0] - .75, pd), (-pw, pd)), ((-pw, pd), (-pw, -pd))):
+    n_ = max(1, round(np.hypot(u1 - u0, v1 - v0) / 1.95))
+    for i in range(n_): p0, p1 = loc(u0 + (u1 - u0) * i / n_, v0 + (v1 - v0) * i / n_), loc(u0 + (u1 - u0) * (i + 1) / n_, v0 + (v1 - v0) * (i + 1) / n_); out.append((*p0, hh(*p0) + 1.1, *p1, hh(*p1) + 1.1, min(hh(*p0), hh(*p1)), 2))
+json.dump(dict(n=N, cell=C, lo=lo_, k=K, trees=[[float(v) for v in t] for t in trees], walls=[[round(float(v), 2) for v in w] for w in out], gate=[*loc(*gate), -.45], lamps=[[round(float(q['x'] + np.sin(q['yaw']) * q['d'] * .5), 2), round(float(q['y'] + R.uniform(1.3, 4.6)), 2), round(float(q['z'] + np.cos(q['yaw']) * q['d'] * .5), 2), round(R.uniform(.35, 1), 2)] for q in plots if q['id'] != 'hills'], pen=dict(x=penc[0], z=penc[1], w=12, d=9, yaw=-.45), cave=dict(x=cave[0], z=cave[1], yaw=ca, y=base)), open(OUT / "land.json", "w"), separators=(",", ":"))
+print("height", round(lo_, 1), round(hi, 1), (OUT / "height.bin.gz").stat().st_size // 1024, "KB; walls", len(out), "trees", nT, len(trees), "plots", len(plots)); [print(k, round(hh(a["x"], a["z"]), 2), "want", a["y"]) for k, a in A.items()]
 def prof(a, b, n=20): t = np.linspace(0, 1, n); return at(H, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t).round(1).tolist()
 def sees(a, b, ea=1.5, eb=3): t = np.linspace(.01, .97, 400); return bool((at(H, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) < (hh(*a) + ea) * (1 - t) + (hh(*b) + eb) * t).all())
 P2 = lambda k: (A[k]["x"], A[k]["z"]); print(prof(P2("fold"), (45, 25))); print("fold sees town", sees(P2("fold"), (45, 25)), "| camp sees town", sees(P2("camp"), (0, 0), 1.5, 6), "| hills sees town", sees(P2("hills"), (-40, 0), 1.5, 6), "| town edge sees fire", sees((54, 28), P2("fold"), 1.5, .5))

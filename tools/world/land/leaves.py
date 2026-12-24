@@ -1,0 +1,52 @@
+"""paints the leaf sprigs: olive x2, thorn, cypress -> public/world/land/tex/leaves.webp (2x2 atlas with alpha). Painted 4x too big and shrunk."""
+import pathlib, numpy as np, cv2
+from PIL import Image
+OUT = pathlib.Path(__file__).resolve().parents[3] / "public/world/land/tex"; R = np.random.default_rng(8); K = 2048
+def leaf(im, al, p, ang, L, W, col, rib, bend=.15):
+    """one lance-shaped leaf with a pale rib and light falling across it"""
+    t = np.linspace(0, 1, 14); w = W * np.sin(np.pi * t ** .85) ** .8; cx = p[0] + np.cos(ang) * t * L - np.sin(ang) * bend * L * t * t; cy = p[1] + np.sin(ang) * t * L + np.cos(ang) * bend * L * t * t; dx, dy = np.gradient(cx), np.gradient(cy); n = np.hypot(dx, dy) + 1e-6; nx, ny = -dy / n, dx / n
+    a = np.stack([cx + nx * w, cy + ny * w], -1); b = np.stack([cx - nx * w, cy - ny * w], -1); m = np.stack([cx, cy], -1); I = lambda q: np.round(q * 16).astype(np.int32); sh = R.uniform(.72, 1.2)
+    cv2.fillPoly(al, [I(np.r_[a, b[::-1]])], 255, cv2.LINE_AA, 4); cv2.fillPoly(im, [I(np.r_[a, m[::-1]])], [float(c * sh * 1.1) for c in col], cv2.LINE_AA, 4); cv2.fillPoly(im, [I(np.r_[b, m[::-1]])], [float(c * sh * .82) for c in col], cv2.LINE_AA, 4); cv2.polylines(im, [I(m)], False, [float(c * sh) for c in rib], 5, cv2.LINE_AA, 4)
+def tile(): return np.zeros((K, K, 3), np.uint8), np.zeros((K, K), np.uint8)
+def stem(im, al, pts, w, col):
+    for i in range(len(pts) - 1): q = [tuple(int(v) for v in p) for p in pts[i:i + 2]]; ww = max(3, int(w * (1 - .7 * i / len(pts)))); cv2.line(im, *q, col, ww, cv2.LINE_AA); cv2.line(al, *q, 255, ww, cv2.LINE_AA)
+def olive(n, seed):
+    im, al = tile(); im[:] = (92, 100, 74)
+    for br in range(3 if n > 30 else 2):
+        a0 = -np.pi / 2 + (br - 1 + (0 if n > 30 else .5)) * .55; x, y = K / 2, K * .97; pts = [(x, y)]; a = a0
+        for i in range(16): a += R.normal(0, .07) + (-.5 * np.pi - a) * .03; x += np.cos(a) * 108; y += np.sin(a) * 108; pts.append((x, y))
+        pts = [p for p in pts if 60 < p[0] < K - 60 and p[1] > 160]; stem(im, al, pts, 26, (96, 86, 68)); lv = []
+        for i in range(1, len(pts)):
+            d = np.arctan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])
+            for sd in (-1, 1):
+                for _ in range(2): lv.append((pts[i], d + sd * R.uniform(.35, 1.15), R.uniform(230, 360)))
+        for k in R.permutation(len(lv)): p, d, L = lv[k]; back = R.random() < .3; leaf(im, al, p, d, L, R.uniform(24, 34), (150, 158, 136) if back else (84, 97, 62), (190, 192, 165) if back else (140, 150, 108), R.uniform(-.2, .2))
+        leaf(im, al, pts[-1], a, 280, 28, (96, 108, 70), (150, 158, 118))
+    return im, al
+def thorn():
+    im, al = tile(); im[:] = (96, 82, 60)
+    def br(x, y, a, L, w, d):
+        pts = [(x, y)]
+        for i in range(int(L / 80)): a += R.normal(0, .22); x += np.cos(a) * 80; y += np.sin(a) * 80; pts.append((x, y))
+        stem(im, al, pts, w, (118, 98, 76))
+        for p in pts[1:]:
+            for sd in (-1, 1): t = a + sd * R.uniform(.8, 1.4); q = (p[0] + np.cos(t) * 90, p[1] + np.sin(t) * 90); cv2.line(im, tuple(map(int, p)), tuple(map(int, q)), (190, 172, 140), 7, cv2.LINE_AA); cv2.line(al, tuple(map(int, p)), tuple(map(int, q)), 255, 7, cv2.LINE_AA)
+            for _ in range(3):
+                if R.random() < .55: leaf(im, al, p, R.uniform(0, 6.28), R.uniform(70, 120), 20, (112, 108, 62), (150, 146, 96))
+            if d and R.random() < .75: br(p[0], p[1], a + R.choice([-1, 1]) * R.uniform(.5, 1.1), L * .5, w * .6, d - 1)
+    br(K / 2, K * .97, -np.pi / 2, 1650, 24, 2); return im, al
+def cypress():
+    im, al = tile(); im[:] = (44, 54, 34)
+    def br(x, y, a, L, w, d):
+        pts = [(x, y)]; n = max(2, int(L / 46))
+        for i in range(n): a += R.normal(0, .06) + (-np.pi / 2 - a) * .05; x += np.cos(a) * 46; y += np.sin(a) * 46; pts.append((x, y))
+        c = np.array([64, 78, 46]) * R.uniform(.7, 1.35); stem(im, al, pts, w, [int(v) for v in c])
+        if d:
+            for i, p in enumerate(pts[1:]): br(p[0], p[1], a + (-1) ** i * R.uniform(.45, .85), L * .42 * (1 - i / n * .5), w * .8, d - 1)
+    for k in range(5): br(K / 2 + (k - 2) * 90, K * .97, -np.pi / 2 + (k - 2) * .16, 1600 - abs(k - 2) * 220, 34, 2)
+    return im, al
+T = [olive(40, 1), olive(20, 2), thorn(), cypress()]; S = 512; A = np.zeros((S * 2, S * 2, 4), np.uint8)
+for i, (im, al) in enumerate(T):
+    im = im.copy(); m = al > 8; f = im.astype(np.float32); w = m.astype(np.float32); bf = cv2.blur(f * w[..., None], (161, 161)); bw = cv2.blur(w, (161, 161)); f = np.where(m[..., None], f, bf / np.maximum(bw, 1e-3)[..., None] * (bw > .001)[..., None] + f.mean((0, 1)) * (bw <= .001)[..., None])
+    a = cv2.resize(al, (S, S), interpolation=cv2.INTER_AREA); c = cv2.resize(f, (S, S), interpolation=cv2.INTER_AREA); A[i // 2 * S:i // 2 * S + S, i % 2 * S:i % 2 * S + S] = np.dstack([c.clip(0, 255).astype(np.uint8), a])
+Image.fromarray(A).save(OUT / "leaves.webp", quality=88, method=6, exact=True, alpha_quality=90); (OUT.parents[3] / "tools/world/land/shots").mkdir(exist_ok=True); bg = Image.new("RGBA", (1024, 1024), (150, 170, 200, 255)); bg.alpha_composite(Image.fromarray(A)); bg.convert("RGB").save(OUT.parents[3] / "tools/world/land/shots/leaves.jpg")
