@@ -34,6 +34,7 @@ export class Beast {
   pose(p: string) { const m = (['lie', 'graze', 'sleep', 'held'].includes(p) ? p : 'stand') as Mode; if (this.last.lengthSq() === 0 && !this.hadParent) { this.down = m === 'lie' || m === 'sleep' || m === 'held' ? 1 : 0; this.curl.v = m === 'sleep' ? 1 : 0; } this.mode = m; }
   settle(p: Mode) { this.mode = p; this.down = p === 'lie' || p === 'sleep' || p === 'held' ? 1 : 0; this.curl.v = this.curl.to = p === 'sleep' ? 1 : 0; this.graze.v = p === 'graze' ? 1 : 0; }
   look(t: THREE.Vector3 | null) { this.target = t ? t.clone() : null; }
+  get lying() { return this.down; }
   get walking() { return this.path.length > 0; }
   walkTo(p: [number, number][], speed?: number) { this.done?.(); this.path = p.map(q => [...q] as [number, number]); this.want = speed ?? this.nat.speed; if (this.mode !== 'stand') this.mode = 'stand'; return new Promise<void>(r => { this.done = r; }); }
   halt() { this.path = []; this.done?.(); this.done = null; }
