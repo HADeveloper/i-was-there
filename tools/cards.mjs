@@ -1,0 +1,7 @@
+// Draws the trailer's words in the game's own type. node tools/cards.mjs -> art/film/<name>.png
+import { chromium } from 'playwright'; import fs from 'fs';
+const S = JSON.parse(fs.readFileSync('content/trailer.json', 'utf8')), font = f => fs.readFileSync(`node_modules/@fontsource/${f}`).toString('base64'), b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+const css = `@font-face{font-family:F;src:url(data:font/woff2;base64,${font('im-fell-double-pica/files/im-fell-double-pica-latin-400-normal.woff2')})}@font-face{font-family:G;src:url(data:font/woff2;base64,${font('gentium-book-plus/files/gentium-book-plus-latin-400-normal.woff2')})}body{margin:0;height:1080px;display:flex;flex-direction:column;align-items:center;color:#f6ecd8;font-family:F}h1{font-size:210px;font-weight:400;margin:300px 0 10px}p{font-size:74px;margin:0}small{font:34px G;margin-top:56px;color:#cdbf9f}.o{margin-top:850px;font-size:70px;text-shadow:0 2px 18px #000c,0 0 50px #000a}`;
+for (const [n, c] of Object.entries(S.cards)) { await p.setContent(`<style>${css}body{background:#0c0907}</style>${c.html}`); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `art/film/${n}.png` }); }
+for (const c of S.over) { await p.setContent(`<style>${css}</style><div class="o">${c.html}</div>`); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `art/film/${c.name}.png`, omitBackground: true }); }
+await b.close();
