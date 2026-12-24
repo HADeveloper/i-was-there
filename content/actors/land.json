@@ -1,0 +1,64 @@
+{
+ "id": "land",
+ "title": "Land textures",
+ "look": "",
+ "cast": {},
+ "shots": {
+  "soil": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Thin pale brown stony soil of the Judean hills in winter: dry crumbly beige-brown earth with many small broken limestone chips and pebbles, tiny dead stems, two square metres of ground."
+  },
+  "grass": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Dry winter pasture in the Judean hills: matted short straw-coloured dead grass, fine flattened blades and stalks, sheep droppings, a few low green shoots, bits of brown soil and small limestone chips showing through, two square metres of ground."
+  },
+  "rock": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Weathered pale grey limestone bedrock surface: rough karst pitting, fissures and cracks, patches of dark grey and ochre lichen, cream coloured fresh breaks, one continuous slab, three square metres."
+  },
+  "gravel": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. A trodden goat path: packed pale dust and fine gravel, crushed limestone grit, small embedded worn stones, faint scuffs, two square metres of ground."
+  },
+  "desert": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Seamless flat scan of the ground photographed straight down from directly above, perfectly orthographic, filling the whole frame edge to edge, even overcast light with no cast shadows, no horizon, no objects, sharp fine natural detail, photogrammetry texture reference. Stony desert pavement of the Judean wilderness: closely packed small angular tan and brown flint and limestone fragments on pale chalky dust, bare, two square metres of ground."
+  },
+  "bark": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "Ancient olive tree bark in extreme close-up filling the frame, grey-brown, deeply furrowed and twisted vertical ridges, cracked plates, a little lichen, flat even light, vertical grain."
+  },
+  "drystone": {
+   "plain": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "prompt": "An old drystone field wall of rough undressed pale limestone, seen exactly square-on and filling the whole frame edge to edge, irregular angular stones of many sizes fitted tightly without mortar, dark gaps, flat even light."
+  }
+ }
+}

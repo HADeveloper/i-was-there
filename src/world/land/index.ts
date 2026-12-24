@@ -1,0 +1,25 @@
+import * as THREE from 'three';
+import type { Ctx, Land, Solid, Time } from '../types';
+import { Field, Ground, groundMap, img, layers, noiseTexture, pixels, shared, type Meta } from './ground';
+import { Sky } from './sky';
+import { campfire } from './fire';
+
+export interface LandPlus extends Land { /** the wise men's star: a world position, or null to put it away */ star(pos: THREE.Vector3 | null, level?: number): void; /** where the glory light comes from (default: 9 m up, 22 m south-east of the shepherds' fire) */ angel: THREE.Vector3; sky: Sky }
+
+export async function createLand(ctx: Ctx): Promise<LandPlus> {
+  const { renderer: r, quality: q } = ctx, base = ctx.base.replace(/\/?$/, '/') + 'world/land/', group = new THREE.Group(); group.name = 'land'; const solids: Solid[] = [], aniso = Math.min(q === 'low' ? 2 : 8, r.capabilities.getMaxAnisotropy()), L = ['soil', 'grass', 'rock', 'gravel', 'desert'];
+  shared.uNoise.value ??= noiseTexture();
+  const gz = async (u: string) => { const s = (await fetch(u)).body!; const b = new Uint8Array(await new Response(s).arrayBuffer()); return b[0] === 31 && b[1] === 139 ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b; };
+  const [meta, raw, sb, tc, tn] = await Promise.all([fetch(base + 'land.json').then(x => x.json()) as Promise<Meta>, gz(base + 'height.bin.gz'), img(base + 'splat.webp'), layers(L.map(k => `${base}tex/${k}_c.webp`), q === 'low' ? 512 : 1024, true, aniso), layers(L.map(k => `${base}tex/${k}_n.webp`), q === 'low' ? 512 : 1024, false, aniso)]);
+  const f = new Field(meta, raw); f.sn = sb.width; f.splat = pixels(sb); const st = new THREE.DataTexture(new Uint8Array(f.splat.buffer), f.sn, f.sn, THREE.RGBAFormat); st.magFilter = THREE.LinearFilter; st.minFilter = THREE.LinearMipmapLinearFilter; st.generateMipmaps = true; st.needsUpdate = true; shared.tS.value = st; shared.tC.value = tc; shared.tN.value = tn; shared.tG.value = groundMap(f);
+  const ground = new Ground(f, q === 'low' ? .7 : 1), sky = new Sky(r, q); group.add(ground.group, sky.group); const eye = new THREE.Vector3(), fires = new Set<ReturnType<typeof campfire>>();
+  const scene = () => { let o: THREE.Object3D = group; while (o.parent) o = o.parent; return (o as THREE.Scene).isScene ? o as THREE.Scene : null; };
+  return {
+    group, solids, height: f.height, sky, angel: sky.angel,
+    setTime(t: Time, s = 0) { sky.setTime(t, s); },
+    star(p, l = 1) { sky.star(p, l); },
+    fire(p, size = 1) { const c = campfire(ctx, p, size, f.height, solids); group.add(c.group); fires.add(c); return { set: c.set, remove() { fires.delete(c); c.remove(); } }; },
+    update(dt, t, cam) { shared.uTime.value = t; cam.getWorldPosition(eye); ground.update(eye); sky.update(dt, cam, scene()); },
+    dispose() { sky.dispose(); group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); },
+  };
+}

@@ -1,0 +1,41 @@
+"""ground textures: photographs from art/raw/land/*.png made seamless (or numpy stand-ins) -> public/world/land/tex/<name>_c.webp, <name>_n.webp (nx, nz, height). .venv/bin/python tools/world/land/textures.py [name...]"""
+import pathlib, sys
+import numpy as np, cv2
+from PIL import Image
+ROOT = pathlib.Path(__file__).resolve().parents[3]; RAW = ROOT / "art/raw/land"; OUT = ROOT / "public/world/land/tex"; OUT.mkdir(parents=True, exist_ok=True); R = np.random.default_rng(3); S = 1024
+def wb(a, s): p = int(3 * s) + 1; q = np.pad(a, [(p, p), (p, p)] + [(0, 0)] * (a.ndim - 2), mode="wrap"); return cv2.GaussianBlur(q, (0, 0), s)[p:-p, p:-p]
+def bl(a, s): return cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REFLECT)
+lum = lambda a: a @ np.array([.3, .59, .11], np.float32)
+def nz(s, sh=(S, S)): n = wb(R.standard_normal(sh).astype(np.float32), s); return n / n.std()
+def seamless(a, o=170):
+    for ax in (0, 1):
+        a = np.swapaxes(a, 0, ax); n = a.shape[0] - o; t = np.linspace(0, 1, o)[:, None]; m = nz(9, (o, a.shape[1])) * .1 + nz(30, (o, a.shape[1])) * .1; w = np.clip((t - .5 + m * .8) * 4 + .5, 0, 1); w[0] = 0; w[-1] = 1; w = w[..., None]; out = a[:n].copy(); out[:o] = a[:o] * w + a[n:n + o] * (1 - w); a = np.swapaxes(out, 0, ax)
+    return a.astype(np.float32)
+def grade(a, mean, sat, con): m = a.mean((0, 1)); g = lum(a)[..., None]; a = g + (a - g) * sat; m = a.mean((0, 1)); return np.clip((m + (a - m) * con) * (np.array(mean, np.float32) / 255 / m), 0, 1)
+def pebbles(n, r0, r1, seed):
+    """height of n scattered stones, wrapped"""
+    r = np.random.default_rng(seed); h = np.zeros((S, S), np.float32); idc = np.zeros((S, S), np.float32)
+    for _ in range(n):
+        x, y = r.integers(0, S, 2); a = r0 * (r1 / r0) ** (r.random() ** 2.2); b = a * r.uniform(.55, 1); t = r.random() * 3.14; k = int(a * 1.3) + 2; yy, xx = np.mgrid[-k:k + 1, -k:k + 1]; u = xx * np.cos(t) + yy * np.sin(t); v = -xx * np.sin(t) + yy * np.cos(t); p = r.uniform(1.4, 3); d = (np.abs(u / a) ** p + np.abs(v / b) ** p) ** (1 / p); z = np.clip(1 - d ** 3, 0, 1) * b * .8 * (1 + .25 * (u * r.normal() + v * r.normal()) / a); iy = (y + yy) % S; ix = (x + xx) % S; m = z > h[iy, ix]; h[iy, ix] = np.where(m, z, h[iy, ix]); idc[iy, ix] = np.where(m, r.random(), idc[iy, ix])
+    return h, idc
+def standin(name):
+    n = lambda s: nz(s)[..., None]; C = {"soil": (.46, .37, .27), "grass": (.56, .47, .29), "rock": (.62, .59, .52), "gravel": (.63, .55, .43), "desert": (.60, .50, .38)}[name]; a = np.ones((S, S, 3), np.float32) * C * (1 + .07 * n(1) + .06 * n(6) + .05 * n(40))
+    if name in ("soil", "gravel", "desert"): h, i = pebbles(*{"soil": (900, 2.5, 26), "gravel": (3600, 2, 14), "desert": (5200, 3, 18)}[name], 5); m = np.clip(h / 1.5, 0, 1)[..., None]; a = a * (1 - m) + m * np.array([.66, .61, .52]) * (.72 + .4 * i[..., None]) * (1 + .05 * n(1.2)); a *= 1 - .5 * np.clip(wb((h > .5).astype(np.float32), 3) - (h > .5), 0, 1)[..., None]; return a, h + nz(1.5) * .3 + nz(12) * 1.2
+    if name == "grass":
+        im = (a * 200).clip(0, 255).astype(np.uint8).copy()
+        for _ in range(26000):
+            x, y = R.integers(0, S, 2); t = R.random() * 6.28; L = R.uniform(10, 46); c = (np.array([.60, .51, .32]) * R.uniform(.55, 1.35) * 255).clip(0, 255); p = (int(x + np.cos(t) * L), int(y + np.sin(t) * L))
+            for ox in (-S, 0, S):
+                for oy in (-S, 0, S):
+                    if -60 < x + ox < S + 60 and -60 < y + oy < S + 60: cv2.line(im, (int(x + ox), int(y + oy)), (p[0] + ox, p[1] + oy), c.tolist(), 1, cv2.LINE_AA)
+        a = im.astype(np.float32) / 255; return a, lum(a) * 9
+    c = np.abs(nz(26) + .5 * nz(9)); cr = np.exp(-(c / .05) ** 2); pit = np.clip(nz(3) - 1.2, 0, 1); a *= (1 - .45 * cr - .3 * pit)[..., None]; a *= 1 - .22 * np.clip(nz(18) - .4, 0, 1)[..., None]; return a, nz(20) * 4 + nz(5) * 1.2 - cr * 8 - pit * 4
+def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
+    p = RAW / f"{name}.png"; a = None
+    if p.exists(): a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; b = bl(a, 130); a = np.clip(a * (.12 + .88 * b.mean((0, 1)) / np.maximum(b, .03)), 0, 1); a = cv2.resize(seamless(a), (S, S), interpolation=cv2.INTER_AREA); l = lum(a); h = ((l - wb(l, 2.5)) * f[0] + (wb(l, 1.2) - wb(l, 9)) * 1.6 * f[1] + (wb(l, 6) - wb(l, 40)) * 2 * f[2]) * 26
+    else: a, h = standin(name); h = h.astype(np.float32)
+    a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
+L = dict(soil=((136, 114, 86), .9, 1.0, .5), grass=((150, 130, 92), .9, 1.0, .5), rock=((176, 168, 150), .8, .9, .55), gravel=((172, 152, 122), .9, .9, .4), desert=((166, 142, 110), .9, 1., .5))
+for k, v in L.items():
+    if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)

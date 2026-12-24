@@ -1,0 +1,129 @@
+"""Judea's ground. .venv/bin/python tools/world/land/gen.py  (about 10 s; rerun whenever judea.json or town-plots.json changes)
+-> public/world/land/height.bin.gz (1281x1281 uint16 centimetre-and-a-half steps, row-delta coded), splat.webp (r rock, g grass, b path), land.json (walls, trees, scale)"""
+import json, gzip, pathlib
+import numpy as np, cv2
+from scipy.ndimage import gaussian_filter as G, distance_transform_edt as edt, map_coordinates as mc
+ROOT = pathlib.Path(__file__).resolve().parents[3]; OUT = ROOT / "public/world/land"; J = json.loads((ROOT / "content/world/judea.json").read_text()); A = J["anchors"]
+N, S, C = 1281, 960., .75; R = np.random.default_rng(11); ax = np.linspace(-480, 480, N); X, Z = np.meshgrid(ax, ax)      # row = z, column = x
+ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); mix = lambda a, b, t: a + (b - a) * t
+def noise(wl, seed):
+    """unit-variance smooth noise with features about wl metres across"""
+    r = np.random.default_rng(seed); n = int(S / wl * 2) + 8; g = r.standard_normal((n, n)).astype(np.float32); k = 2 / wl; o = mc(g, [(Z + 480) * k + 2, (X + 480) * k + 2], order=3, mode="nearest"); return o / o.std()
+def at(h, x, z): return mc(h, [np.atleast_1d((np.asarray(z) + 480) / C), np.atleast_1d((np.asarray(x) + 480) / C)], order=1, mode="nearest")
+def bump(x, z, rx, rz, a=0):
+    c, s = np.cos(a), np.sin(a); u, v = (X - x) * c + (Z - z) * s, -(X - x) * s + (Z - z) * c; return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
+
+# 1 the big shape: control points, then hills and valleys
+P = [(0, 0, 40), (45, 0, 39), (-48, 4, 39), (215, 185, 12), (-150, -235, 30), (-335, 150, 48), (385, -300, 6), (120, 290, 10), (-95, 420, 14),       # anchors
+     (0, 95, 27), (90, 80, 24), (-90, 95, 29), (0, -95, 30), (120, -20, 27), (170, 60, 20), (-75, -135, 40), (-130, -140, 42), (-60, -175, 37), (-200, 130, 57), (-215, 60, 52), (-190, 190, 44), (-140, 60, 40),
+     (-270, 260, 38), (-420, 60, 46), (-420, 240, 40), (-360, 30, 44), (290, 100, 15), (300, 250, 2), (260, 260, 3), (400, 330, 0), (420, 120, 4), (330, 0, 10), (450, -120, 5), (230, -90, 16), (260, -210, 11), (460, -420, 8), (300, -430, 14), (120, -330, 24), (60, -200, 27), (-20, -400, 32), (-230, -420, 34), (-300, -260, 38), (-440, -420, 44), (-420, -120, 42), (-260, -80, 46),
+     (20, 200, 14), (30, 390, 7), (-200, 350, 22), (-330, 430, 26), (220, 430, 0), (430, 440, -3), (-460, 460, 30), (460, -20, 4), (260, 150, 9.5), (180, 220, 9.5), (235, 172, 13.2), (250, 215, 7.5), (170, 150, 14)]
+p = np.array(P, float); d = np.hypot(p[:, None, 0] - p[None, :, 0], p[:, None, 1] - p[None, :, 1]); phi = lambda r: np.sqrt(r * r + 55 ** 2) * -1.
+M = np.block([[phi(d), np.ones((len(p), 1))], [np.ones((1, len(p))), np.zeros((1, 1))]]); w = np.linalg.solve(M, np.r_[p[:, 2], 0]); step = 8; xs, zs = X[::step, ::step], Z[::step, ::step]
+H = sum(w[i] * phi(np.hypot(xs - p[i, 0], zs - p[i, 1])) for i in range(len(p))) + w[-1]; H = mc(H, [np.arange(N)[:, None] / step * np.ones((1, N)), np.arange(N)[None] / step * np.ones((N, 1))], order=3)
+near = np.zeros((N, N)); pad = dict(town=(66, 46, 60), fold=(30, 26, 45), camp=(12, 12, 25), hills=(20, 18, 22), desert=(22, 22, 60), magicamp=(18, 18, 30), egypt=(16, 16, 30))
+for k, (rx, rz, f) in pad.items():
+    r = np.hypot((X - A[k]["x"]) / rx, (Z - A[k]["z"]) / rz); near = np.maximum(near, 1 - ss(1, 1 + f / min(rx, rz), r))
+desert = ss(150, 330, X - Z * .45 + 40 * noise(180, 3)); wild = 1 - near
+H += wild * (3.2 * noise(120, 1) + 1.5 * noise(48, 2) * (1 - .4 * desert) + .55 * noise(19, 4))
+wad = np.abs(noise(190, 8) + .35 * noise(60, 9)); H -= wild * (3.2 + 1.2 * noise(90, 10)).clip(.6, 6) * np.exp(-(wad / .3) ** 2) * (.4 + .6 * desert)          # dry stream beds
+H = G(H, 1.2)
+
+# 2 roads: a smoothed profile cut into the slope
+path = np.zeros((N, N)); wheel = np.zeros((N, N)); lanes = []
+def line(pts, w, ys=None, soft=5., keep=None):
+    global H
+    q = np.array(pts, float); L = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]; t = np.arange(0, L[-1], .5); x, z = np.interp(t, L, q[:, 0]), np.interp(t, L, q[:, 1])
+    if ys is None:
+        for _ in range(2): x[1:-1], z[1:-1] = G(x, 14, mode="nearest")[1:-1], G(z, 14, mode="nearest")[1:-1]
+        wob = np.sin(t / 9) * .5 + np.sin(t / 23 + 1) * .9; e = np.minimum(1, np.minimum(t, L[-1] - t) / 20); nx, nz = np.gradient(z), -np.gradient(x); nn = np.hypot(nx, nz) + 1e-6; x, z = x + nx / nn * wob * e, z + nz / nn * wob * e
+        y = G(at(H, x, z), 9, mode="nearest")
+    else: y = np.interp(t, L, ys)
+    ii = np.full((N, N), 0, np.int32); m = np.ones((N, N), bool); c, r = np.round((x + 480) / C).astype(int), np.round((z + 480) / C).astype(int); ok = (c >= 0) & (c < N) & (r >= 0) & (r < N); m[r[ok], c[ok]] = False; ii[r[ok], c[ok]] = np.flatnonzero(ok)
+    dd, (a, b) = edt(m, return_indices=True); idx = ii[a, b]; box = dd * C < w / 2 + soft + 8
+    lo = np.full((N, N), 99.); X_, Z_ = X[box], Z[box]; best = np.full(X_.shape, 99.); yy = np.zeros(X_.shape)
+    for k in range(-4, 5): j = np.clip(idx[box] + k, 0, len(t) - 1); dk = np.hypot(X_ - x[j], Z_ - z[j]); s = dk < best; best[s] = dk[s]; yy[s] = y[j][s]
+    lo[box] = best; k = 1 - ss(w / 2, w / 2 + soft, lo); Y = H.copy(); Y[box] = yy; H = mix(H, Y, k); return lo
+for r in J["roads"]:
+    lo = line(r["pts"], r["w"]); e = .35 * noise(3.5, 21) + .3 * noise(9, 22); path[:] = np.maximum(path, 1 - ss(r["w"] * .32, r["w"] * .62, lo + e * .7)); H -= .05 * (1 - ss(0, r["w"] * .5, lo))
+
+# 3 terraces round the town and Elisabeth's hill: level strips held by drystone walls
+def terr(cx, cz, rin, rout, st, seed, squash=1.):
+    global H
+    r = np.hypot(X - cx, (Z - cz) * squash) + 9 * noise(60, seed); m = ss(rin, rin + 10, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)); q = H / st + .16 * noise(40, seed + 1); f = q - np.floor(q); edge = .88
+    T = (np.floor(q) + np.where(f < edge, f * .10, .10 * edge + ss(edge, 1, f) * (1 - .10 * edge)) - .16 * noise(40, seed + 1)) * st + .42 * st; g = np.hypot(*np.gradient(H, C)); m = m * ss(.05, .10, G(g, 3)) * (1 - ss(.42, .6, G(g, 3)))
+    H = mix(H, T, m); return m, q, edge
+walls = []
+def contours(m, q, edge, st, hmin=.45):
+    """follow each terrace lip and lay wall pieces along it"""
+    f = q - np.floor(q); L = np.floor(q)
+    for l in range(int(q[m > .3].min()), int(q[m > .3].max()) + 1):
+        b = (q > l + .94).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+        for c in cs:
+            c = c[:, 0].astype(float)
+            if len(c) < 20: continue
+            c[:, 0] = G(c[:, 0], 2.2, mode="wrap"); c[:, 1] = G(c[:, 1], 2.2, mode="wrap"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, s[-1], 2.0); x, z = np.interp(t, s, c[:, 0]) * C - 480, np.interp(t, s, c[:, 1]) * C - 480
+            for i in range(len(t) - 1):
+                mx, mz = (x[i] + x[i + 1]) / 2, (z[i] + z[i + 1]) / 2; r_, c_ = int((mz + 480) / C), int((mx + 480) / C)
+                if not (2 < r_ < N - 3 and 2 < c_ < N - 3) or m[r_, c_] < .55 or path[r_, c_] > .03 or R.random() < .05: continue
+                walls.append((x[i], z[i], x[i + 1], z[i + 1], 1))
+TT = [(terr(0, 0, 72, 150, 1.7, 31, 1.25), 1.7), (terr(A["hills"]["x"], A["hills"]["z"], 27, 95, 1.6, 41), 1.6), (terr(-30, -10, 200, 262, 2.0, 51), 2.0)]
+for (m, q, e), st in TT: contours(m, q, e, st)
+terrace = np.maximum.reduce([t[0][0] for t in TT])
+
+# 4 limestone: ledges on steep and convex ground, away from the paths
+g = np.hypot(*np.gradient(G(H, 2), C)); n = noise(26, 61) + .6 * noise(9, 62); rock = ss(.55, 1.25, n + 2.6 * (g - .20)) * (1 - ss(.05, .3, path)) * (1 - terrace * .75) * (1 - .8 * near) 
+st = .55 + .25 * noise(70, 63); q = (H + .35 * noise(12, 64)) / np.clip(st, .3, 1); f = q - np.floor(q); H = mix(H, (np.floor(q) + ss(.62, .95, f)) * np.clip(st, .3, 1) - .35 * noise(12, 64), rock * .8 * wild)
+fx, fz = A["fold"]["x"], A["fold"]["z"]
+
+# 5 level places
+def level(x, z, w, d, yaw, y, soft=2.2):
+    global H
+    c, s = np.cos(yaw), np.sin(yaw); u, v = (X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c; r = np.hypot(np.maximum(np.abs(u) - w / 2, 0), np.maximum(np.abs(v) - d / 2, 0)); H = mix(H, y, 1 - ss(.4, soft + .4, r)); return r
+for k, r0, r1 in (("camp", 5, 14), ("desert", 6, 30), ("magicamp", 8, 20), ("egypt", 5, 20), ("hills", 13, 20)):
+    r = np.hypot(X - A[k]["x"], Z - A[k]["z"]); H = mix(H, A[k]["y"], 1 - ss(r0, r1, r))
+r = np.hypot(X - fx, Z - fz); H = mix(H, 12 + (-(X - fx) * .035 - (Z - fz) * .05) + .05 * noise(4, 71), 1 - ss(5, 24, r)); H = mix(H, 12., 1 - ss(1.6, 4, r))
+penc = (fx + 12.7, fz - 12.7); pen = level(*penc, 13, 10, -.45, 12.9, 6)
+# the hill the cave is cut into, west of the fire (behind you when you look out to the south-east)
+cave = (fx - 16.5, fz + 6.5); ca = -.375          # opening faces the fire
+u = (X - cave[0]) * np.cos(ca) + (Z - cave[1]) * np.sin(ca); v = -(X - cave[0]) * np.sin(ca) + (Z - cave[1]) * np.cos(ca); hump = 4.6 * (1 - ss(-1.0, .5, u + .5 * noise(5, 72))) * ss(-26, -9, u) * (1 - ss(5, 14, np.abs(v) + 1.5 * noise(8, 73))); hollow = ss(-5.4, -3.6, u) * (1 - ss(2.0, 3.0, np.abs(v)))
+base = float(at(G(H, 4), cave[0], cave[1])[0]); H += hump * (1 - hollow); H = mix(H, base, hollow * (1 - ss(0, 2, u))); rock = np.maximum(rock, ss(1.0, 2.6, hump) * .95)
+tp = ROOT / "content/world/town-plots.json"; plots = []
+if tp.exists():
+    T = json.loads(tp.read_text()); plots = T if isinstance(T, list) else T.get("plots", []); L = [] if isinstance(T, list) else T.get("lanes", [])
+    for l in L:
+        pts = l["pts"] if isinstance(l, dict) else l; w_ = l.get("w", 2.4) if isinstance(l, dict) else 2.4; ys = [q[1] for q in pts]; lo = line([(q[0], q[2]) for q in pts], w_, ys, 2.5); path[:] = np.maximum(path, 1 - ss(w_ * .45, w_ * .7, lo))
+    for q in plots: r = level(q["x"], q["z"], q["w"] + .6, q["d"] + .6, q.get("yaw", 0), q["y"], 1.3); path[:] = np.maximum(path, (1 - ss(.3, 2.2, r)) * .8)
+yard = 1 - ss(.75, 1.25, np.hypot(X / 60, Z / 42) + .1 * noise(14, 81)); path = np.maximum(path, yard * .55)
+for k, r0 in (("fold", 4.5), ("camp", 3.2), ("magicamp", 4), ("hills", 9)): path = np.maximum(path, .75 * (1 - ss(r0 * .5, r0, np.hypot(X - A[k]["x"], Z - A[k]["z"]) + noise(3, 82) * .5)))
+path = np.maximum(path, .85 * (1 - ss(0, 1.5, pen)))
+H += wild * (1 - path) * (.045 * noise(2.6, 91) + .02 * noise(1.6, 92)); rock *= 1 - path
+
+# 6 write
+lo_, hi = float(H.min()) - .5, float(H.max()) + .5; K = (hi - lo_) / 65535; I = np.round((H - lo_) / K).astype(np.uint16); H = I * K + lo_; D = I.copy(); D[:, 1:] = I[:, 1:] - I[:, :-1]; D[1:, 0] = I[1:, 0] - I[:-1, 0]; b = D.tobytes(); by = np.frombuffer(b, np.uint8).reshape(-1, 2); z = gzip.compress(by[:, 0].tobytes() + by[:, 1].tobytes(), 9); (OUT / "height.bin.gz").write_bytes(z)
+grass = np.clip(.62 + .33 * noise(22, 93) + .22 * noise(7, 94), 0, 1) * (1 - .93 * desert) * (1 - path) * (1 - .8 * rock); im = np.stack([rock, grass, path], -1); im = np.clip(im * 255 + .5, 0, 255).astype(np.uint8)
+from PIL import Image; Image.fromarray(im).save(OUT / "splat.webp", quality=90, method=6)
+hh = lambda x, z: float(at(H, x, z)[0]); trees = []
+def tree(k, x, z, s, y=None): trees.append([k, round(x, 2), round(z, 2), round(s, 2), round(R.random() * 6.283, 2)])
+tx = lambda a, x, z: float(at(a, x, z)[0]); free = lambda x, z, d: all((x - t[1]) ** 2 + (z - t[2]) ** 2 > d * d for t in trees)
+pm = np.zeros((N, N), np.float32)
+for q in plots: pm = np.maximum(pm, (np.hypot(X - q["x"], Z - q["z"]) < max(q["w"], q["d"]) * .8 + 2).astype(np.float32))
+for _ in range(9000):
+    x, z = R.uniform(-470, 470, 2)
+    if tx(terrace, x, z) > .6 and tx(path, x, z) < .05 and tx(pm, x, z) < .1 and tx(g, x, z) < .5 and free(x, z, 6.5) and R.random() < .55: tree(0, x, z, R.uniform(.75, 1.25))
+nT = len(trees); k = 0
+while k < 46:
+    x, z = R.uniform(-470, 300), R.uniform(-470, 470)
+    if tx(desert, x, z) < .3 and tx(path, x, z) < .02 and tx(near, x, z) < .3 and tx(terrace, x, z) < .1 and free(x, z, 14): tree(0 if R.random() < .6 else 1, x, z, R.uniform(.6, 1.05)); k += 1
+for a, x, z, s in ((1, -146.4, -239.4, 1.15), (0, -325.5, 158.5, 1.2), (2, -349, 139, 1.0), (2, -351.5, 143, .85), (2, 66, 38, 1.05), (2, -66, -12, .95), (1, 199, 171.5, .95), (0, 239, 158, 1.0), (1, 128, 281, .9)): tree(a, x, z, s)
+W = [[round(a, 2) for a in (x0, z0, hh(x0, z0), x1, z1, hh(x1, z1))] + [k] for x0, z0, x1, z1, k in walls]
+json.dump(dict(n=N, cell=C, lo=lo_, k=K, trees=[[float(v) for v in t] for t in trees], walls= [[round(float(v), 2) for v in w] for w in walls], pen=dict(x=penc[0], z=penc[1], w=12, d=9, yaw=-.45), cave=dict(x=cave[0], z=cave[1], yaw=ca, y=base)), open(OUT / "land.json", "w"), separators=(",", ":"))
+print("height", round(lo_, 1), round(hi, 1), (OUT / "height.bin.gz").stat().st_size // 1024, "KB; walls", len(walls), "trees", nT, len(trees), "plots", len(plots)); [print(k, round(hh(a["x"], a["z"]), 2), "want", a["y"]) for k, a in A.items()]
+def prof(a, b, n=20): t = np.linspace(0, 1, n); return at(H, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t).round(1).tolist()
+def sees(a, b, ea=1.5, eb=3): t = np.linspace(.01, .97, 400); return bool((at(H, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) < (hh(*a) + ea) * (1 - t) + (hh(*b) + eb) * t).all())
+P2 = lambda k: (A[k]["x"], A[k]["z"]); print(prof(P2("fold"), (45, 25))); print("fold sees town", sees(P2("fold"), (45, 25)), "| camp sees town", sees(P2("camp"), (0, 0), 1.5, 6), "| hills sees town", sees(P2("hills"), (-40, 0), 1.5, 6), "| town edge sees fire", sees((54, 28), P2("fold"), 1.5, .5))
+# a shaded map to look at
+gy, gx = np.gradient(H, C); sh = np.clip((.55 - gx * .6 - gy * .5) / np.sqrt(1 + gx ** 2 + gy ** 2), 0, 1)[..., None]; base_ = np.array([170, 150, 115.])[None, None]; col = base_ * (1 - rock[..., None]) + 215 * rock[..., None]; col = mix(col, np.array([225, 205, 160.]), path[..., None]); col = (col * (.35 + sh)).clip(0, 255).astype(np.uint8).copy()
+px = lambda x, z: (int((x + 480) / C), int((z + 480) / C)); [cv2.line(col, px(w[0], w[1]), px(w[2], w[3]), (90, 40, 30), 1) for w in walls]; [cv2.circle(col, px(t[1], t[2]), 3, ((70, 100, 50), (120, 90, 30), (20, 60, 30))[t[0]], -1) for t in trees]
+for i in range(int(lo_) // 4 * 4, int(hi), 4): cs, _ = cv2.findContours((H > i).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE); cv2.drawContours(col, cs, -1, (120, 100, 90), 1)
+[cv2.putText(col, k, px(a["x"], a["z"]), 0, .7, (200, 0, 0), 2) for k, a in A.items()]; (ROOT / "tools/world/land/shots").mkdir(exist_ok=True); cv2.imwrite(str(ROOT / "tools/world/land/shots/map.jpg"), col[..., ::-1])
