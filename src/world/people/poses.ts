@@ -101,7 +101,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
         const q = t * 2.6 + seed, z = Math.sin(q + .35 * Math.sin(q)); s.chest[0] += z * .05; s.chest[1] = z * .05; s.hipR[0] += z * .04;
         s.R = hand(2, [.05 + .03 * Math.cos(q), .3 * k, .52 + z * .075], [.8, .3, -1], [.35, .2, 0], .75); s.L = hand(2, [.1 - .02 * Math.cos(q), .27 * k, .47 + z * .03], [.8, .2, -1], [.3, -.2, 0], .4); s.look = [.5, 1]; s.talk = .3;
       } else if (at) {                                  // Mary by the manger: leaning over him, one hand reaching in, the other at her breast
-        const b = Math.sin(t * .5 + seed) * .01; s.hipR = [.24, .1, .03]; s.spine = [.2 + b, .04, .03]; s.chest = [.14, .05, .02]; s.head = [.16, 0, .1]; s.look = [.8, .5]; s.L = hand(0, [-.05, -.52 + b, .72], [.8, -.8, -.4], [.12, -.1, .1], .35); s.R = hand(0, [-.34, -.42, .42], [.85, -.9, -.2], [0, -.1, .5], .5); s.talk = .3;
+        const b = Math.sin(t * .5 + seed) * .01; s.hipR = [.16, .06, .03]; s.spine = [.22 + b, .05, .03]; s.chest = [.18, .05, .02]; s.head = [.20, 0, .09]; s.look = [.5, .4]; s.L = hand(2, [.17, .485, .42 + b], [1, -.5, -.5], [.25, -.1, .2], .5); s.R = hand(0, [-.26, -.40, .34], [.9, -.8, -.4], [0, -.1, .4], .6); s.talk = .3;
       } else { s.L = hand(1, [-.02, .085, -.17], [1, -.3, -.7], [.2, -.35, .1], .35); s.R = hand(1, [-.03, .085, -.15], [1, -.3, -.7], [.2, .35, 0], .35); }
       break;
     }
