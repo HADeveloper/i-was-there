@@ -1,0 +1,130 @@
+{
+  "id": "star", "book": "christmas", "part": 4, "order": 7,
+  "title": "The Star",
+  "ref": "Matthew 2", "read": "Matthew 2:1-15",
+  "place": "The road from the east, Jerusalem and Bethlehem", "era": "about 5 BC",
+  "role": { "name": "Daro", "line": "You are Daro. You look after the camels for some men who are following a star.", "src": "Matthew 2:1" },
+  "blurb": "The camel boy, a frightening king, and a star that stopped over an ordinary house.",
+  "music": "night",
+  "cast": {
+    "you": { "name": "Daro", "voice": "A boy of about thirteen, slightly husky warm voice, dry and watchful, close to the microphone, natural and quiet", "look": "" },
+    "narr": { "name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": "" },
+    "ardavan": { "name": "Ardavan", "voice": "A learned man of about seventy, light dry cracked voice, gentle and amused, slow, a slight eastern accent", "look": "a thin eastern scholar of about seventy, narrow deep-lined brown face, long white beard, heavy white eyebrows, a soft rounded undyed felt cap, a long travel-stained faded indigo wool coat with worn embroidered cuffs", "imagined": true },
+    "mihran": { "name": "Mihran", "voice": "A man of about forty, round warm baritone, excitable, quick to laugh, a slight eastern accent", "look": "a stout eastern scholar of about forty, round brown face, short curled black beard, bare head of thick curly black hair, a dusty madder-red wool coat belted over loose trousers", "imagined": true },
+    "priest": { "name": "A chief priest", "voice": "A man of about sixty, thin careful formal voice, reading aloud, trying not to sound afraid", "look": "a Judean priest of about sixty, gaunt olive-brown face, long grey beard, plain white linen robe and a wound white linen turban" },
+    "herod": { "name": "King Herod", "voice": "A man of nearly seventy, soft low courteous voice, very slow and exact, never raised, a little short of breath, cold underneath", "look": "a heavy ailing king of nearly seventy, sallow olive skin, pouched unblinking dark eyes, hair and short beard dyed too black, a thin plain gold band around his head, a deep madder-purple wool robe, one heavy gold ring" },
+    "angel": { "name": "The angel", "voice": "A clear, resonant, strong adult male voice, calm and joyful, slow, filling a great space", "look": "a tall solemn figure in plain white linen, no wings, face almost lost in intense warm white light" },
+    "mary": { "name": "Mary", "voice": "A young woman of about twenty, soft clear steady voice, quiet wonder, unhurried", "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering" },
+    "joseph": { "name": "Joseph", "voice": "A quiet young working man, tired, kind, careful, soft low voice", "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands" }
+  },
+  "shots": {
+    "road": { "prompt": "night on a wide stony desert track, four robed travellers beside a short line of loaded camels, the old man in the indigo coat and the stout man in the red coat nearest and facing us, two others further back in shadow, a small wooden chest roped on the nearest camel, one star much brighter than all the rest low above the dark horizon, cold blue starlight", "cast": ["ardavan", "mihran"], "fx": ["dust"], "amb": ["wind", "night"] },
+    "court": { "prompt": "a great stone audience hall at night, painted plaster walls and tall plain columns, lit by bronze oil lamps, a heavy king sitting perfectly still on a raised carved seat at the centre, a priest in white linen standing at the right holding an open leather scroll with its back to us, the old traveller in the indigo coat standing at the left, courtiers dim in the shadows behind", "cast": ["herod", "priest", "ardavan"], "fx": ["lamp", "motes"], "amb": ["great_hall"] },
+    "herod_close": { "prompt": "close portrait of the old king leaning slightly forward across a small table in a dark private room, looking straight at the camera with a polite faint smile that does not reach his eyes, one small clay oil lamp burning on the table in front of him, everything behind him black", "cast": ["herod"], "fx": ["lamp"], "amb": ["palace_night"], "talk": "herod" },
+    "star_house": { "prompt": "a narrow lane in a small Judean hill village at night, one very bright star standing directly above a small flat-roofed limestone house at the end of the lane, pale starlight on its wall and its low wooden door, the old man in the indigo coat and the stout man in the red coat ahead of us looking up with open joy, two more robed travellers and a camel behind them", "cast": ["ardavan", "mihran"], "fx": ["mist"], "amb": ["village_night"] },
+    "house": { "prompt": "inside a small plain limestone house at night lit by one clay oil lamp, a young mother sitting on a low stool with a small dark-haired child of about one year on her lap, the child in a simple undyed wool tunic, awake and calm, the old man in the indigo coat and the stout man in the red coat kneeling bowed low on the packed earth floor before them, two other travellers kneeling in shadow near the door, a few small closed chests on the floor", "cast": ["mary", "ardavan", "mihran"], "fx": ["lamp", "motes"], "amb": ["room_quiet"] },
+    "gift": { "prompt": "first person view kneeling, my own two boy's forearms in dusty brown wool sleeves holding out a small open wooden chest of dark amber myrrh resin, a small dark-haired child of about one year in a simple undyed wool tunic sitting on his mother's lap just beyond it, looking at us, warm light from one clay oil lamp at the left", "cast": ["mary"], "fx": ["lamp", "motes"], "amb": ["room_quiet"] },
+    "camp": { "prompt": "a small travellers' camp on a stony hillside before dawn, a fire burned down to red coals, the old man in the indigo coat standing close and facing us with a hand raised for quiet, a camel standing beside him with a rope halter, two other travellers rolling blankets behind, a pale track forking away into dark empty hills, ordinary faint stars", "cast": ["ardavan"], "fx": ["embers"], "amb": ["night"] },
+    "dream": { "prompt": "a small dark limestone room at night, a young craftsman asleep on a woven mat on the floor under his brown cloak, a tall solemn figure in plain white linen without wings standing beside him, face almost lost in warm white light, the light falling on the sleeping man and the rough wall", "cast": ["joseph", "angel"], "fx": ["glory", "motes"], "amb": ["room_quiet"] },
+    "egypt": { "prompt": "deep night on an empty road running down through dark open hills toward a wide desert, a young couple walking away from us side by side, the man in a brown cloak with a bundle on his back, the woman in a blue-grey head covering carrying a small sleeping child against her shoulder, small under an immense sky of quiet stars", "cast": ["joseph", "mary"], "fx": ["dust"], "amb": ["wind", "night"] }
+  },
+  "beats": [
+    { "t": "shot", "to": "road", "how": "fade" },
+    { "t": "narr", "text": "Far to the east, some men who studied the sky saw a new star. So they loaded their camels, and went to find the king it belonged to." },
+    { "t": "think", "text": "They watch the sky. I watch where the camels put their feet. Somebody has to." },
+    { "t": "sfx", "id": "camel_grunt" },
+    { "t": "say", "who": "mihran", "text": "Daro! Your camel is eating my hat again." },
+    { "t": "say", "who": "ardavan", "text": "It was a terrible hat, Mihran." },
+    { "t": "choice", "ask": "Ask old Ardavan", "options": [
+      { "text": "“How much farther?”", "beats": [
+        { "t": "say", "who": "you", "text": "How much farther?" },
+        { "t": "say", "who": "ardavan", "text": "You asked me at the river, and in the hills, and at supper. Farther." } ] },
+      { "text": "“What if it's only a star?”", "beats": [
+        { "t": "say", "who": "you", "text": "What if it's only a star?" },
+        { "t": "say", "who": "ardavan", "text": "Then I'm an old fool with very sore legs. But look at it, Daro." } ] }
+    ] },
+    { "t": "look", "ask": "Find the star they are following", "need": 1, "spots": [
+      { "id": "star", "at": "the one very bright star low above the horizon", "beats": [
+        { "t": "say", "who": "ardavan", "text": "There. I know that sky like my own street. Nobody lived there before." } ] }
+    ] },
+    { "t": "think", "text": "The small chest is mine to carry. Myrrh. It smells like my grandmother's burial. Who brings that to a child?" },
+    { "t": "shot", "to": "court", "how": "fade" },
+    { "t": "music", "id": "court" },
+    { "t": "narr", "text": "there came wise men from the east to Jerusalem,", "src": "Matthew 2:1" },
+    { "t": "say", "who": "ardavan", "text": "Where is he that is born King of the Jews? for we have seen his star in the east, and are come to worship him.", "src": "Matthew 2:2" },
+    { "t": "music", "id": "none" },
+    { "t": "wait", "s": 2 },
+    { "t": "look", "ask": "Why has everyone gone quiet?", "need": 1, "spots": [
+      { "id": "king", "at": "the king sitting still on the raised seat", "beats": [ { "t": "think", "text": "They have a king already. He hasn't even blinked." } ] }
+    ] },
+    { "t": "narr", "text": "When Herod the king had heard these things, he was troubled, and all Jerusalem with him.", "src": "Matthew 2:3" },
+    { "t": "say", "who": "priest", "text": "thus it is written by the prophet, And thou Bethlehem, in the land of Juda, art not the least among the princes of Juda: for out of thee shall come a Governor, that shall rule my people Israel.", "src": "Matthew 2:5-6" },
+    { "t": "shot", "to": "herod_close", "how": "fade" },
+    { "t": "music", "id": "dread" },
+    { "t": "narr", "text": "Then Herod, when he had privily called the wise men, enquired of them diligently what time the star appeared.", "src": "Matthew 2:7" },
+    { "t": "say", "who": "herod", "text": "Do sit. You must be so tired. And you, boy. What do you do?" },
+    { "t": "choice", "ask": "The king is looking at you", "options": [
+      { "text": "“I look after the camels, sir.”", "beats": [
+        { "t": "say", "who": "you", "text": "I look after the camels, sir." },
+        { "t": "say", "who": "herod", "text": "Good. Then I shall listen for your camels, coming back." } ] },
+      { "text": "Say nothing", "beats": [
+        { "t": "wait", "s": 2 },
+        { "t": "say", "who": "herod", "text": "Quiet. Good. So few people are, in this house." } ] }
+    ] },
+    { "t": "act", "kind": "steady", "ask": "Don't look away. Don't shake", "at": "the small lamp flame", "s": 5, "sfx": "heartbeat" },
+    { "t": "say", "who": "herod", "text": "Go and search diligently for the young child; and when ye have found him, bring me word again, that I may come and worship him also.", "src": "Matthew 2:8" },
+    { "t": "wait", "s": 1.5 },
+    { "t": "shot", "to": "star_house", "how": "fade" },
+    { "t": "music", "id": "wonder" },
+    { "t": "think", "text": "It's two hours to Bethlehem. They all knew the words. Nobody came with us." },
+    { "t": "narr", "text": "lo, the star, which they saw in the east, went before them, till it came and stood over where the young child was.", "src": "Matthew 2:9" },
+    { "t": "say", "who": "mihran", "text": "It's stopped! Ardavan, it's stopped! Daro, let the camel have the hat!" },
+    { "t": "narr", "text": "When they saw the star, they rejoiced with exceeding great joy.", "src": "Matthew 2:10" },
+    { "t": "walk", "ask": "Carry the chest to the door", "at": "the low wooden door under the star", "to": "house" },
+    { "t": "music", "id": "manger" },
+    { "t": "narr", "text": "And when they were come into the house, they saw the young child with Mary his mother, and fell down, and worshipped him:", "src": "Matthew 2:11" },
+    { "t": "think", "text": "No guards. No throne. A little boy on His mother's lap, and the cleverest men I know with their faces on the floor." },
+    { "t": "narr", "text": "and when they had opened their treasures, they presented unto him gifts; gold, and frankincense, and myrrh.", "src": "Matthew 2:11" },
+    { "t": "shot", "to": "gift", "how": "fade" },
+    { "t": "act", "kind": "give", "ask": "Give Him the myrrh", "at": "the small child on his mother's lap", "n": 1, "sfx": "basket_set" },
+    { "t": "wait", "s": 2 },
+    { "t": "think", "text": "He didn't look at the chest. He looked at me." },
+    { "t": "wait", "s": 2.5 },
+    { "t": "shot", "to": "camp", "how": "fade" },
+    { "t": "music", "id": "none" },
+    { "t": "say", "who": "ardavan", "text": "Daro. Up. Quietly. I've been warned in a dream. We're not going back to that king." },
+    { "t": "say", "who": "you", "text": "But there's no star on the other road." },
+    { "t": "say", "who": "ardavan", "text": "No. It's done what it came for." },
+    { "t": "act", "kind": "pull", "ask": "Turn the camel toward the other road", "at": "the camel's rope halter", "n": 2, "sfx": "camel_grunt" },
+    { "t": "narr", "text": "they departed into their own country another way. And when they were departed, behold, the angel of the Lord appeareth to Joseph in a dream,", "src": "Matthew 2:12-13" },
+    { "t": "wait", "s": 1.5 },
+    { "t": "shot", "to": "dream", "how": "fade" },
+    { "t": "say", "who": "angel", "text": "Arise, and take the young child and his mother, and flee into Egypt, and be thou there until I bring thee word: for Herod will seek the young child to destroy him.", "src": "Matthew 2:13" },
+    { "t": "shot", "to": "egypt", "how": "fade" },
+    { "t": "music", "id": "manger" },
+    { "t": "narr", "text": "When he arose, he took the young child and his mother by night, and departed into Egypt:", "src": "Matthew 2:14" },
+    { "t": "wait", "s": 3 },
+    { "t": "narr", "text": "Out of Egypt have I called my son.", "src": "Matthew 2:15" },
+    { "t": "wait", "s": 3 },
+    { "t": "narr", "text": "Nobody wrote down who minded the camels." },
+    { "t": "wait", "s": 1.5 },
+    { "t": "say", "who": "you", "text": "But I was there." },
+    { "t": "wait", "s": 4 }
+  ],
+  "end": {
+    "scripture": [
+      "Wise men from the east came to Jerusalem looking for a newborn king, and the question troubled Herod and the whole city (Matthew 2:1-3).",
+      "The priests' answer and Herod's request to report back are quoted from Matthew 2:5-6 and 2:8. Herod met the wise men in secret and asked when the star had appeared (2:7).",
+      "The star stopped over the place where the Child was. In the house they worshiped Him and gave gold, frankincense and myrrh (2:9-11).",
+      "They were warned in a dream and went home another way. An angel told Joseph to take the Child and Mary to Egypt, and they left by night (2:12-15)."
+    ],
+    "imagined": [
+      "Daro, Ardavan and Mihran, the camels and the hat. Matthew doesn't name the wise men or say how many came. We show four.",
+      "The travellers hearing the priests' answer themselves, Daro being in the room with Herod, and Herod's small talk there. His words about searching for the Child are quoted.",
+      "Daro carrying the myrrh, and the Child looking at him.",
+      "How old the Child was, what the house looked like, and the family walking to Egypt on foot.",
+      "What Ardavan said about his dream. Matthew says only that they were warned not to go back to Herod."
+    ],
+    "ask": "The priests knew where to look, but the travellers were the ones who went. Why do you think that was?"
+  }
+}

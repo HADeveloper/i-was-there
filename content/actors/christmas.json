@@ -1,0 +1,306 @@
+{
+ "id": "actors",
+ "cast": {
+  "mattan": {
+   "look": "a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder"
+  },
+  "shimon": {
+   "look": "a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder"
+  },
+  "mary": {
+   "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering"
+  },
+  "joseph": {
+   "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands"
+  }
+ },
+ "shots": {
+  "mattan_sit": {
+   "prompt": "the old shepherd sitting on a low rough stone, facing the camera, hands resting on his knees, both sandalled feet on the ground",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "mattan_stand": {
+   "prompt": "the old shepherd standing, facing the camera, leaning a little on a plain wooden staff in his right hand",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "mattan_awe": {
+   "prompt": "the old shepherd standing, facing the camera, head tilted back, looking up at the sky with his mouth slightly open in wonder, arms loose at his sides",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "mattan_kneel": {
+   "prompt": "the old shepherd down on both knees on the ground, one forearm raised to shield his eyes from a bright light, seen from the front",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "shimon_sit": {
+   "prompt": "the broad young shepherd squatting on his heels, facing the camera, forearms on his knees",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "shimon_stand": {
+   "prompt": "the broad young shepherd standing, facing the camera, arms loose, weight on one leg",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "shimon_awe": {
+   "prompt": "the broad young shepherd standing, facing the camera, head tilted back, staring up at the sky in amazement, one hand on top of his head",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "shimon_kneel": {
+   "prompt": "the broad young shepherd crouched low on the ground with both arms over his bowed head, seen from the front",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "shimon_shout": {
+   "prompt": "the broad young shepherd standing, facing the camera, laughing and shouting with both arms raised high above his head",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "joseph_lamp": {
+   "prompt": "the young craftsman standing, facing the camera, holding a small burning clay oil lamp in his right hand at chest height, wary and tired",
+   "cast": [
+    "joseph"
+   ],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "joseph_kneel": {
+   "prompt": "the young craftsman kneeling on one knee on the ground, looking down and slightly to the left with a tired gentle smile",
+   "cast": [
+    "joseph"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "mary_sit": {
+   "prompt": "the young adult woman sitting on the ground with her legs folded under her robe, fully covered by her tunic and cloak, looking down and slightly to the right with quiet tenderness, one hand reaching out to rest on something beside her",
+   "cast": [
+    "mary"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "mary_up": {
+   "prompt": "the young adult woman sitting on the ground with her legs folded under her robe, fully covered by her tunic and cloak, looking up at the camera, calm and tired, hands in her lap",
+   "cast": [
+    "mary"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "man_door": {
+   "prompt": "a Judean villager of about fifty in a long undyed wool tunic with a blanket around his shoulders, grey beard, just woken, squinting, standing, facing the camera",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "woman_door": {
+   "prompt": "a Judean village woman of about sixty in a long brown wool robe and head covering, one hand at her mouth in surprise, standing, facing the camera",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "man_young": {
+   "prompt": "a Judean villager of about twenty-five in a belted wool tunic and wrapped cloak, short beard, leaning forward to listen, standing, facing the camera",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "angel": {
+   "prompt": "a tall solemn adult man in a long plain bright white linen robe with loose sleeves, bare feet, no wings, right hand raised in greeting, calm joyful face, standing, facing the camera, lit very brightly",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "angel_sing": {
+   "prompt": "a tall solemn adult man in a long plain bright white linen robe with loose sleeves, no wings, both arms lifted, head raised, singing, standing, facing the camera, lit very brightly",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "angel_side": {
+   "prompt": "a tall solemn adult figure in a long plain bright white linen robe with loose sleeves, no wings, hands open at the sides, looking upward, standing, turned three quarters, lit very brightly",
+   "cast": [],
+   "size": [
+    768,
+    1344
+   ],
+   "actor": true
+  },
+  "sheep_lie": {
+   "prompt": "one fat-tailed Awassi sheep with a brown face and thick cream wool lying down with its legs tucked under it, side view",
+   "cast": [],
+   "size": [
+    1024,
+    768
+   ],
+   "actor": true
+  },
+  "sheep_lie2": {
+   "prompt": "one cream fat-tailed Awassi sheep lying down asleep with its head on the ground, three-quarter front view",
+   "cast": [],
+   "size": [
+    1024,
+    768
+   ],
+   "actor": true
+  },
+  "sheep_stand": {
+   "prompt": "one fat-tailed Awassi sheep with a brown face and thick cream wool standing, side view, head raised",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "sheep_graze": {
+   "prompt": "one fat-tailed Awassi sheep with thick cream wool standing with its head down to the ground, side view",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "lamb": {
+   "prompt": "one small newborn cream lamb with a pale face standing on thin unsteady legs, three-quarter front view",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "donkey": {
+   "prompt": "one small grey-brown donkey standing, side view, head slightly lowered, a rope halter",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "ox": {
+   "prompt": "one brown ox lying down with its legs tucked under it, three-quarter front view",
+   "cast": [],
+   "size": [
+    1024,
+    768
+   ],
+   "actor": true
+  },
+  "babe": {
+   "prompt": "a newborn baby asleep, tightly wrapped from the shoulders down in strips of plain undyed linen, lying on straw, seen from directly above, only the peaceful face showing",
+   "cast": [],
+   "size": [
+    1024,
+    768
+   ],
+   "actor": true
+  },
+  "lamb_hold": {
+   "prompt": "first person view looking down at my own two forearms in rough brown wool sleeves holding a small newborn cream lamb against my chest",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "hand_reach": {
+   "prompt": "first person view of my own right hand and forearm in a rough brown wool sleeve reaching forward, palm down, fingers relaxed",
+   "cast": [],
+   "size": [
+    1024,
+    768
+   ],
+   "actor": true
+  }
+ }
+}

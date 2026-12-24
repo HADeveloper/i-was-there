@@ -38,4 +38,10 @@ for f in sorted(glob.glob(f"{ROOT}/content/stories/*.json")):
     if ck and os.path.exists(f"{out}/{ck}.jpg"): Image.open(f"{out}/{ck}.jpg").resize((960, 540), Image.LANCZOS).save(f"{out}/cover.jpg", quality=84)
     ready = miss["shot"] == 0; idx.append({"id": sid, "order": S["order"], "title": S["title"], "ref": S["ref"], "roleLine": S["role"]["line"], "blurb": S["blurb"], "cover": f"stories/{sid}/cover.jpg", "ready": ready})
     print(f"{sid:9s} missing: {miss['shot']} pictures, {miss['voice']} voices, {miss['spot']} positions")
+# A book made of several chapters takes its chapters' place on the shelf; only finished chapters are offered.
+for bid, B in rd(f"{ROOT}/content/books.json").items():
+    ch = [next((x for x in idx if x["id"] == p), None) for p in B["parts"]]; idx = [x for x in idx if x["id"] not in B["parts"]]
+    parts = [{k: c[k] for k in ("id", "title", "ref", "roleLine", "ready")} for c in ch if c]; cs, ck = B["cover"].split("/"); src = f"{ROOT}/public/stories/{cs}/{ck}.jpg"
+    if os.path.exists(src): Image.open(src).resize((960, 540), Image.LANCZOS).save(f"{ROOT}/public/stories/{bid}.jpg", quality=84)
+    idx.append({"id": bid, **{k: B[k] for k in ("order", "title", "ref", "read", "roleLine", "blurb")}, "cover": f"stories/{bid}.jpg", "ready": any(c["ready"] for c in parts), "parts": parts})
 json.dump(sorted(idx, key=lambda x: x["order"]), open(f"{ROOT}/public/stories/index.json", "w"), ensure_ascii=False, indent=1)

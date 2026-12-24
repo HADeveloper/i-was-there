@@ -5,7 +5,7 @@ stories (`docs/STORY_FORMAT.md`) with `"book": "christmas", "part": n, "order": 
 
 | Part | id, file | Title | Passage | You are |
 |---|---|---|---|---|
-| 1 | `hills`, `07a-hills.json` | The Hill Country | Luke 1:5-25 (heard about), 26-56 | Dinah, a neighbour's daughter who helps in Elizabeth's house (imagined; Luke 1:58 has neighbours) |
+| 1 | `hills`, `07a-hills.json` | The Hill Country | Luke 1:5-25 (heard about), 26-56 | Dinah, a neighbour's daughter who helps in Elisabeth's house (imagined; Luke 1:58 has neighbours) |
 | 2 | `road`, `07b-road.json` | No Room | Matthew 1:18-25, Luke 2:1-7 | Micah, Joseph's young cousin, on the road from Nazareth to be counted (imagined) |
 | 3 | `shepherd`, `07-shepherd.json` | Keeping Watch by Night | Luke 2:8-20 | Asa, the youngest shepherd (done; read it first) |
 | 4 | `star`, `07c-star.json` | The Star | Matthew 2:1-15 | Daro, who looks after the travellers' camels (imagined) |

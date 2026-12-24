@@ -8,6 +8,8 @@ import type { Story } from './story/types';
 
 const ui = document.getElementById('ui')!, canvas = document.getElementById('view') as HTMLCanvasElement;
 const KEY = 'iwasthere.1';
+type Part = { id: string; title: string; ref: string; roleLine: string; ready: boolean };
+type Shelf = LibraryBook & { ready: boolean; read?: string; parts?: Part[] };
 type Save = { done: Record<string, boolean>; at: Record<string, number>; set: Settings };
 const save: Save = { done: {}, at: {}, set: { subs: true, motion: !matchMedia('(prefers-reduced-motion:reduce)').matches, assist: false, vol: 1 } };
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save.done, s.done); Object.assign(save.at, s.at); Object.assign(save.set, s.set); } catch { /* private window */ }
@@ -18,7 +20,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.outputColorSpace = THREE.LinearSRGBColorSpace;
 const snd = new Sound(), stage = new Stage(r); stage.onBolt = () => setTimeout(() => snd.sfx("thunder", .7), 500); stage.motion = save.set.motion ? 1 : .25; snd.volume = save.set.vol;
-let lib: Library | null = null, player: Player | null = null, mode: 'title' | 'library' | 'story' = 'title', books: (LibraryBook & { ready: boolean })[] = [];
+let lib: Library | null = null, player: Player | null = null, mode: 'title' | 'library' | 'story' = 'title', books: Shelf[] = [], openBook = '';
 const libState = { space: r.outputColorSpace as THREE.ColorSpace, tone: r.toneMapping as THREE.ToneMapping, exp: 1 };
 
 const near = h('<h2></h2><p></p>', 'near'), hud = h('<button aria-label="Menu" class="m"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>', 'hud');
@@ -36,21 +38,38 @@ function useStage() { libState.space = r.outputColorSpace as THREE.ColorSpace; l
 async function toLibrary(from?: string) {
   mode = 'library'; useLib(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus();
 }
-async function openStory(id: string, fromBeat?: number) {
-  near.classList.remove('on'); lib!.leave(); snd.music('none'); const S: Story = await (await fetch(`stories/${id}/story.json`)).json();
+const step = (e: HTMLElement) => { e.classList.add('gone'); setTimeout(() => e.remove(), 1000); };
+/** Takes a book off its stand: one story, or a book of chapters played one after another. */
+async function pick(b: Shelf) {
+  near.classList.remove('on'); lib!.leave(); snd.music('none'); hud.hidden = true; openBook = b.id;
+  const parts = b.parts?.filter(p => p.ready); if (!parts) { const S = await play(b.id); if (S) await finish(b, [S]); return; }
+  const next = Math.max(0, parts.findIndex(p => !save.done[p.id])), begun = parts.some(p => save.done[p.id] || save.at[p.id]);
+  const list = h(`<div class="card"><h2>${esc(b.title)}</h2><p>${esc(b.roleLine)}</p><ol class="parts">${parts.map((p, i) => `<li><button data-i="${i}"><b>${esc(p.title)}</b><span>${esc(p.ref)}${save.done[p.id] ? ', finished' : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back to the library</button></div></div>`, 'cover'); ui.append(list);
+  const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[begun ? next : 0].focus();
+  const from = await new Promise<number>(ok => { bs.forEach((x, i) => x.onclick = () => ok(i)); (list.querySelector('.back') as HTMLElement).onclick = () => ok(-1); });
+  await snd.unlock(); step(list); if (from < 0) { await toLibrary(b.id); return; }
+  const seen: Story[] = []; for (let i = from; i < parts.length; i++) { const S = await play(parts[i].id, undefined, parts.length > 1 ? `Chapter ${i + 1} of ${parts.length}` : ''); if (!S) return; seen.push(S); }
+  await finish(b, seen);
+}
+/** Plays one story or chapter. Resolves with it when finished, or null when the player leaves. */
+async function play(id: string, fromBeat?: number, chapter = ''): Promise<Story | null> {
+  const S: Story = await (await fetch(`stories/${id}/story.json`)).json();
   useStage(); mode = 'story'; stage.reset(); stage.base = `stories/${id}`; stage.shots = S.shots;
   const saved = fromBeat ?? save.at[id] ?? 0, resume = saved > 4 && saved < S.beats.length - 3 && fromBeat === undefined;
-  const card = h(`<div class="card"><h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Step inside</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
+  const card = h(`<div class="card">${chapter ? `<p>${chapter}</p>` : ''}<h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Step inside</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
   const first = S.beats.find(b => b.t === 'shot')!; stage.tex(first.to!).catch(() => {});
-  const start = await new Promise<number>(ok => { const go = card.querySelector('.go') as HTMLButtonElement; go.onclick = () => ok(saved); const re = card.querySelector('.re') as HTMLButtonElement | null; if (re) re.onclick = () => ok(0); go.focus(); if (fromBeat !== undefined) ok(fromBeat); });
-  await snd.unlock(); card.classList.add('gone'); setTimeout(() => card.remove(), 1000); hud.hidden = false;
-  player = new Player(S, stage, snd, save.set, ui); ui.append(hud);
-  const fin = await player.run(start, i => { save.at[id] = i; keep(); }); player.stop(); player = null; if (!fin) return;
-  save.done[id] = true; save.at[id] = 0; keep(); lib!.setDone(id); stage.veilTo(1, .5); await ending(S); snd.hush(); await toLibrary(id);
+  const start = await new Promise<number>(ok => { const go = card.querySelector('.go') as HTMLButtonElement; go.onclick = () => ok(resume ? saved : 0); const re = card.querySelector('.re') as HTMLButtonElement | null; if (re) re.onclick = () => ok(0); go.focus(); if (fromBeat !== undefined) ok(fromBeat); });
+  await snd.unlock(); step(card); hud.hidden = false; player = new Player(S, stage, snd, save.set, ui); ui.append(hud);
+  const fin = await player.run(start, i => { save.at[id] = i; keep(); }); player.stop(); player = null; if (!fin) return null;
+  save.done[id] = true; save.at[id] = 0; keep(); stage.veilTo(1, .5); return S;
 }
-function ending(S: Story) {
-  hud.hidden = true; const li = (a: string[]) => a.map(x => `<li>${esc(x)}</li>`).join('');
-  const s = h(`<div><h2>You were there</h2><div class="two"><section><h3>What Scripture says</h3><ul>${li(S.end.scripture)}</ul></section><section><h3>What we imagined</h3><ul>${li(S.end.imagined)}</ul></section></div><p class="q">${esc(S.end.ask)}</p><p>Read it for yourself: ${esc(S.read)}. Quoted words are from the Berean Standard Bible.</p><div class="row"><button class="btn">Back to the library</button></div></div>`, 'sheet panel'); ui.append(s); requestAnimationFrame(() => s.classList.add('on'));
+async function finish(b: Shelf, seen: Story[]) {
+  if (!b.parts || (b.parts.every(p => save.done[p.id]))) { save.done[b.id] = true; keep(); lib!.setDone(b.id); }
+  await ending(seen, b.read ?? seen[0].read); snd.hush(); await toLibrary(b.id);
+}
+function ending(all: Story[], read: string) {
+  hud.hidden = true; const li = (k: 'scripture' | 'imagined') => all.map(S => (all.length > 1 ? `<h4>${esc(S.title)}</h4>` : '') + `<ul>${S.end[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
+  const s = h(`<div><h2>You were there</h2><div class="two"><section><h3>What Scripture says</h3>${li('scripture')}</section><section><h3>What we imagined</h3>${li('imagined')}</section></div><p class="q">${esc(all[all.length - 1].end.ask)}</p><p>Read it for yourself: ${esc(read)}. Quoted words are from the King James Version.</p><div class="row"><button class="btn">Back to the library</button></div></div>`, 'sheet panel'); ui.append(s); requestAnimationFrame(() => s.classList.add('on'));
   return new Promise<void>(ok => { const b = s.querySelector('button')!; b.focus({ preventScroll: true }); b.onclick = () => { s.classList.remove('on'); setTimeout(() => s.remove(), 500); hud.hidden = false; ok(); }; });
 }
 let menu: HTMLElement | null = null;
@@ -59,21 +78,24 @@ function openMenu() {
   menu = h(`<div><h2>${mode === 'story' ? 'Paused' : 'The library'}</h2><label>Volume<input type="range" min="0" max="1" step=".05" value="${s.vol}"></label>${box('subs', 'Subtitles')}${box('motion', 'Camera movement')}${box('assist', 'Easier actions, and show what to look for at once')}<div class="row"><button class="btn back">Go on</button>${mode === 'story' ? '<button class="btn plain out">Leave the story</button>' : ''}</div></div>`, 'sheet menu panel'); ui.append(menu); const m = menu; requestAnimationFrame(() => m.classList.add('on'));
   m.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(i => i.onchange = () => { save.set[i.dataset.k as 'subs'] = i.checked; stage.motion = save.set.motion ? 1 : .25; keep(); });
   (m.querySelector('input[type=range]') as HTMLInputElement).oninput = e => { snd.volume = save.set.vol = +(e.target as HTMLInputElement).value; keep(); };
-  (m.querySelector('.back') as HTMLElement).onclick = closeMenu; const o = m.querySelector('.out') as HTMLElement | null; if (o) o.onclick = () => { closeMenu(); const id = stage.base.split('/')[1]; player?.stop(); snd.hush(); toLibrary(id); }; (m.querySelector('.back') as HTMLElement).focus();
+  (m.querySelector('.back') as HTMLElement).onclick = closeMenu; const o = m.querySelector('.out') as HTMLElement | null; if (o) o.onclick = () => { closeMenu(); player?.stop(); snd.hush(); toLibrary(openBook); }; (m.querySelector('.back') as HTMLElement).focus();
 }
 function closeMenu() { menu?.remove(); menu = null; player?.pause(false); last = performance.now(); }
 hud.querySelector('button')!.onclick = () => (menu ? closeMenu() : openMenu());
 addEventListener('keydown', e => { if (e.code === 'Escape') { menu ? closeMenu() : openMenu(); } });
 
 (async () => {
-  const bar = cover.querySelector('i')!; books = (await (await fetch('stories/index.json')).json()).map((b: LibraryBook) => ({ ...b, done: !!save.done[b.id] }));
+  const bar = cover.querySelector('i')!; books = (await (await fetch('stories/index.json')).json()).map((b: Shelf) => ({ ...b, done: !!save.done[b.id] }));
   lib = new Library(r, books, { reducedMotion: !save.set.motion });
   const q = new URLSearchParams(location.search), direct = q.get('story');
   if (!direct) await lib.load(f => { bar.style.width = f * 100 + '%'; }); else lib.load(() => {}).catch(() => {});
-  lib.onNear = b => { near.classList.toggle('on', !!b); if (b) { near.querySelector('h2')!.textContent = b.title; near.querySelector('p')!.textContent = `${b.ref}. ${(b as typeof books[0]).ready ? (matchMedia('(pointer:coarse)').matches ? 'Tap the book to step inside.' : 'Press E or click the book to step inside.') : 'This story is still being written.'}`; } };
-  lib.onPick = b => { if ((b as typeof books[0]).ready || q.has('all')) openStory(b.id); else toLibrary(b.id); };
+  lib.onNear = b => { near.classList.toggle('on', !!b); if (b) { near.querySelector('h2')!.textContent = b.title; near.querySelector('p')!.textContent = `${b.ref}. ${(b as Shelf).ready ? (matchMedia('(pointer:coarse)').matches ? 'Tap the book to step inside.' : 'Press E or click the book to step inside.') : 'This story is still being written.'}`; } };
+  lib.onPick = b => { if ((b as Shelf).ready || q.has('all')) pick(b as Shelf); else toLibrary(b.id); };
   cover.querySelector('.load')!.remove(); const go = h('<button class="btn">Enter the library</button><small>Best with headphones</small>'); cover.append(go);
-  (window as unknown as Record<string, unknown>).__game = { stage, snd, save, openStory, get player() { return player; }, get mode() { return mode; } };
-  const enter = async () => { await snd.unlock(); cover.classList.add('gone'); if (direct) return openStory(direct, q.has('beat') ? +q.get('beat')! : undefined); toLibrary(); };
+  (window as unknown as Record<string, unknown>).__game = { stage, snd, save, pick, get player() { return player; }, get mode() { return mode; } };
+  const enter = async () => { await snd.unlock(); cover.classList.add('gone'); if (!direct) return toLibrary();
+    const book = books.find(b => b.id === direct); if (book?.parts) return pick(book);
+    const home = book ?? books.find(b => b.parts?.some(p => p.id === direct)); near.classList.remove('on'); lib!.leave(); openBook = home?.id ?? direct;
+    const S = await play(direct, q.has('beat') ? +q.get('beat')! : undefined); if (S) { await ending([S], S.read); snd.hush(); await toLibrary(openBook); } };
   go.querySelector('button')!.onclick = enter; go.querySelector('button')!.focus(); if (!direct) { useLib(); mode = 'library'; lib.enter(); lib.leave(); cover.classList.add('see'); mode = 'library'; } if (q.has('auto')) enter();
 })().catch(e => { console.error(e); cover.querySelector('p')!.textContent = 'The library didn’t load. Check your connection and reload the page.'; });

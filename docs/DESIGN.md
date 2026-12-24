@@ -11,7 +11,7 @@ weather, a held breath. The name, characters and every asset are our own.
 ## Promises
 
 1. **The Bible's words stay the Bible's words.** Anything spoken by a person in the text
-   and marked with a verse is quoted from the Berean Standard Bible (public domain).
+   and marked with a verse is quoted from the King James Version (public domain).
    `tools/check_stories.mjs` compares every marked line with `content/scripture/`.
 2. **Invented lines are marked as ours.** Every story ends with a page that lists what
    Scripture says and what we imagined, with the chapter to read.

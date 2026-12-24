@@ -3,19 +3,25 @@
 Portraits go to art/cast/<story>/<who>.png (jesus is shared: art/cast/jesus.png), shots to art/raw/<story>/<shot>.png.
 A picture is remade only when its prompt, seed or parents change. art/seeds.json holds chosen seeds: {"shepherd/hill": 12}.
 """
-import argparse, glob, hashlib, json, os, sys, time
+import argparse, glob, hashlib, json, os, re, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STYLE = ("Photorealistic documentary-style film photograph, 35mm vintage cinema lens, natural light from one real source, "
   "deep but readable shadows, muted earth palette. The ancient Near East: everyone wears plain rectangular tunics and wrapped cloaks of coarse handwoven wool or linen, "
   "sleeveless or loose, belted with cord, with loosely wrapped cloth on the head; long uncombed dark hair; weathered Levantine faces with natural skin texture; "
   "bare arms, sandals, dust. Everything is handmade from stone, clay, wood, leather and cloth. Unposed, fine film grain.")
+# The clothing rule is for people only: given to a picture of sheep, it put headcloths on the sheep.
+PLACE = ("Photorealistic documentary-style film photograph, 35mm vintage cinema lens, natural light from one real source, deep but readable shadows, muted earth palette. "
+  "The ancient Near East; everything is handmade from stone, clay, wood, leather and cloth. No people. Unposed, fine film grain.")
+ACTOR = ("Photorealistic full-length reference photograph for a film's visual effects team: the whole subject from top to toe inside the frame with a little space all round, "
+  "seamless plain mid-grey studio backdrop and floor, soft even light from the front, no hard shadows, sharp natural detail, camera at chest height.")
+PEOPLE = re.compile(r"\b(m[ae]n|wom[ae]n|boys?|girls?|child(ren)?|baby|people|crowd|soldiers?|villagers?|shepherds?|figures?|hands?|forearms?|faces?|priests?|guests?|servants?|kings?|queen|sailors?|friends?|guards?|attendants?|fam(ily|ilies)|travell?ers?|portrait|army|riders?|disciples?)\b", re.I)
 W, H = 1280, 720
 
 ap = argparse.ArgumentParser()
 ap.add_argument("story"); ap.add_argument("--only", default=""); ap.add_argument("--force", action="store_true")
 ap.add_argument("--seed", type=int); ap.add_argument("--limit", type=int, default=99); ap.add_argument("--variants", type=int, default=0)
 a = ap.parse_args()
-f = [p for p in glob.glob(f"{ROOT}/content/stories/*.json") if json.load(open(p))["id"] == a.story][0]
+f = [p for p in glob.glob(f"{ROOT}/content/stories/*.json") + glob.glob(f"{ROOT}/content/actors/*.json") if json.load(open(p))["id"] == a.story][0]
 S = json.load(open(f)); sid = S["id"]
 seeds_p = f"{ROOT}/art/seeds.json"; seeds = json.load(open(seeds_p)) if os.path.exists(seeds_p) else {}
 only = set(filter(None, a.only.split(",")))
@@ -69,8 +75,8 @@ def shot(k):
     for w in s.get("cast", []):
         if S["cast"][w].get("look"):
             refs.append(cast_path(w)); parts.append(f"The person in image {len(refs)} appears in the scene with the same face: {S['cast'][w]['look']}.")
-    parts.append(STYLE)
+    parts.append(ACTOR if s.get("actor") else STYLE if s.get("cast") or s.get("from") or PEOPLE.search(s.get("prompt", "")) else PLACE)
     if only and k not in only: return
-    make(f"{sid}/{k}", f"{ROOT}/art/raw/{sid}/{k}.png", " ".join(parts), refs, W, H)
+    make(f"{sid}/{k}", f"{ROOT}/art/raw/{sid}/{k}.png", " ".join(parts), refs, *s.get("size", (W, H)))
 for k in S["shots"]: shot(k)
 print("done", made)

@@ -33,7 +33,7 @@ of light. `"cast"` shots pass each person's portrait to the image model so faces
 | Beat | Fields | What happens |
 |---|---|---|
 | `shot` | `to`, `how`: `cut` `fade` `walk` `turn` | change picture; `walk` dollies in with footsteps |
-| `say` | `who`, `text`, `src?`, `shot?` | a voice speaks; `src` ("Luke 2:10") means it is quoted from the BSB and is checked; `shot` cuts to that picture for the line |
+| `say` | `who`, `text`, `src?`, `shot?` | a voice speaks; `src` ("Luke 2:10") means it is quoted from the KJV and is checked; `shot` cuts to that picture for the line |
 | `narr` | `text`, `src?` | the narrator |
 | `think` | `text` | your own thoughts, in your voice |
 | `choice` | `ask?`, `options: [{text, beats}]` | you speak or decide; all branches rejoin |
