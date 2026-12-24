@@ -120,7 +120,7 @@ export class Director {
   }
   private async line(b: Beat) {
     const w = this.w, say = b.t === 'say', you = b.who === 'you' || b.t === 'think', who = say && !you ? w.cast.get(b.who!) : undefined, role = who && this.roles.get(b.who!);
-    if (who && !(role?.y && role.y > 2) && !this.journey && w.dist(who.group.position) > 7.5) await this.goto('@' + b.who, `Go to ${this.S.cast[b.who!].name}`, 3.6);
+    if (who && !(role?.light) && !this.journey && w.dist(who.group.position) > 7.5) await this.goto('@' + b.who, `Go to ${this.S.cast[b.who!].name}`, 3.6);
     if (who) { this.speaker = who; const others = [...w.cast.values()].filter(p => p !== who); others.forEach(p => p.look(who.group.position.clone().setY(who.group.position.y + 1.5))); if (Math.random() < .55) who.gesture(/\?/.test(b.text!) ? 'open_hands' : /\b(Go|There|up there|Look)\b/.test(b.text!) ? 'point' : 'nod'); }
     this.hud.line({ kind: say ? 'say' : b.t as 'narr', who: say ? this.S.cast[b.who!]?.name : undefined, text: b.text!, src: b.src }); const t0 = this.t, min = .9 + b.text!.length * .048; let over = -1;
     const head = who ? () => { const p = who.group.position; return { x: p.x, y: p.y + 1.5, z: p.z }; } : undefined, big = /glory|host|tomb|great_hall|court/.test((this.S.shots[this.shot]?.amb || []).join());
