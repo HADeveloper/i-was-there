@@ -10,6 +10,7 @@ import { faceDrive } from './face';
 
 export interface CrowdSpot { id?: string; at: [number, number]; yaw: number; y?: number; pose?: Pose; tint?: number }
 export type Body = Rig;
+export { childArms } from './arms';
 export interface People extends Part {
   add(id: string, at: [number, number], yaw: number, y?: number): Promise<Rig>;
   remove(p: Person): void;
