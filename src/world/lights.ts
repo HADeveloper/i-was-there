@@ -3,6 +3,9 @@ import type { Light, Lights } from './types';
 
 type Src = Light & { colour: THREE.Color; watts: number; flicker: number; range: number; level: number; seed: number; now: number; gone: boolean };
 /** A few real point lights, lent to the nearest fires and lamps, so the shader cost never changes. */
+// Flames here are close to faces and tables. A real flame has some size, so its light levels off instead of burning out whatever is within arm's reach.
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('1.0 / max( pow( lightDistance, decayExponent ), 0.01 )', '1.0 / ( pow( lightDistance, decayExponent ) + 0.45 )');
+
 export class LightPool implements Lights {
   group = new THREE.Group(); private src = new Set<Src>(); private lamps: { l: THREE.PointLight; s: Src | null; g: number }[] = [];
   constructor(n = 6, shadow = false) { for (let i = 0; i < n; i++) { const l = new THREE.PointLight(0xffffff, 0, 20, 2); if (!i && shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.camera.near = .12; } this.group.add(l); this.lamps.push({ l, s: null, g: 0 }); } }

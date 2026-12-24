@@ -33,7 +33,7 @@ export class Director {
     this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
   }
   /** Leans in a little, as attention does, while you stand and look at whoever is talking. */
-  private tilt = 0; private see: THREE.Vector3 | null = null; private key: { pos: THREE.Vector3; set(v: number): void; remove(): void } | null = null; private keyed = 0;
+  private given = new Set<string>(); private tilt = 0; private see: THREE.Vector3 | null = null; private key: { pos: THREE.Vector3; set(v: number): void; remove(): void } | null = null; private keyed = 0;
   /** As on a film set: whoever speaks in poor light gets a small soft lamp just off your shoulder, unless a fire or lamp already does it. */
   private keylight(dt: number, who: Person | null) {
     const w = this.w, level = ({ dusk: 1, dawn: .5, night: .55 } as Record<string, number>)[w.time] || 0; let want = 0;
@@ -77,7 +77,7 @@ export class Director {
   private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; this.past = { ...this.past, ...s, cast: { ...this.past.cast, ...s.cast }, animals: { ...this.past.animals, ...s.animals }, fires: { ...this.past.fires, ...s.fires } }; } }
   private pt(a: At) { if (typeof a === 'string' && a[0] === '@') return this.w.cast.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); if (typeof a === 'string' && a[0] === '~') return this.zoo.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); return this.w.at(a, this.place); }
   private yaw(from: THREE.Vector3, f: At | number | undefined, def = 0) { if (f === undefined) return def; if (typeof f === 'number') return this.w.placeYaw(this.place) + f * Math.PI / 180; const p = f === 'you' ? this.w.feet : this.pt(f); return Math.atan2(from.x - p.x, from.z - p.z); }
-  private carry(kind: string | null) { this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.19 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
+  private carry(kind: string | null) { this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.27 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
 
   private async stage(k: string, how: string) {
     const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}, was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
@@ -90,7 +90,7 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    this.tilt = s.tilt || 0; this.see = s.gaze ? w.at(s.gaze, place).clone().add(new THREE.Vector3(0, s.gazeY ?? .9, 0)) : null; if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host * .3, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    this.tilt = s.tilt || 0; this.see = s.gaze ? w.at(s.gaze, place).clone().add(new THREE.Vector3(0, s.gazeY ?? .9, 0)) : null; if (s.carry !== undefined) this.carry(this.given.has(k) ? null : s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host * .3, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
     this.small(s, moved);
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
@@ -141,8 +141,8 @@ export class Director {
   private point(sp: { at: At; h?: number; front?: boolean }) { if (sp.front) return this.w.head.add(this.w.gaze.multiplyScalar(.8)).add(new THREE.Vector3(0, -.15, 0)); const p = this.pt(sp.at); p.y += sp.h ?? (typeof sp.at === 'string' && sp.at[0] === '@' ? 1.35 : typeof sp.at === 'string' && sp.at[0] === '~' ? .4 : typeof sp.at !== 'string' && sp.at.length > (typeof sp.at[0] === 'string' ? 3 : 2) ? 0 : .9); return p; }
 
   /** Waits for you to walk somewhere. A ring of light floats over it. */
-  private async goto(to: At, ask: string, r = 2.2, quiet = false) { this.w.crouch(0);
-    if (this.w.dist(this.pt(to)) < r) return; if (!quiet) this.hud.say(ask, this.w.ctl.touch ? 'Slide your left thumb to walk' : 'W A S D to walk, mouse to look, Shift to run'); let n = 0; this.marker.kind = 'go'; this.marker.on = true;
+  private async goto(to: At, ask: string, r = 2.2, quiet = false) {
+    if (this.w.dist(this.pt(to)) < r) return; this.w.crouch(0); if (!quiet) this.hud.say(ask, this.w.ctl.touch ? 'Slide your left thumb to walk' : 'W A S D to walk, mouse to look, Shift to run'); let n = 0; this.marker.kind = 'go'; this.marker.on = true;
     await this.until(dt => { const p = this.pt(to); this.marker.pos.copy(p).y += 1.9; n += dt; if (n > 7 && !quiet) this.hud.say(ask); return this.w.dist(p) < r ? undefined : wait; }).finally(() => { this.marker.on = false; this.hud.say(); });
   }
   private async line(b: Beat) {
@@ -196,6 +196,7 @@ export class Director {
         this.aim.p = p; return p >= 1 ? undefined : wait;
       }).finally(() => { this.aim.on = false; this.hud.aim(false); this.hud.say(); }); if (k === 'give') p = 0;
     }
+    if (k === 'give') { this.carry(null); this.given.add(this.shot); }
     if (b.to) await this.stage(b.to, 'fade'); await this.sleep(.45);
   }
 }
