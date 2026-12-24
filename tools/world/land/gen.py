@@ -48,28 +48,32 @@ for r in J["roads"]:
     lo = line(r["pts"], r["w"]); e = .35 * noise(3.5, 21) + .3 * noise(9, 22); path[:] = np.maximum(path, 1 - ss(r["w"] * .32, r["w"] * .62, lo + e * .7)); H -= .05 * (1 - ss(0, r["w"] * .5, lo))
 
 # 3 terraces round the town and Elisabeth's hill: level strips held by drystone walls
-def terr(cx, cz, rin, rout, st, seed, squash=1.):
+def terr(cx, cz, rin, rout, st, seed, squash=1., some=.0):
+    """steps cut along smooth contours, so walls run long; only on some slopes, and broken down in places"""
     global H
-    r = np.hypot(X - cx, (Z - cz) * squash) + 9 * noise(60, seed); m = ss(rin, rin + 10, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)); q = H / st + .16 * noise(40, seed + 1); f = q - np.floor(q); edge = .925
-    T = (np.floor(q) + np.where(f < edge, f * .10, .10 * edge + ss(edge, 1, f) * (1 - .10 * edge)) - .16 * noise(40, seed + 1)) * st + .42 * st; g = np.hypot(*np.gradient(H, C)); m = m * ss(.05, .10, G(g, 3)) * (1 - ss(.42, .6, G(g, 3)))
-    H = mix(H, T, m); return m, q, edge
+    r = np.hypot(X - cx, (Z - cz) * squash) + 14 * noise(70, seed); Hs = G(H, 13); g = np.hypot(*np.gradient(Hs, C)); m = ss(rin, rin + 12, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)) * ss(some - .35, some + .15, noise(95, seed + 5)) * ss(.055, .10, g) * (1 - ss(.36, .5, g))
+    q = Hs / st + .22 * noise(75, seed + 1) + .05 * noise(22, seed + 2); f = q - np.floor(q); keep = ss(-1.0, -.25, noise(17, seed + 3) + .45 * noise(6, seed + 4)); w = .5 - .40 * keep                 # keep 1: a sound wall; 0: slumped to a bank
+    stair = .12 * f + .88 * ss(1 - w, 1, f) - f; big = .75 + .35 * noise(50, seed + 6).clip(-1, 1); H = H + m * st * (stair + .38) * big; return m, q, keep, st
 walls = []
-def contours(m, q, edge, st, hmin=.45):
-    """follow each terrace lip and lay wall pieces along it"""
-    f = q - np.floor(q); L = np.floor(q)
+def contours(m, q, keep, st):
+    """follow each terrace lip and lay wall pieces along it, rising and sagging with the ground"""
+    if m.max() < .3: return
     for l in range(int(q[m > .3].min()), int(q[m > .3].max()) + 1):
         b = (q > l + .915).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
         for c in cs:
             c = c[:, 0].astype(float)
-            if len(c) < 20: continue
-            c[:, 0] = G(c[:, 0], 1.3, mode="wrap"); c[:, 1] = G(c[:, 1], 1.3, mode="wrap"); s = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, s[-1], 2.0); x, z = np.interp(t, s, c[:, 0]) * C - 480, np.interp(t, s, c[:, 1]) * C - 480
+            if len(c) < 30: continue
+            c = np.stack([G(c[:, 0], 2.0, mode="wrap"), G(c[:, 1], 2.0, mode="wrap")], 1); L = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, L[-1], 1.9); x, z = np.interp(t, L, c[:, 0]) * C - 480, np.interp(t, L, c[:, 1]) * C - 480
+            if len(t) < 4: continue
+            nx, nz = -np.gradient(z), np.gradient(x); k = np.hypot(nx, nz) + 1e-6; nx, nz = nx / k, nz / k; o = np.linspace(-1.5, 1.5, 9)[:, None]; pr = at(H, x + nx * o, z + nz * o); side = np.sign(pr[0].mean() - pr[-1].mean()) or 1; top, foot = pr.max(0), pr.min(0)
+            r_, c_ = np.clip(((z + 480) / C).astype(int), 0, N - 1), np.clip(((x + 480) / C).astype(int), 0, N - 1); K = keep[r_, c_]; ok = (m[r_, c_] > .5) & (path[r_, c_] < .03) & (np.abs(x) < 474) & (np.abs(z) < 474) & (top - foot > .42)
+            wob = G(R.standard_normal(len(t)), 2.5, mode="wrap") * 2.2; top = G(top, 1.2, mode="nearest") + .10 + .16 * wob - (1 - K) * .85 * (top - foot); ox, oz = nx * side * .20, nz * side * .20
             for i in range(len(t) - 1):
-                mx, mz = (x[i] + x[i + 1]) / 2, (z[i] + z[i + 1]) / 2; r_, c_ = int((mz + 480) / C), int((mx + 480) / C)
-                if not (2 < r_ < N - 3 and 2 < c_ < N - 3) or m[r_, c_] < .55 or path[r_, c_] > .03 or R.random() < .05: continue
-                walls.append((x[i], z[i], x[i + 1], z[i + 1], 1))
-TT = [(terr(0, 0, 72, 150, 1.7, 31, 1.25), 1.7), (terr(A["hills"]["x"], A["hills"]["z"], 27, 95, 1.6, 41), 1.6), (terr(-30, -10, 200, 262, 2.0, 51), 2.0)]
-for (m, q, e), st in TT: contours(m, q, e, st)
-terrace = np.maximum.reduce([t[0][0] for t in TT])
+                if not (ok[i] and ok[i + 1]) or min(K[i], K[i + 1]) < .22 or R.random() < .03: continue
+                e = [(x[i] + ox[i], z[i] + oz[i], top[i]), (x[i + 1] + ox[i + 1], z[i + 1] + oz[i + 1], top[i + 1])]; e = e if side > 0 else e[::-1]; walls.append((*e[0], *e[1], min(foot[i], foot[i + 1]), 1))
+TT = [terr(0, 0, 74, 150, 1.55, 31, 1.25, -.25), terr(A["hills"]["x"], A["hills"]["z"], 27, 95, 1.5, 41, 1., -.4), terr(-30, -10, 200, 262, 1.7, 51, 1., .35)]
+for t_ in TT: contours(*t_)
+terrace = np.maximum.reduce([t[0] for t in TT])
 
 # 4 limestone: ledges on steep and convex ground, away from the paths
 g = np.hypot(*np.gradient(G(H, 2), C)); n = noise(26, 61) + .6 * noise(9, 62); rock = ss(.62, 1.15, n + .35 * noise(4, 65) + 2.6 * (g - .20)) * (1 - ss(.05, .3, path)) * (1 - terrace * .75) * (1 - .8 * near) 
@@ -94,7 +98,7 @@ if tp.exists():
     for l in L:
         pts = l["pts"] if isinstance(l, dict) else l; w_ = l.get("w", 2.4) if isinstance(l, dict) else 2.4; ys = [q[1] for q in pts]; lo = line([(q[0], q[2]) for q in pts], w_, ys, 2.5); path[:] = np.maximum(path, 1 - ss(w_ * .45, w_ * .7, lo))
     for q in plots: r = level(q["x"], q["z"], q["w"] + .6, q["d"] + .6, q.get("yaw", 0), q["y"], 1.3); path[:] = np.maximum(path, (1 - ss(.3, 2.2, r)) * .8)
-yard = 1 - ss(.75, 1.25, np.hypot(X / 60, Z / 42) + .1 * noise(14, 81)); path = np.maximum(path, yard * .55)
+yard = 1 - ss(.75, 1.25, np.hypot(X / 60, Z / 42) + .1 * noise(14, 81)); path = np.maximum(path, yard * (.42 + .16 * noise(11, 84) + .12 * noise(4, 85)).clip(.05, .7))
 for k, r0 in (("fold", 3.4), ("camp", 2.8), ("magicamp", 4), ("hills", 9)): path = np.maximum(path, .75 * (1 - ss(r0 * .5, r0, np.hypot(X - A[k]["x"], Z - A[k]["z"]) + noise(3, 82) * .9 + noise(1.6, 83) * .4)))
 path = np.maximum(path, .85 * (1 - ss(0, 1.5, pen)))
 H += (.25 + .75 * wild) * (1 - path) * (1 - .7 * terrace) * (.11 * noise(5.5, 95) + .05 * np.abs(noise(3.4, 96))) + wild * (1 - path) * (.05 * noise(2.6, 91) + .02 * noise(1.6, 92)); rock *= 1 - path
@@ -110,21 +114,13 @@ pm = np.zeros((N, N), np.float32)
 for q in plots: pm = np.maximum(pm, (np.hypot(X - q["x"], Z - q["z"]) < max(q["w"], q["d"]) * .8 + 2).astype(np.float32))
 for _ in range(9000):
     x, z = R.uniform(-470, 470, 2)
-    if tx(terrace, x, z) > .6 and tx(path, x, z) < .05 and tx(pm, x, z) < .1 and tx(g, x, z) < .5 and free(x, z, 6.5) and R.random() < .55: tree(0, x, z, R.uniform(.75, 1.25))
+    if tx(terrace, x, z) > .35 and tx(path, x, z) < .05 and tx(pm, x, z) < .1 and tx(g, x, z) < .5 and free(x, z, 6.5) and R.random() < .55: tree(0, x, z, R.uniform(.75, 1.25))
 nT = len(trees); k = 0
 while k < 46:
     x, z = R.uniform(-470, 300), R.uniform(-470, 470)
     if tx(desert, x, z) < .3 and tx(path, x, z) < .02 and tx(near, x, z) < .3 and tx(terrace, x, z) < .1 and free(x, z, 14): tree(0 if R.random() < .6 else 1, x, z, R.uniform(.6, 1.05)); k += 1
 for a, x, z, s in ((1, -146.4, -239.4, 1.15), (0, -325.5, 158.5, 1.2), (2, -349, 139, 1.0), (2, -351.5, 143, .85), (2, 66, 38, 1.05), (2, -66, -12, .95), (1, 199, 171.5, .95), (0, 239, 158, 1.0), (1, 128, 281, .9)): tree(a, x, z, s)
-def ends(x0, z0, x1, z1):
-    """top and foot of the bank at each end of a wall piece, and which way is downhill"""
-    L = np.hypot(x1 - x0, z1 - z0) + 1e-6; nx, nz = -(z1 - z0) / L, (x1 - x0) / L; o = np.linspace(-1.35, 1.35, 9); A_, B_ = at(H, x0 + nx * o, z0 + nz * o), at(H, x1 + nx * o, z1 + nz * o); side = 1 if A_[-1] + B_[-1] < A_[0] + B_[0] else -1; return float(A_.max()), float(B_.max()), float(A_.min()), float(B_.min()), side
-out = []
-for x0, z0, x1, z1, k in walls:
-    a, b_, c, e, sd = ends(x0, z0, x1, z1)
-    if a - c < .5: continue
-    if sd < 0: x0, z0, x1, z1, a, b_, c, e = x1, z1, x0, z0, b_, a, e, c      # always faces downhill to its +normal side
-    L = np.hypot(x1 - x0, z1 - z0); ox, oz = -(z1 - z0) / L * .22, (x1 - x0) / L * .22; out.append((x0 + ox, z0 + oz, a, x1 + ox, z1 + oz, b_, min(c, e), 1))
+out = list(walls)
 cs_, sn_ = np.cos(-.45), np.sin(-.45); loc = lambda u, v: (penc[0] + u * cs_ + v * sn_, penc[1] - u * sn_ + v * cs_); pw, pd = 6., 4.5; gate = (-1.5, pd)
 for (u0, v0), (u1, v1) in (((-pw, -pd), (pw, -pd)), ((pw, -pd), (pw, pd)), ((pw, pd), (gate[0] + .75, pd)), ((gate[0] - .75, pd), (-pw, pd)), ((-pw, pd), (-pw, -pd))):
     n_ = max(1, round(np.hypot(u1 - u0, v1 - v0) / 1.95))
@@ -136,6 +132,6 @@ def sees(a, b, ea=1.5, eb=3): t = np.linspace(.01, .97, 400); return bool((at(H,
 P2 = lambda k: (A[k]["x"], A[k]["z"]); print(prof(P2("fold"), (45, 25))); print("fold sees town", sees(P2("fold"), (45, 25)), "| camp sees town", sees(P2("camp"), (0, 0), 1.5, 6), "| hills sees town", sees(P2("hills"), (-40, 0), 1.5, 6), "| town edge sees fire", sees((54, 28), P2("fold"), 1.5, .5))
 # a shaded map to look at
 gy, gx = np.gradient(H, C); sh = np.clip((.55 - gx * .6 - gy * .5) / np.sqrt(1 + gx ** 2 + gy ** 2), 0, 1)[..., None]; base_ = np.array([170, 150, 115.])[None, None]; col = base_ * (1 - rock[..., None]) + 215 * rock[..., None]; col = mix(col, np.array([225, 205, 160.]), path[..., None]); col = (col * (.35 + sh)).clip(0, 255).astype(np.uint8).copy()
-px = lambda x, z: (int((x + 480) / C), int((z + 480) / C)); [cv2.line(col, px(w[0], w[1]), px(w[2], w[3]), (90, 40, 30), 1) for w in walls]; [cv2.circle(col, px(t[1], t[2]), 3, ((70, 100, 50), (120, 90, 30), (20, 60, 30))[t[0]], -1) for t in trees]
+px = lambda x, z: (int((x + 480) / C), int((z + 480) / C)); [cv2.line(col, px(w[0], w[1]), px(w[3], w[4]), (90, 40, 30), 1) for w in walls]; [cv2.circle(col, px(t[1], t[2]), 3, ((70, 100, 50), (120, 90, 30), (20, 60, 30))[t[0]], -1) for t in trees]
 for i in range(int(lo_) // 4 * 4, int(hi), 4): cs, _ = cv2.findContours((H > i).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE); cv2.drawContours(col, cs, -1, (120, 100, 90), 1)
 [cv2.putText(col, k, px(a["x"], a["z"]), 0, .7, (200, 0, 0), 2) for k, a in A.items()]; (ROOT / "tools/world/land/shots").mkdir(exist_ok=True); cv2.imwrite(str(ROOT / "tools/world/land/shots/map.jpg"), col[..., ::-1])

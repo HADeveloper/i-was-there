@@ -40,11 +40,11 @@ def standin(name):
         a = im.astype(np.float32) / 255; return a, lum(a) * 9
     c = np.abs(nz(26) + .5 * nz(9)); cr = np.exp(-(c / .05) ** 2); pit = np.clip(nz(3) - 1.2, 0, 1); a *= (1 - .45 * cr - .3 * pit)[..., None]; a *= 1 - .22 * np.clip(nz(18) - .4, 0, 1)[..., None]; return a, nz(20) * 4 + nz(5) * 1.2 - cr * 8 - pit * 4
 def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
-    p = RAW / f"{name}.png"; a = None
+    p = RAW / ("none" if name == "drystone" else f"{name}.png"); a = None
     if p.exists(): a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; b = bl(a, 130); a = np.clip(a * (.12 + .88 * b.mean((0, 1)) / np.maximum(b, .03)), 0, 1); a = cv2.resize(seamless(a), (S, S), interpolation=cv2.INTER_AREA); l = lum(a); h = ((l - wb(l, 2.5)) * f[0] + (wb(l, 1.2) - wb(l, 9)) * 1.6 * f[1] + (wb(l, 6) - wb(l, 40)) * 2 * f[2]) * 26
     else: a, h = standin(name); h = h.astype(np.float32)
     a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
-L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((150, 130, 92), .9, 1.0, .5), rock=((176, 168, 150), .8, .9, .55), gravel=((172, 152, 122), .9, .9, .4), desert=((166, 142, 110), .9, 1., .5), bark=((112, 100, 86), .7, 1.05, .8), drystone=((150, 142, 124), .8, 1., .6))
+L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((172, 166, 150), .42, .62, .55), gravel=((172, 152, 122), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
 for k, v in L.items():
     if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)
