@@ -10,7 +10,7 @@ a = ap.parse_args()
 S = [s for s in (json.load(open(p)) for p in sorted(glob.glob(f"{ROOT}/content/stories/*.json"))) if s["id"] == a.story][0]; sid = S["id"]
 SAMPLE = "I remember that night. The wind had dropped, and nobody said a word. Then, all at once, we heard it. Can you believe that? I still think about it."
 MOODS = {"shout": "shouting loudly, urgent, at the top of the voice", "whisper": "whispering very quietly, tense, breathy", "weep": "close to tears, voice breaking", "joy": "overjoyed, laughing as they speak", "far": "", "afraid": "frightened, breathless"}
-SHARED = {"jesus", "narr"}
+SHARED = {"jesus", "narr", "mary", "joseph"}   # one voice in every story
 def key(who, text, mood): return hashlib.sha1(f"{who}|{S['cast'][who]['voice']}|{text}|{mood or ''}".encode()).hexdigest()[:12]
 def lines(bs):
     for b in bs:

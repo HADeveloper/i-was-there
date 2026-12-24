@@ -1,0 +1,158 @@
+"""From raw takes to the game: pick the best take, cut it, level it, encode it.
+
+  python tools/audio/master.py [id…] [--no-encode]    writes public/audio/** and RAW/picks.json, RAW/report.json
+Overrides (a take I chose after looking at it) are in OVERRIDE.
+"""
+import glob, json, os, subprocess, sys, warnings
+import numpy as np, scipy.signal as sg, soundfile as sf, pyloudnorm as pyln
+warnings.filterwarnings('ignore'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ids, spec, synth
+from synth import SR, RAW, rng, filt, room, place, env
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); OUT = os.path.join(ROOT, 'public/audio'); M = pyln.Meter(SR)
+OVERRIDE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'overrides.json')) else {}
+db = lambda x: 20 * np.log10(max(float(x), 1e-9))
+def load(f):
+    x, sr = sf.read(f, always_2d=True); assert sr == SR; return np.nan_to_num(x.T)
+def lufs(x):
+    y = x.T if x.ndim > 1 else x
+    if len(y) < SR * .45: y = np.pad(y, ((0, SR // 2 - len(y) % 1),) + ((0, 0),) * (y.ndim - 1))
+    return M.integrated_loudness(y)
+def rms(x, w=.02, h=.005):
+    x = x if x.ndim == 1 else np.sqrt((x ** 2).mean(0)); W, H = int(w * SR), int(h * SR); c = np.cumsum(np.append(0, x ** 2)); i = np.arange(0, max(1, len(x) - W), H); return np.sqrt((c[np.minimum(i + W, len(x))] - c[i]) / W + 1e-14)
+def short(x, w=1.0): return 20 * np.log10(rms(x, w, .25))
+
+# ---- effects
+def cut_sfx(x, L, mode):
+    """mono; start just before the attack, one event or the whole gesture, with a natural tail"""
+    x = x.mean(0) if x.ndim > 1 else x; x = filt(x, 'high', 45); H = .005; e = 20 * np.log10(rms(x, .012, H)); pk = e.max(); flo = np.percentile(e, 8)
+    if mode == 'one':
+        # candidate events: rises of 10 dB to within 9 dB of the loudest; take the one with the cleanest space around it
+        th = pk - 9; on = [i for i in range(1, len(e)) if e[i] >= th and e[max(0, i - 24):i].max(initial=-200) < th]
+        def clean(i):
+            j = min(len(e), i + int(L / H)); aft = e[i + int(.12 / H):j]; return e[i:i + 20].max() - pk - .25 * (e[max(0, i - 30):max(1, i - 4)].mean() - flo) / 6 - (3 if (j - i) * H < L * .6 else 0) - (2 if len(aft) and aft.max() > e[i:i + 20].max() - 4 else 0)
+        i = max(on, key=clean) if on else int(e.argmax())
+    else: i = next((k for k in range(len(e)) if e[k] >= pk - 14), 0)
+    lo = max(flo + 4, pk - 34); s = i                                       # walk back to where the sound begins, at most 25 ms
+    while s > 0 and e[s - 1] > lo and i - s < 5: s -= 1
+    a = max(0, int(s * H * SR)); n = int(L * SR); y = x[a:a + n].copy()
+    if mode == 'one':                                                       # stop before a second event
+        ee = e[s:s + int(L / H)]; k = int(.18 / H); top = ee[:k].max() if len(ee) > k else 0
+        for j in range(k, len(ee)):
+            if ee[j] > top - 12 and ee[j] > ee[max(0, j - 12):j].min() + 9: y = y[:max(int((j * H - .012) * SR), int(.18 * SR))]; break
+    e2 = 20 * np.log10(rms(y, .03, H) + 1e-12); on = np.where(e2 > e2.max() - 45)[0]
+    if len(on): y = y[:min(len(y), int((on[-1] * H + .12) * SR))]
+    f = min(int(max(.03, len(y) / SR * .22) * SR), len(y) // 2); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 1.5; k = int(.0015 * SR); y[:k] *= np.linspace(0, 1, k); return y
+def peak_to(y, dbfs): return y / (np.abs(y).max() + 1e-9) * 10 ** (dbfs / 20)
+def soft(y, drive):
+    """gentle limiting so short sounds feel solid without a hot peak"""
+    y = y / (np.abs(y).max() + 1e-9); return np.tanh(y * drive) / np.tanh(drive)
+def attack_ms(y):
+    e = np.abs(y); w = int(.004 * SR); r = np.sqrt(np.convolve(e ** 2, np.ones(w) / w, 'full')[:len(e)]); return float(np.argmax(r > r.max() * 10 ** (-20 / 20)) / SR * 1000)
+
+# ---- beds
+def spectrum(x):
+    f, p = sg.welch(x.mean(0), SR, nperseg=4096); b = np.geomspace(60, 16000, 25); return np.array([10 * np.log10(p[(f >= b[i]) & (f < b[i + 1])].mean() + 1e-16) for i in range(24)])
+def even(x, w=.8, hold=.75, lim=6):
+    """ride the fader so nothing sticks out, up or down"""
+    e = 20 * np.log10(rms(x, w, .05)); g = np.clip((np.median(e) - e) * hold, -lim, lim); t = (np.arange(len(e)) * .05 + w / 2) * SR; g = np.interp(np.arange(x.shape[1]), t, sg.savgol_filter(g, 9, 2) if len(g) > 9 else g); return x * 10 ** (g / 20)
+def tame(x, over=11):
+    """duck lone transients that would give a loop away"""
+    e = 20 * np.log10(rms(x, .03, .01)); med = sg.medfilt(e, 151); g = -np.clip(e - med - over, 0, 18); g = np.minimum.reduce([np.roll(g, k) for k in range(-3, 4)]); g = np.convolve(g, np.ones(5) / 5, 'same'); return x * 10 ** (np.interp(np.arange(x.shape[1]), (np.arange(len(g)) * .01 + .015) * SR, g) / 20)
+def cut_amb(x, L=26.0):
+    x = filt(x, 'high', 40); best = None; n = int(L * SR)
+    if x.shape[1] < n + SR: n = x.shape[1] - int(.5 * SR)
+    for a in range(int(.4 * SR), x.shape[1] - n + 1, SR):
+        s = x[:, a:a + n]; e = short(s); d = np.abs(spectrum(s[:, :3 * SR]) - spectrum(s[:, -3 * SR:])).mean(); c = (e.max() - np.median(e)) + (np.median(e) - e.min()) * .6 + d * .5
+        if best is None or c < best[0]: best = (c, a)
+    s = x[:, best[1]:best[1] + n]; s = tame(even(s), 11); return widen(s)
+def widen(x):
+    if np.corrcoef(x)[0, 1] > .985:                                         # nearly mono: decorrelate the top with short all-pass reflections
+        m = x.mean(0); r = rng('w'); h = [np.zeros(1800) for _ in range(2)]
+        for c in range(2): h[c][0] = 1; k = r.integers(120, 1800, 14); h[c][k] = r.normal(0, .16, 14)
+        x = np.array([sg.fftconvolve(m, hh)[:len(m)] for hh in h])
+    return x
+def fit_loud(x, target, ceil=-1.5):
+    x = x * 10 ** ((target - lufs(x)) / 20); p = np.abs(x).max(); c = 10 ** (ceil / 20)
+    if p > c:                                                               # smooth look-ahead limiter
+        k = int(.005 * SR); e = np.abs(x).max(0); from scipy.ndimage import maximum_filter1d, uniform_filter1d
+        g = np.minimum(1, c / maximum_filter1d(e, 2 * k + 1)); g = uniform_filter1d(g, k); x = np.clip(x * g, -c, c)
+    return x
+
+# ---- music
+def cut_music(x, sec):
+    """keep a stretch whose end can cross into its start, with the model's own fade-out left off"""
+    x = filt(x, 'high', 30); e = short(x, 1.0); med = np.median(e); on = np.where(e > med - 16)[0]; a = max(0, int((on[0] * .25 - .05) * SR)) if len(on) else 0
+    last = (np.where(e > med - 9)[0][-1] * .25 + 1.0) * SR; end = int(min(last, x.shape[1])); hi = min(end, a + int((sec + 14) * SR)); lo = min(hi, a + int(max(46, sec - 8) * SR)); st = spectrum(x[:, a:a + 3 * SR]); best = (1e9, hi)
+    es = db(np.sqrt((x[:, a:a + 3 * SR] ** 2).mean()))
+    for z in range(lo, hi + 1, SR // 2):
+        t = x[:, z - 3 * SR:z]; c = np.abs(spectrum(t) - st).mean() * .5 + abs(db(np.sqrt((t ** 2).mean())) - es) * .5
+        if c < best[0]: best = (c, z)
+    y = x[:, a:best[1]].copy(); k = int(.03 * SR); y[:, :k] *= np.linspace(0, 1, k); return y
+
+# ---- choosing
+S = json.load(open(RAW + '/scores.json')) if os.path.exists(RAW + '/scores.json') else {}
+def worth(kind, f):
+    s = S.get(f)
+    if not s: return -9
+    v = s['clap'] * 3 - .04 * min(s['rank'] - 1, 8); b = s['bad']; i = os.path.basename(f).split('.')[0]; crowd = any(w in str((spec.SFX if kind == 'sfx' else spec.AMB).get(i, {}).get('p', '')) for w in ('voice', 'crowd', 'people', 'men ', 'murmur', 'shout')) if kind != 'music' else False
+    if kind != 'music': v -= 1.2 * b.get('Music', 0) + 1.0 * b.get('Singing', 0) + (0 if crowd else 1.0) * b.get('Speech', 0) + 1.2 * max(b.get('Vehicle', 0), b.get('Engine', 0))
+    else: v -= (0 if i in ('glory', 'host', 'fire_glory', 'awe') else 2) * b.get('Singing', 0) + 2.5 * b.get('Speech', 0)
+    x = load(f); p = np.abs(x).max()
+    if p > 1.6: v -= .15 * (p - 1.6)
+    if kind == 'amb': e = short(x[:, SR // 2:]); v -= .035 * (np.percentile(e, 98) - np.percentile(e, 10))
+    if kind == 'music': e = short(x[:, :int(x.shape[1] * .8)]); v -= .012 * max(0, np.percentile(e, 98) - np.percentile(e, 5) - 14) + .3 * (e < np.median(e) - 26).mean()
+    return v
+def choose(kind, i):
+    o = OVERRIDE.get(f'{kind}/{i}')
+    if o and os.path.exists(f'{RAW}/{kind}/{o}'): return f'{RAW}/{kind}/{o}', 9
+    fs = glob.glob(f'{RAW}/{kind}/{i}.*.wav'); 
+    if not fs: return None, 0
+    w = {f: worth(kind, f) for f in fs}; b = max(w, key=w.get); return b, w[b]
+
+def layered(i, pick):
+    """effects built from other takes"""
+    r = rng(('lay', i)); sh = lambda n=None: load(pick('_shofar')[0] if n is None else n).mean(0)
+    if i in ('horn_one', 'horn_ram', 'horn_long', 'horns_far', 'horns_all'):
+        base = cut_sfx(sh(), {'horn_one': 3.2, 'horn_ram': 2.8, 'horn_long': 5.6}.get(i, 4.2), 'all'); v = lambda st: synth.vary(base, r, st)
+        if i == 'horn_ram': return base
+        if i == 'horn_one': return room(base, 2.2, 3200, .32, .06, 5).mean(0)
+        o = np.zeros((2, int(6 * SR)))
+        def put(x, at, g, p, lp=None): x = filt(x, 'low', lp) if lp else x; place(o, np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])[:, None] * x, at, g)
+        if i == 'horn_long':
+            for k in range(3): put(v(.7), .0 + .05 * k, .6, r.uniform(.2, .8), 5200)
+            return room(o, 2.8, 3600, .3, .05, 6).mean(0)
+        N, sp, lp = (7, .9, 1500) if i == 'horns_far' else (34, 1.7, 4600)
+        for k in range(N): put(v(3), 0 if k < 2 else r.uniform(0, sp), r.uniform(.4, 1) * (.5 if k else 1), r.uniform(0, 1), lp * r.uniform(.6, 1.2))
+        return room(o, 3.6 if i == 'horns_far' else 3.0, 2200 if i == 'horns_far' else 4200, .55 if i == 'horns_far' else .35, .08, 7).mean(0)
+    if i == 'great_shout':
+        b = cut_sfx(load(pick('_roar')[0]), 6, 'all'); o = np.zeros((1, int(6 * SR)))
+        for k in range(4): x = synth.vary(b, r, 2.5); place(o, x, 0 if k == 0 else .03 + .06 * k, 1 if k == 0 else .55)
+        n = o.shape[1]; w = filt(r.normal(size=n), 'low', 160) * np.exp(-np.arange(n) / SR / 2.2) * .05; o[0] = o[0] / np.abs(o).max() + w; return room(o, 2.2, 3800, .25, .04, 8).mean(0)
+    if i == 'drums_wild': return load(pick('_drums')[0]).mean(0)
+LAYER = {'horn_one': ('_shofar', 3.6, 0), 'horn_ram': ('_shofar', 2.8, 0), 'horn_long': ('_shofar', 6, 0), 'horns_far': ('_shofar', 5.8, 0), 'horns_all': ('_shofar', 5.8, 0), 'great_shout': ('_roar', 5.5, 0), 'drums_wild': ('_drums', 5.8, 0)}
+def encode(y, f, rate):
+    os.makedirs(os.path.dirname(f), exist_ok=True); y = np.atleast_2d(y); t = f'/tmp/iwt_{os.getpid()}.wav'; sf.write(t, y.T, SR, subtype='PCM_24')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', rate, '-ar', '44100', '-id3v2_version', '0', f], check=True); os.remove(t)
+def main():
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]; w = ids.walk(); P = {}; R = json.load(open(RAW + '/report.json')) if os.path.exists(RAW + '/report.json') else {}
+    pick = lambda i: choose('sfx', i)
+    for kind in ('sfx', 'amb', 'music'):
+        for i in w[kind]:
+            if only and i not in only: continue
+            f, v = choose(kind, i)
+            if kind == 'sfx':
+                sp = spec.SFX.get(i)
+                if i in LAYER:
+                    f = pick(LAYER[i][0])[0]
+                    if not f: continue
+                    y = cut_sfx(np.atleast_2d(layered(i, pick)), LAYER[i][1], 'all'); g = -3
+                elif f and sp: y = cut_sfx(load(f), sp['len'], sp['cut']); g = -3 + (sp.get('gain') or 0) / 2; y = soft(y, 1.35)
+                elif f: x = load(f).mean(0); y = x if i == 'heartbeat' else cut_sfx(x, 6, 'all') if attack_ms(x) > 30 else x; g = -3
+                else: continue
+                y = peak_to(y, g); encode(y, f'{OUT}/sfx/{i}.mp3', '96k'); info = dict(len=round(len(y) / SR, 2), attack=round(attack_ms(y), 1), peak=round(db(np.abs(y).max()), 1))
+            elif not f: continue
+            elif kind == 'amb': y = fit_loud(cut_amb(load(f)), -28, -8); encode(y, f'{OUT}/amb/{i}.mp3', '96k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(e.max() - e.min()), 1))
+            else: y = fit_loud(cut_music(load(f), spec.MUSIC[i]['sec']), -20, -1.5); encode(y, f'{OUT}/music/{i}.mp3', '128k'); e = short(y); info = dict(len=round(y.shape[1] / SR, 2), lufs=round(lufs(y), 1), swing=round(float(np.percentile(e, 98) - np.percentile(e, 5)), 1), quiet=round(float((e < np.median(e) - 24).mean()), 2))
+            s = S.get(f, {}); R[f'{kind}/{i}'] = dict(take=os.path.basename(f), worth=round(v, 2), **info, clap=s.get('clap'), rank=s.get('rank'), like=s.get('like'), tags=dict(list(s.get('tags', {}).items())[:4])); print(kind, i, R[f'{kind}/{i}'], flush=True)
+    json.dump(R, open(RAW + '/report.json', 'w'), indent=0)
+if __name__ == '__main__': main()
