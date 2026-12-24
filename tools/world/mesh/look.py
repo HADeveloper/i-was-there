@@ -14,7 +14,7 @@ sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); sun.data.energ
 S.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE_NEXT"
 S.render.resolution_x = S.render.resolution_y = px; S.view_settings.view_transform = "AgX"; S.render.image_settings.file_format = "PNG"; fs = []
 for i in range(N):
-    t = 2 * math.pi * i / N; d = Vector((math.sin(t), -math.cos(t), .18)).normalized()   # i=0 looks at the face (three.js +z)
+    t = 2 * math.pi * i / N; d = Vector((math.sin(t), -math.cos(t), float(os.environ.get("EL", ".18")))).normalized()   # i=0 looks at the face (three.js +z)
     cam.location = mid + d * R * 6; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
     sun.rotation_euler = (math.radians(50), 0, t + math.radians(-35)); S.render.filepath = f"{out}.{i}.png"; bpy.ops.render.render(write_still=True); fs.append(S.render.filepath)
 import numpy as np
