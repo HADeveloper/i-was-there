@@ -1,0 +1,42 @@
+/** Skin, wool, linen and fleece: one material for a whole person. The `_K` attribute says what each point is: 0 skin, 1 cloth, 2 head and hair, 4 to 5 fleece (the part after 4 is how long the hairs are). */
+import * as THREE from 'three';
+/** Light wraps a little round soft things, further and redder on skin, so the edge of the firelight is never a hard line. Needs a float `vSoft`: 1 skin, .5 cloth, 0 hard. */
+export function soften(fragment: string) {
+  const c = THREE.ShaderChunk.lights_physical_pars_fragment, from = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', at = c.lastIndexOf(from), line = 'vec3 irradiance = dotNL * directLight.color;';
+  if (at < 0 || c.indexOf(line, at) < 0) return fragment;
+  const out = c.slice(0, at) + `float rawNL = dot( geometryNormal, directLight.direction ), dotNL = saturate( rawNL ); vec3 wrapBy = vSoft > .75 ? vec3( .42, .2, .13 ) : vec3( .22 * step( .25, vSoft ) );` + c.slice(at + from.length).replace(line, 'vec3 irradiance = clamp( ( vec3( rawNL ) + wrapBy ) / ( ( 1. + wrapBy ) * ( 1. + wrapBy * .5 ) ), 0., 1. ) * directLight.color;').replace(/reflectedLight\.directSpecular \+= irradiance/g, 'reflectedLight.directSpecular += dotNL * directLight.color');
+  return fragment.replace('#include <lights_physical_pars_fragment>', out);
+}
+const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+
+export function wear(m: THREE.SkinnedMesh) {
+  const mat = m.material as THREE.MeshStandardMaterial; if (!m.geometry.attributes._k || !mat.map) return; mat.map.anisotropy = 8; mat.metalness = 0;
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _k; varying float vK; varying vec3 vP, vPN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = _k; vP = position; vPN = normal;');
+    s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vK; varying vec3 vP, vPN; float vSoft; ${NOISE}
+      float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 2300.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : .5; float isCloth = step(.6, vK) * step(vK, 1.4), fade = 0., wv = 0.; if (isCloth > .5) { wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .62 : .95;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00028, hy = dFdy(wv) * .00028; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
+  };
+  mat.customProgramCacheKey = () => 'wear2';
+}
+
+/** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
+export function fleece(m: THREE.SkinnedMesh, layers = 12): THREE.SkinnedMesh | null {
+  const g = m.geometry, k = g.attributes._k, ix = g.index; if (!k || !ix) return null; const tri: number[] = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (k.getX(a) > 3.5 && k.getX(b) > 3.5 && k.getX(c) > 3.5) tri.push(a, b, c); }
+  if (!tri.length) return null; const ids = [...new Set(tri)], re = new Map(ids.map((v, i) => [v, i])), n = ids.length, out = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(g.attributes)) { const T = a.array.constructor as new (n: number) => Float32Array, s = a.itemSize, d = new T(n * layers * s); for (let l = 0; l < layers; l++) ids.forEach((v, i) => { for (let c = 0; c < s; c++) d[(l * n + i) * s + c] = a instanceof THREE.InterleavedBufferAttribute ? a.data.array[v * a.data.stride + a.offset + c]! : a.array[v * s + c]!; }); out.setAttribute(name, new THREE.BufferAttribute(d, s, a.normalized)); }
+  const sh = new Float32Array(n * layers); for (let i = 0; i < sh.length; i++) sh[i] = (Math.floor(i / n) + 1) / layers; out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); const idx = new Uint32Array(tri.length * layers); for (let l = 0; l < layers; l++) tri.forEach((v, i) => { idx[l * tri.length + i] = l * n + re.get(v)!; }); out.setIndex(new THREE.BufferAttribute(idx, 1));
+  const src = m.material as THREE.MeshStandardMaterial, mat = new THREE.MeshStandardMaterial({ map: src.map, roughness: .8, side: THREE.DoubleSide });
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float _k, aShell; varying float vS, vL; varying vec3 vP; ${NOISE}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vS = aShell; vP = position; vL = clamp(_k - 4., 0., 1.); { float len = .006 + .040 * vL; vec3 lean = vec3(n3(position * 38.) - .5, -.62, n3(position * 38. + 9.) - .5); transformed += normal * len * vS * (1. - .25 * vS) + lean * len * vS * vS * 1.1; }`);
+    s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vS, vL; varying vec3 vP; float vSoft; ${NOISE}`).replace('#include <map_fragment>', `#include <map_fragment>
+      vSoft = .5; { float a = n3(vP * 520.), b = n3(vP * 95. + 3.), hair = a * .72 + b * .42; if (hair < .30 + vS * .52) discard; diffuseColor.rgb *= mix(.45, 1.35, vS) * (.72 + .6 * b); }`);
+  };
+  mat.customProgramCacheKey = () => 'fleece1'; const f = new THREE.SkinnedMesh(out, mat); f.name = 'fur'; f.bind(m.skeleton, m.bindMatrix); f.castShadow = false; f.receiveShadow = true; f.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); m.parent!.add(f); return f;
+}

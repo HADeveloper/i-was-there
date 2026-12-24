@@ -1,0 +1,228 @@
+"""A whole person without a picture-to-3D mesh: draped clothes (wardrobe.py), hands and sandalled feet, and a head shaped from the portrait's own outline.
+  dress.py id [id...]    portrait -> public/world/people/<id>.glb. What each person wears is in LOOKS."""
+import sys, os, json, numpy as np, cv2
+from PIL import Image
+import trimesh, scipy.sparse as sp
+from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.interpolate import LinearNDInterpolator
+import skel, head, body as B, mannequin as MQ
+R, TMP, OUT, sm = B.R, B.TMP, B.OUT, head.sm
+LINEN, WOOL, DARK = (.56, .47, .36), (.30, .215, .15), (.085, .075, .07)
+LOOKS = {   # clothes set, tunic, second cloth, belt; colours as the eye sees them; h: height
+ 'mattan': dict(set='mattan', fur='C', nape='cloth', tail=True, split=(.27, 'dark'), T=(.50, .43, .34), C=(.145, .125, .115), belt=(.60, .50, .37), h=1.68, rough=dict(C=1.)),
+ 'shimon': dict(set='shimon', fur='C', split=(.40, 'light'), T=(.31, .225, .165), C=(.66, .58, .47), belt=(.45, .37, .27), h=1.78),
+ 'joseph': dict(set='man', T=(.47, .39, .30), S=(.30, .235, .175), belt=(.40, .32, .23), h=1.72),
+ 'mary': dict(set='woman', T=(.42, .37, .31), S=(.37, .43, .47), belt=(.42, .35, .26), h=1.6, hood=True),
+ 'angel': dict(set='angel', T=(.86, .82, .74), belt=(.80, .74, .62), h=1.9, long_hair=True, bare=True),
+ 'elizabeth': dict(split=(.36, 'dark'), set='woman', T=(.55, .48, .38), S=(.42, .20, .15), belt=None, h=1.57, hood=True),
+ 'zechariah': dict(split=(.27, 'dark'), set='old', T=(.55, .49, .40), S=(.14, .16, .24), belt=(.45, .38, .28), h=1.7)}
+_seg = None
+
+
+def segment(img):
+    """0 behind, 1 hair, 2 body skin, 3 face skin, 4 clothes, 5 other."""
+    global _seg
+    import mediapipe as mp
+    from mediapipe.tasks.python import vision, BaseOptions
+    if _seg is None: _seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(base_options=BaseOptions(f'{head.TOOLS}/selfie_multiclass_256x256.tflite'), output_confidence_masks=True, output_category_mask=False))
+    r = _seg.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(img))); return np.stack([np.squeeze(m.numpy_view()) for m in r.confidence_masks], -1)
+
+
+def head_of(portrait, L, look):
+    """The head, its hair, beard and wrappings as one surface, blown up from the outline in the portrait. Returns V, F, colours, landmarks M, cloth flags."""
+    im = np.array(portrait.convert('RGB')); H, W = im.shape[:2]; P = head.landmarks(portrait); fh = P[152, 1] - P[10, 1]; s = .176 * (look['h'] / 1.72) ** .6 / fh                       # metres a pixel
+    x0, x1 = int(max(0, P[4, 0] - fh * 1.5)), int(min(W, P[4, 0] + fh * 1.5)); y0, y1 = int(max(0, P[10, 1] - fh * 1.15)), int(min(H, P[152, 1] + fh * 1.3)); crop = im[y0:y1, x0:x1]
+    C = segment(crop); C = cv2.resize(C, (crop.shape[1], crop.shape[0]), interpolation=cv2.INTER_LINEAR); fg = 1 - C[..., 0]; gm = np.where(fg > .92, 1, np.where(fg > .5, 3, np.where(fg > .06, 2, 0))).astype(np.uint8); g = gm.copy()
+    try: cv2.grabCut(crop[..., ::-1].copy(), g, None, np.zeros((1, 65)), np.zeros((1, 65)), 3, cv2.GC_INIT_WITH_MASK); fg = gaussian_filter(((g == 1) | (g == 3)).astype(float), 1.2)
+    except cv2.error: pass
+    cat = C.argmax(-1); chin, brow = P[152, 1] - y0, P[9, 1] - y0; yy, xx = np.mgrid[0:crop.shape[0], 0:crop.shape[1]]; cx = P[4, 0] - x0; lum = crop.mean(-1)
+    if look.get('fur') and look.get('split'): furry = gaussian_filter(lum / 255., 2.5) < look['split'][0]; furry = furry if look['split'][1] == 'dark' else ~furry; cat = np.where((yy > chin) & furry & (cat == 3) & (np.abs(xx - cx) > fh * .3), 4, cat)
+    # under the chin keep only hair and beard (and a hood); the neck and shoulders have their own shape
+    hair = gaussian_filter(((cat == 1) | (cat == 5) | ((cat == 3) & (np.abs(xx - cx) < (P[454, 0] - P[234, 0]) / 2 * np.clip(1.24 - .62 * (yy - chin) / fh, .3, 1.24)))).astype(float), 1.5); locks = gaussian_filter((cat == 1).astype(float), 1.) > .45; hw = (P[454, 0] - P[234, 0]) / 2
+    if look.get('hood'): low = chin + fh * .42; keep = np.where(yy < chin - fh * .1, 1, np.clip(1.25 - np.abs(xx - cx) / (hw * (1.55 + .35 * (yy - chin) / fh)), 0, .2) * 5) * (yy < low)
+    else:
+        low = chin + fh * .95; bw = hw * np.clip(1.24 - .55 * (yy - chin) / fh, .3, 1.24); keep = np.where(yy < chin - fh * .12, 1, np.clip(hair * 2.4 * (np.abs(xx - cx) < bw * (1.5 if look.get('long_hair') else 1)), 0, 1)) * (yy < low)
+        side = np.abs(xx - cx) > hw * 1.32; keep = np.where((yy > chin - fh * .55) & side & (cat == 4) & (yy > brow), 0, keep); keep = np.where(locks & (np.abs(xx - cx) < hw * 1.7) & (yy < chin + fh * (.35 if not look.get('long_hair') else .9)), 1, keep)
+        if look.get('tail'): tl = (cat == 4) & (lum / 255. > look['split'][0]) & (xx < cx - hw * .95) & (xx > cx - hw * (1.45 + .3 * np.clip((yy - chin) / fh, 0, 1))) & (yy < chin + fh * .8) & (yy > brow); keep = np.where(tl, 1, keep)        # cloth on the shoulders is not head
+    m = (fg * keep > .5).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(m); m = (lab == lab[int(P[4, 1] - y0), int(cx)]).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    # a working grid about 3 mm apart
+    st = max(1., .0030 / s); gw, gh = int(crop.shape[1] / st), int(crop.shape[0] / st); M8 = cv2.resize(gaussian_filter(m.astype(np.float32), st * .5), (gw, gh), interpolation=cv2.INTER_AREA) > .5; M8 = cv2.morphologyEx(M8.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool); d = s * st
+    gx = (np.arange(gw) + .5) * st + x0; gy = (np.arange(gh) + .5) * st + y0; GX, GY = np.meshgrid(gx, gy); eye = (P[33] + P[263]) / 2; ey = L['eyey']; X, Y = (GX - P[4, 0]) * s, ey - (GY - eye[1]) * s
+    F0, ov = head.topology(); zf = LinearNDInterpolator(P[:468, :2], -P[:468, 2] * s)(np.c_[GX.ravel(), GY.ravel()]).reshape(gh, gw); ovp = P[[o for o, _ in ov], 2]; zs = -np.percentile(-ovp * -1, 50) * s if False else float(np.median(-P[[234, 454, 127, 356], 2]) * s) - .022     # the outline of the head lies a little behind the cheekbones
+    face = np.isfinite(zf) & M8; face = cv2.erode(face.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool); idx = -np.ones((gh, gw), int); free = M8 & ~face; idx[free] = np.arange(free.sum())
+    def inflate(free, idx, fixed, val, src):
+        n = free.sum(); r, c = np.nonzero(free); A = sp.lil_matrix((n, n)); b = np.full(n, src * d * d, float) if np.isscalar(src) else src[free] * d * d; k = idx[r, c]; dg = np.full(n, 4.); rows, cols = [], []
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            rr, cc = np.clip(r + dy, 0, gh - 1), np.clip(c + dx, 0, gw - 1); f = free[rr, cc]; rows.append(k[f]); cols.append(idx[rr[f], cc[f]]); fx = fixed[rr, cc] & ~f; b[k[fx]] += val[rr[fx], cc[fx]]
+        A = sp.csr_matrix((np.full(sum(map(len, rows)), -1.), (np.concatenate(rows), np.concatenate(cols))), (n, n)) + sp.diags(dg); u = np.zeros((gh, gw)); u[free] = spsolve(A.tocsc(), b); return u
+    zF = np.where(face, np.maximum(zf - zs, .004), 0); u = inflate(free, idx, face, zF ** 2, 4.2); u[face] = zF[face] ** 2; zfront = np.sqrt(np.maximum(u, 0))
+    small = cv2.resize(crop.astype(np.float32) / 255, (gw, gh), interpolation=cv2.INTER_AREA); l = gaussian_filter(small.mean(-1), .8); det = gaussian_filter(l, .7) - gaussian_filter(l, 4); zfront = zfront + np.where(free, np.clip(det, -.12, .12) * (.03 if fh < 200 else .02) * np.clip(zfront / .03, 0, 1), 0)
+    i2 = -np.ones((gh, gw), int); below = GY > P[152, 1] - fh * .15; i2[M8] = np.arange(M8.sum()); srcb = np.where(below & (not look.get('hood')), 3.0 if False else 1.6, 5.2); ub = inflate(M8, i2, np.zeros_like(M8), u, srcb); zback = np.sqrt(np.maximum(ub, 0)); zback = np.where(below & (not look.get('hood')), np.minimum(zback, .05), zback * .95)
+    # colours: the picture in front; behind, the wrapping or hair carried round
+    pic = im.astype(np.float32) / 255; col = np.stack([map_coordinates(pic[..., k], [GY, GX], order=1) for k in range(3)], -1); top = np.nonzero(M8.any(1))[0][0]; br = int((P[10, 1] - y0) / st); band = max(4, br - top); rowsrc = np.arange(gh); q = (rowsrc - top) % (2 * band); rowsrc = np.clip(top + np.where(q < band, q, 2 * band - 1 - q), top + 2, br - 1); X8 = np.arange(gw)
+    back = np.zeros_like(col); cen = np.array([np.nonzero(M8[r])[0].mean() if M8[r].any() else gw / 2 for r in range(gh)]); wid = np.array([max(3, M8[r].sum() / 2) for r in range(gh)])
+    for r in range(gh): rs = rowsrc[r]; t = (X8 - cen[r]) / wid[r]; back[r] = col[rs, np.clip((cen[rs] + t * wid[rs] * .86).astype(int), 0, gw - 1)]
+    edge = cv2.distanceTransform(M8.astype(np.uint8), cv2.DIST_L2, 5); inner = cv2.erode(M8.astype(np.uint8), np.ones((5, 5), np.uint8)); dt, lb = cv2.distanceTransformWithLabels(1 - inner, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(inner); mp_ = np.zeros(lb.max() + 1, int); mp_[lb[ys, xs]] = np.arange(len(ys)); col = np.where((inner == 0)[..., None], col[ys[mp_[lb]], xs[mp_[lb]]], col)      # no wall colour at the outline
+    k = i2; nV = M8.sum(); Vf = np.c_[X[M8], Y[M8], zs + zfront[M8]]; Vb = np.c_[X[M8], Y[M8], zs - zback[M8]]; F = []
+    a, b, c_, d_ = k[:-1, :-1], k[:-1, 1:], k[1:, :-1], k[1:, 1:]; full = (a >= 0) & (b >= 0) & (c_ >= 0) & (d_ >= 0); F += [np.c_[a[full], c_[full], b[full]], np.c_[b[full], c_[full], d_[full]]]; F = np.vstack(F); e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); de = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); un, inv, cnt = np.unique(e, axis=0, return_inverse=True, return_counts=True); bd = de[cnt[inv.ravel()] == 1]
+    rimF = np.vstack([np.c_[bd[:, 1], bd[:, 0], bd[:, 0] + nV], np.c_[bd[:, 1], bd[:, 0] + nV, bd[:, 1] + nV]]); V = np.vstack([Vf, Vb]); Fa = np.vstack([F, F[:, ::-1] + nV, rimF]); col2 = np.vstack([col[M8], back[M8]]); m3 = trimesh.Trimesh(V, Fa, process=False)
+    # the outline runs through the soft edge of the mask, not along the grid
+    Bf = gaussian_filter(cv2.resize(gaussian_filter(m.astype(np.float32), st * .5), (gw, gh), interpolation=cv2.INTER_AREA), 1.1); gyy, gxx = np.gradient(Bf); g2 = gxx ** 2 + gyy ** 2 + 1e-5; stp = np.clip((.5 - Bf) / g2, -8, 8); on = np.zeros(nV, bool); on[np.unique(bd)] = True; mvx, mvy = np.clip(stp * gxx, -1.6, 1.6)[M8], np.clip(stp * gyy, -1.6, 1.6)[M8]
+    for o_ in (0, nV): V[o_:o_ + nV, 0] += np.where(on, mvx * d, 0); V[o_:o_ + nV, 1] -= np.where(on, mvy * d, 0)
+    # one light smoothing where front meets back
+    z = V.copy(); A = m3.edges_unique; deg = np.bincount(A.ravel(), minlength=len(V)); rim = np.r_[edge[M8] < 2.6, edge[M8] < 2.6]
+    for _ in range(9): acc = np.zeros_like(V); np.add.at(acc, A[:, 0], z[A[:, 1]]); np.add.at(acc, A[:, 1], z[A[:, 0]]); z = np.where(rim[:, None], z * .4 + acc / np.maximum(deg, 1)[:, None] * .6, z)
+    V = z; N0 = head.normals(V, Fa); cc = np.where(cat == 5, 1, np.where((cat == 4) & ((yy < brow) | bool(look.get('hood'))), 1, 0)) * (fg > .95) * (np.abs(xx - cx) < hw * 2) * (yy < chin); cc = cv2.erode(cc.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool); hh = cv2.erode(((cat == 1) & (fg > .9)).astype(np.uint8), np.ones((2, 2), np.uint8)).astype(bool)
+    cp = crop.reshape(-1, 3)[cc.ravel()] / 255.; ck, hi_ = (np.median(cp, 0), np.percentile(cp, 88, axis=0)) if len(cp) > 50 else ((.4, .3, .22), (.5, .4, .3)); hk = np.median(crop[hh], 0) / 255. if hh.sum() > 30 else np.array([.09, .07, .06]); hk = np.minimum(hk, .4); ck, hi_ = np.array(ck), np.array(hi_)
+    ph = np.arctan2(V[:, 0], V[:, 2] - zs); nz = noise3(V + 5, .035, 11); ny = V[:, 1] - ey; hair_ = bool(look.get('long_hair'))
+    if hair_: t = ph * 14 + nz * 1.6; prof = np.abs(np.sin(np.pi * t)); amp, base_, hi_ = .0016, hk * .75, hk * 1.5; low_ = np.zeros(len(V))
+    elif look.get('hood'): t = ph * 1.9 + nz * .9 + ny * 2.2 * np.sign(ph); prof = np.abs(np.sin(np.pi * t)) ** .7; amp, base_ = .0045, ck * .74; low_ = np.zeros(len(V))
+    else: t = (ny + .030 * np.sin(ph * 1. + .6) + .012 * np.sin(ph * 2.3)) / .027 + nz * .5; prof = np.abs(np.sin(np.pi * t)) ** .55; amp, base_ = .0042, ck * .70; low_ = sm(-.022, -.030, ny + .012 * np.abs(np.cos(ph / 2))) * (0 if look.get('nape') == 'cloth' else 1)
+    rule = np.where(low_[:, None] > .5, hk * (.7 + .7 * np.abs(np.sin(np.pi * (ph * 16 + nz * 3))))[:, None], base_ + (hi_ * 1.04 - base_) * prof[:, None]) * (1 + .16 * noise3(V, .004, 12))[:, None]; unseen = sm(.52, .26, gaussian_free(N0[:, 2], m3.edges_unique)) * (V[:, 1] > ey - (.115 if not (look.get('hood') or hair_) else 1)); unseen[nV:] = np.maximum(unseen[nV:], sm(.0, .006, zs - V[nV:, 2])) if len(V) > nV else unseen[nV:]
+    if not look.get('hood') and not hair_: tp = (.35 * sm(-.02, -.045, ny) + .65 * sm(-.03, -.12, ny)) * sm(-.02, .02, zs - V[:, 2] + .012); V[:, 0] *= 1 - .30 * tp; V[:, 2] = zs - .03 + (V[:, 2] - zs + .03) * (1 - .42 * tp)
+    V = V + N0 * ((prof * (1 - low_) - low_ * .8) * amp * unseen)[:, None]; bk = np.r_[np.zeros(nV), np.ones(nV)].astype(bool); az = V[:, 2] - zs; front = np.r_[col[M8], col[M8]]; col2 = front * (1 - unseen)[:, None] + rule * unseen[:, None]
+    M = np.c_[(P[:, 0] - P[4, 0]) * s, ey - (P[:, 1] - eye[1]) * s, -P[:, 2] * s]; skin = np.median(pic[np.clip(P[[50, 280, 205, 425, 101, 330], 1].astype(int), 0, H - 1), np.clip(P[[50, 280, 205, 425, 101, 330], 0].astype(int), 0, W - 1)], 0); full = np.zeros((H, W), bool); full[y0:y1, x0:x1] = m > 0; return V, Fa, col2, M, skin, full, np.where((unseen > .5) & (low_ < .5) & (not hair_), 1., 2.)
+
+
+def gaussian_free(x, E, n=5):
+    deg = np.bincount(E.ravel(), minlength=len(x)) + 1.
+    for _ in range(n): x = (x + np.bincount(E[:, 0], x[E[:, 1]], len(x)) + np.bincount(E[:, 1], x[E[:, 0]], len(x))) / deg
+    return x
+
+
+def near_fill(im, mask):
+    """Every pixel outside the mask takes the colour of the nearest one inside; also how far away that was."""
+    d, lb = cv2.distanceTransformWithLabels((~mask).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(mask); mp_ = np.zeros(lb.max() + 1, int); mp_[lb[ys, xs]] = np.arange(len(ys)); return im[ys[mp_[lb]], xs[mp_[lb]]], d
+
+
+class Photo:
+    """One portrait lined up with the body, cut into what is head, neck, tunic and outer cloth."""
+    def __init__(p, path, look, eyey, headmask=None):
+        im = Image.open(path).convert('RGB'); a = np.array(im); p.P = P = head.landmarks(im); fh = P[152, 1] - P[10, 1]; p.s = .176 * (look['h'] / 1.72) ** .6 / fh; p.cx, p.ey, p.y0 = P[4, 0], (P[33, 1] + P[263, 1]) / 2, eyey; H, W = a.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; chin = P[152, 1]
+        C = cv2.resize(segment(a), (W, H)).argmax(-1); f = a.astype(np.float32) / 255; l = gaussian_filter(f.mean(-1), fh / 60); th, side = look.get('split', (None, None)); outer = np.ones((H, W), bool) if th is None else (l < th if side == 'dark' else l > th); garm = ((C == 4) | ((C == 3) & (np.abs(xx - p.cx) > fh * .3) & outer) | ((C == 5) & (yy > chin + fh * .4))) & (yy > chin - fh * .1)
+        if headmask is not None and headmask.shape == garm.shape and not look.get('hood') and not look.get('tail'): garm &= ~headmask
+        er = lambda m: cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, int(fh / 60))).astype(bool); p.lay = {}
+        for nm, m in dict(head=headmask, neck=(C == 2) & (yy > chin) & (np.abs(xx - p.cx) < fh * .55), tunic=garm & ~outer, cloak=garm & outer, shawl=garm & outer).items():
+            if m is None: continue
+            m = er(m)
+            if m.sum() > 300: q, d = near_fill(f, m); p.lay[nm] = (q, d * p.s, np.median(f[m], 0))
+        p.H, p.W, p.fh = H, W, fh
+    def at(p, nm, q, n):
+        """Colour and how far to trust it, for points q with normals n."""
+        if nm not in p.lay: return None
+        f, d, med = p.lay[nm]; x, y = q[:, 0] / p.s + p.cx, p.ey - (q[:, 1] - p.y0) / p.s; c = np.stack([map_coordinates(f[..., k], [y, x], order=1, mode='nearest') for k in range(3)], -1); far = map_coordinates(d, [y, x], order=1, mode='nearest'); m = 12 * p.s * p.fh / 90
+        w = sm(.32, .62, n[:, 2]) * sm(.030, .010, far) * sm(0, m, np.minimum(np.minimum(x, p.W - x) * p.s, (p.H - y) * p.s)); return c, w, med
+
+
+def _pc(x): return np.percentile(x, 85) if len(x) else np.nan
+
+
+def rope(T, y, r=.0052, lim=.2):
+    """A cord round the waist with two hanging ends."""
+    b = T[np.abs(T[:, 1] - y) < .012]; b = b[np.abs(b[:, 0]) < lim]; az = np.arctan2(b[:, 0], b[:, 2]); n = 72; th = np.linspace(-np.pi, np.pi, n, endpoint=False); rr = np.array([_pc(np.hypot(b[:, 0], b[:, 2])[np.abs((az - t + np.pi) % (2 * np.pi) - np.pi) < .16]) for t in th]); ok = np.isfinite(rr); rr = np.interp(th, th[ok], rr[ok], period=2 * np.pi); rr = gaussian_filter(np.maximum(rr, gaussian_filter(rr, 3, mode='wrap')), 1.2, mode='wrap') + r * .55
+    paths = [np.c_[np.sin(th) * rr, y + np.sin(th * 2) * .003, np.cos(th) * rr]]; paths.append(paths[0] + [0, .0098, 0]); f = np.array([.012, y, np.interp(0, th, rr) + .004])
+    for dx, ln in ((-.018, .20), (.022, .165)): t = np.linspace(0, 1, 22); paths.append(np.c_[f[0] + dx * np.sqrt(t), f[1] - t * ln, f[2] + .007 * np.sin(t * 3)])
+    t = np.linspace(0, 2 * np.pi, 16, endpoint=False); paths.append(np.c_[f[0] + .030 + .028 * np.cos(t), f[1] - .036 + .034 * np.sin(t), f[2] + .004 + 0 * t]); V, F = [], []; o = 0
+    for k, p in enumerate(paths):
+        cl = k in (0, 1, 4); d = np.roll(p, -1, 0) - np.roll(p, 1, 0) if cl else np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); u = np.cross(d, [0, .3, 1.]); u /= np.linalg.norm(u, axis=1, keepdims=True); v = np.cross(d, u); m = 6; a = np.linspace(0, 2 * np.pi, m, endpoint=False); ring = (p[:, None] + r * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * v[:, None])).reshape(-1, 3); V.append(ring); L = len(p)
+        for i in range(L if cl else L - 1): j = (i + 1) % L; F += [[o + i * m + q, o + j * m + q, o + j * m + (q + 1) % m] for q in range(m)] + [[o + i * m + q, o + j * m + (q + 1) % m, o + i * m + (q + 1) % m] for q in range(m)]
+        o += len(ring)
+    return np.vstack(V), np.array(F)
+
+
+def shade(V, F, N, all_mesh, n=28, far=.16):
+    """How open each point is to the sky and room: folds and overlaps stay darker."""
+    rng = np.random.default_rng(2); d = rng.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); hit = np.zeros(len(V)); tot = np.zeros(len(V)); ray = trimesh.ray.ray_pyembree.RayMeshIntersector(all_mesh)
+    # distance matters: count only near walls
+    for q in d:
+        q2 = np.where((N @ q)[:, None] < 0, -q, q); w = np.sum(N * q2, 1); a = V + N * .0022; h = ray.intersects_first(a, q2); hitp = h >= 0; tri = all_mesh.triangles[np.maximum(h, 0)]; nn = all_mesh.face_normals[np.maximum(h, 0)]; t = np.abs(np.sum((tri[:, 0] - a) * nn, 1) / (np.sum(q2 * nn, 1) + 1e-9)); hit += w * np.where(hitp & (t < far), 1 - t / far * .7, 0); tot += w
+    return 1 - hit / np.maximum(tot, 1e-6)
+
+
+def sleeves(V, F, L):
+    """How much of each point belongs to an arm (+ left, - right), measured along the cloth itself so that a sleeve never sticks to the robe it hangs beside."""
+    from scipy.sparse.csgraph import dijkstra
+    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.unique(np.sort(e, 1), axis=0); G = sp.csr_matrix((np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1), (e[:, 0], e[:, 1])), (len(V), len(V))); G = G + G.T; gb = dijkstra(G, indices=np.flatnonzero(np.abs(V[:, 0]) < .05), min_only=True); out = np.zeros(len(V))
+    for k in (1, -1):
+        S_, E, W = [np.array(L[n]) * [k, 1, 1] for n in ('shoulder', 'elbow', 'wrist')]; ax = (W - S_) / np.linalg.norm(W - S_); t = (V - S_) @ ax; q = V - S_ - t[:, None] * ax; near = (np.linalg.norm(q, axis=1) < .13) & (V[:, 0] * k > S_[0] * k + .03)
+        if not near.any() or t[near].max() < .09: continue
+        te = np.percentile(t[near], 99.5); seed = np.flatnonzero(near & (t > te - .025)); ga = dijkstra(G, indices=seed, min_only=True); c = te * .95 - .23; d = ga - gb - c; d = np.where(np.isfinite(d), d, 1); a = sm(.05, -.07, d); out += k * np.where(V[:, 0] * k > .08, a, 0)
+    return out
+
+
+def cinch(V, y, h, k, arm):
+    """The rope pulls the cloth in at the waist; above it the cloth blouses a little."""
+    d = V[:, 1] - y; b = 1 - np.clip(np.abs(arm) * 1.4, 0, 1); w = np.exp(-(d / np.where(d > 0, .045, .13)) ** 2) * b; up = np.exp(-((d - .085) / .05) ** 2) * b; s = 1 - (1 - k) * w + .035 * up; V = V.copy(); V[:, 0] *= s; V[:, 2] *= s; return V
+
+
+def slope(V, L, drop=.034):
+    y = L['shoulder'][1]; V = V.copy(); V[:, 1] -= drop * sm(.055, .18, np.abs(V[:, 0])) * sm(y - .16, y + .04, V[:, 1]); return V
+
+
+def noise3(P, sc, seed):
+    rng = np.random.default_rng(seed); g = rng.random((32, 32, 32)); return map_coordinates(g, ((P / sc) % 31).T, order=1, mode='wrap') - .5
+
+
+def make(id_):
+    look = LOOKS[id_]; Z = np.load(f"{TMP}/w_{look['set']}.npz"); L = json.loads(str(Z['L'])); kind = str(Z['kind']); k = look['h'] / MQ.KIND[kind]['h']; h0 = MQ.KIND[kind]['h']
+    por = next(p for p in (f'{R}/art/raw/figures/{id_}_face.png', f'{R}/art/cast/figures/{id_}.png', f'{R}/art/cast/shepherd/{id_}.png') if os.path.exists(p)); portrait = Image.open(por).convert('RGB'); L['eyey'] = .938 * h0
+    HV, HF, HC, M, skin, hmask, HK = head_of(portrait, L, look); zc = L['head'][2] + .012 - np.median(M[[234, 454], 2]) + .0; HV += [0, .034, zc]; M += [0, .034, zc]; L['eyey'] += .034; figp = f'{R}/art/cast/figures/{id_}.png'; shots = [Photo(por, look, L['eyey'], hmask)] + ([Photo(figp, look, L['eyey'])] if os.path.exists(figp) and figp != por else [])
+    for q, nm in (('T', 'tunic'), ('S', 'shawl'), ('C', 'cloak')):
+        got = [p.lay[nm][2] for p in shots[::-1] if nm in p.lay]
+        if look.get(q) and got and nm + 'V' != '' and not look.get('own', ''): look[q] = tuple(np.array(got[0]) * .96)
+    print(id_, {q: np.round(look[q], 2).tolist() for q in 'TSC' if look.get(q)}); layers = []
+    skin = np.array(skin) * .92; N3 = lambda V, amp, sc=.03, sd=1: 1 + amp * (noise3(V, sc, sd) + .5 * noise3(V, sc / 3, sd + 1))[:, None]
+    BV, BF = Z['BV'], Z['BF']; keepb = (BV[:, 1] > L['neck'][1] - .09) & (BV[:, 1] < M[152, 1] + .012) & (np.abs(BV[:, 0]) < .12)
+    if look.get('hood'): keepb &= BV[:, 1] < M[152, 1]
+    def sub(V, F, keep): f = F[keep[F].all(1)]; u = np.unique(f); re = -np.ones(len(V), int); re[u] = np.arange(len(u)); return V[u], re[f]
+    V, F = sub(BV, BF, keepb); layers.append(['neck', V, F, np.tile(skin * .9, (len(V), 1)) * N3(V, .14), 500, 0])
+    belt = float(Z['belt']); hem = L['hem']; short = hem > .3
+    lim = np.array(L['elbow']); arms_bare = look['set'] == 'shimon'; Zs = MQ.KIND[kind]['limb']
+    for V, F, C in MQ.hands(L, Zs, 1.13 * (h0 / 1.72) * (.93 if kind == 'woman' else 1)):
+        if not arms_bare: s = np.sign(V[:, 0].mean()); W = np.array(L['wrist']) * [s, 1, 1]; E = np.array(L['elbow']) * [s, 1, 1]; V, F = sub(V, F, (V - (E + (W - E) * .45)) @ (W - E) > 0) if True else (V, F); C = np.tile([.5, .5, .5], (len(V), 1))
+        C = skin * N3(V, .16, .02); layers.append(['hand', V, F, C, 1500, 0])
+    if arms_bare: k2 = (np.abs(BV[:, 0]) > .15) & (BV[:, 1] > .7) & ((BV - np.array(L['wrist'])) @ (np.array(L['wrist']) - L['elbow']) < 0) if False else (np.abs(BV[:, 0]) > .175) & (BV[:, 1] > np.array(L['wrist'])[1] + .03); V, F = sub(BV, BF, k2); layers.append(['arms', V, F, np.tile(skin, (len(V), 1)) * N3(V, .16), 1300, 0])
+    if short: k3 = (BV[:, 1] < hem + .16) & (BV[:, 1] > .2); V, F = sub(BV, BF, k3); layers.append(['legs', V, F, np.tile(skin * .95, (len(V), 1)) * N3(V, .16), 900, 0])
+    for s in (1, -1): V, F, le = MQ.foot(L, s, h0 / 1.72 * (.92 if kind == 'woman' else 1)); C = np.where(le[:, None] & (not look.get('bare')), np.array([.20, .125, .075]), skin * .88) * N3(V, .2, .015); C = C * (1 - .25 * sm(.05, .0, V[:, 1]))[:, None]; layers.append(['foot', V, F, C, 900, 0])
+    for q, nm in (('T', 'tunic'), ('S', 'shawl'), ('C', 'cloak')):
+        if q + 'V' in Z and look.get(q):
+            V, F = Z[q + 'V'].astype(float), Z[q + 'F'].astype(int)
+            arm = sleeves(V, F, L); V = slope(V, L)
+            if look.get('belt') and q != 'S': V = cinch(V, belt, h0, look.get('waist', .84), arm)
+            kd = 1.
+            if look.get('fur') == q: ed = trimesh.Trimesh(V, F, process=False); es = np.sort(ed.edges, 1); un, cn = np.unique(es, axis=0, return_counts=True); bv = np.unique(un[cn == 1]); bv = bv[(V[bv, 1] > hem + .25) & ((V[bv, 0] < .12) | (V[bv, 1] > L['shoulder'][1]))]; kd = 4 + (.25 + .7 * np.exp(-(cKDTree(V[bv]).query(V)[0] / .06) ** 2) + .3 * sm(.12, .0, L['shoulder'][1] + .06 - V[:, 1])) * .7
+            c = np.array(look[q]); dirt = 1 - (.22 if look['set'] != 'angel' else 0) * sm(hem + .45, hem, V[:, 1]) * (.7 + noise3(V, .05, 5) + noise3(V, .02, 6)) if q == 'T' else 1.; C = c * N3(V, .16, .07, 3) * N3(V, .12, .012, 8) * (np.asarray(dirt)[:, None] if np.ndim(dirt) else 1)
+            layers.append([nm, V, F, C, dict(T=5200, S=2400, C=2600)[q], kd, arm])
+    if look.get('belt'): V, F = rope(np.vstack([l[1][np.abs(l[6]) < .3] for l in layers if l[0] in ('tunic', 'cloak')]), belt + .002, lim=.3); layers.append(['belt', V, F, np.array(look['belt']) * N3(V, .25, .012, 4), 0, 1])
+    layers.append(['head', HV, HF, HC, 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
+    # soft inner shade for every layer, then samples to paint the light bodies from
+    class RawL:
+        def near(self, P, n=1): return self.offset + self.tree.query(P, n)[1]
+    raw = RawL(); raw.h = look['h']; raw.lay = []; raw.SP = raw.SC = raw.SN = None; allp, allc, alln = [], [], []
+    for l in layers:
+        nm, V, F, C, tris, kd = l[:6]; N = head.normals(V, F); ao = shade(V, F, N, allm) if nm != 'head' else np.ones(len(V)); ao = np.clip(ao + (.45 if nm == 'belt' else 0), 0, 1); C = np.clip(C * (.30 + .70 * ao ** 1.3)[:, None], 0, 1); l[3] = C; P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), int(np.clip(len(F) * 5, 60000, 420000)), seed=1); b = trimesh.triangles.points_to_barycentric(V[F[fi]], P); sc = np.einsum('ij,ijk->ik', b, C[F[fi]]).astype('f4'); sn = np.einsum('ij,ijk->ik', b, N[F[fi]]); raw.lay.append((cKDTree(P), sc, sn)); allp.append(P); allc.append(sc); alln.append(sn)
+    raw.SP, raw.SC, raw.SN = np.vstack(allp), np.vstack(allc), np.vstack(alln); raw.tree = raw.lay[-1][0]; hs, hc, hn = allp[-1], allc[-1], alln[-1]; raw.offset = len(raw.SP) - len(hs)
+    ov = sorted({i for e in head.topology()[1] for i in e}); kk = raw.tree.query(M[ov])[1]; D = hs[kk] - M[ov]; D *= np.clip(.02 / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9), 0, 1); d2 = ((M[:, None] - M[ov][None]) ** 2).sum(-1); wg = np.exp(-d2 / .012 ** 2); M += (wg @ D) / (wg.sum(1, keepdims=True) + 1e-9) * np.clip(np.exp(-d2.min(1) / .016 ** 2), 0, 1)[:, None]
+    base = lambda p: hc[raw.tree.query(p, 4)[1]].mean(1); f = head.build(portrait, M, base, iris=look.get('iris', (.20, .115, .06)), match=.25); chinp = M[152]
+    L.update(face=M, chin=chinp.tolist(), jaw=[0, float((M[234, 1] + M[454, 1]) / 2 - .01), float((M[234, 2] + M[454, 2]) / 2 - .01)], beard=float(max(0, chinp[1] - HV[:, 1].min() + .01)) if not look.get('hood') else .06, eye=[0, L['eyey'], float(M[4, 2])]); L['head'] = [0, chinp[1] + .018, L['jaw'][2] - .008]; L['neck'][1] = min(L['neck'][1], chinp[1] - .055)
+    names = [l[0] for l in layers]
+    def paint(q, n, li, c):
+        nm = names[li]
+        if nm not in ('head', 'neck', 'tunic', 'shawl', 'cloak'): return c
+        lum = c.mean(1, keepdims=True); base_ = look.get(dict(tunic='T', shawl='S', cloak='C').get(nm, ''), None)
+        for p in shots[::-1]:
+            g = p.at(nm, q, n)
+            if g is None: continue
+            pc, w, med = g
+            if nm in ('tunic', 'shawl', 'cloak'): pc = pc * np.clip(np.array(base_) / (med + 1e-3), .6, 1.6); w = w * sm(belt + .04, belt + .12, q[:, 1]) * sm(.30, .22, np.abs(q[:, 0]))
+            if nm == 'head': w = w * (q[:, 2] > zc - .03 + np.median(HV[:, 2]) - np.median(HV[:, 2]))
+            c = c * (1 - w[:, None]) + pc * w[:, None]
+        return c
+    y0_ = L['shoulder'][1] - .16
+    def stretch(V):                                              # more of the picture for what you see up close: chest and head
+        y = V[:, 1]; k_ = 1 + 1.5 * sm(y0_ - .12, y0_ + .06, y); o = np.argsort(y); yy = y[o].copy(); yy[1:] = yy[0] + np.cumsum(np.diff(y[o]) * (k_[o][1:] + k_[o][:-1]) / 2); Y = np.empty_like(yy); Y[o] = yy; return np.c_[V[:, 0] * k_, Y, V[:, 2] * k_]
+    raw.stretch = stretch; raw.paint = paint; B.finish(id_, L, raw, layers, f, k, por)
+if __name__ == '__main__':
+    for i in sys.argv[1:]: make(i)

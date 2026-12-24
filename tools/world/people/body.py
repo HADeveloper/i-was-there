@@ -108,9 +108,9 @@ def find(raw, fix, id_):
     dr.line([(0, ix(0, L['hem'])[0]), (W, ix(0, L['hem'])[0])], fill=(240, 220, 40)); im.save(f'{TMP}/{id_}.joints.png'); return L
 
 
-def bake(raw, V, F, size, inner=None, normal=True):
+def bake(raw, V, F, size, VL=None):
     """Unwraps a light mesh and paints it from the raw one: colour, and the lost folds as a normal map."""
-    vm, idx, uv = xatlas.parametrize(V.astype(np.float32), F.astype(np.uint32)) if False else _unwrap(V, F, size); P = V[vm]; Nl = head.normals(V, F)[vm]; pos = np.zeros((size, size, 3), np.float32); nor = np.zeros((size, size, 3), np.float32); tan = np.zeros((size, size, 3), np.float32); have = np.zeros((size, size), bool); t = uv * size
+    vm, idx, uv = xatlas.parametrize(V.astype(np.float32), F.astype(np.uint32)) if False else _unwrap(raw.stretch(V) if getattr(raw, 'stretch', None) else V, F, size); P = V[vm]; Nl = head.normals(V, F)[vm]; pos = np.zeros((size, size, 3), np.float32); nor = np.zeros((size, size, 3), np.float32); tan = np.zeros((size, size, 3), np.float32); have = np.zeros((size, size), bool); lay = np.zeros((size, size), np.int16); t = uv * size; TL = VL[vm][idx[:, 0]] if VL is not None else None
     e1, e2 = P[idx[:, 1]] - P[idx[:, 0]], P[idx[:, 2]] - P[idx[:, 0]]; d1, d2 = uv[idx[:, 1]] - uv[idx[:, 0]], uv[idx[:, 2]] - uv[idx[:, 0]]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det); T = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / det[:, None]
     for f, tri in enumerate(idx):
         a, b, c = t[tri]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1; x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1; x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, size), min(y1, size)
@@ -120,7 +120,14 @@ def bake(raw, V, F, size, inner=None, normal=True):
         w1 = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / D; w2 = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / D; w0 = 1 - w1 - w2; ins = (w0 > -.02) & (w1 > -.02) & (w2 > -.02)
         if not ins.any(): continue
         w = np.stack([w0, w1, w2], -1)[ins]; yy, xx = (Y[ins] - .5).astype(int), (X[ins] - .5).astype(int); pos[yy, xx] = w @ P[tri]; nor[yy, xx] = w @ Nl[tri]; tan[yy, xx] = T[f]; have[yy, xx] = True
-    ys, xs = np.nonzero(have); q = pos[ys, xs]; n = nor[ys, xs]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; dd, k = raw.tree.query(q, 6, workers=-1); fit = np.einsum('ijk,ik->ij', raw.SN[k], n); wt = np.where(fit > .1, 1, .02) / (dd + .0006); wt /= wt.sum(1, keepdims=True); col = np.einsum('ij,ijk->ik', wt, raw.SC[k]); hn = np.einsum('ij,ijk->ik', wt, raw.SN[k]); hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-9
+        if TL is not None: lay[yy, xx] = TL[f]
+    ys, xs = np.nonzero(have); q = pos[ys, xs]; n = nor[ys, xs]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; col = np.zeros_like(q); hn = np.zeros_like(q)
+    for li, (tree, SC, SN) in enumerate(raw.lay if TL is not None else [(raw.tree, raw.SC, raw.SN)]):
+        g = lay[ys, xs] == li
+        if not g.any(): continue
+        dd, k = tree.query(q[g], 6, workers=-1); fit = np.einsum('ijk,ik->ij', SN[k], n[g]); wt = np.where(fit > .1, 1, .02) / (dd + .0006); wt /= wt.sum(1, keepdims=True); col[g] = np.einsum('ij,ijk->ik', wt, SC[k]); hn[g] = np.einsum('ij,ijk->ik', wt, SN[k])
+        if getattr(raw, 'paint', None) is not None: col[g] = raw.paint(q[g], n[g], li, col[g])
+    hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-9
     C = np.zeros((size, size, 3), np.float32); C[ys, xs] = col; Nm = np.zeros((size, size, 3), np.float32); Nm[..., 2] = 1; tg = tan[ys, xs]; tg = tg - n * np.sum(tg * n, 1, keepdims=True); tg /= np.linalg.norm(tg, axis=1, keepdims=True) + 1e-9; bt = np.cross(n, tg); hx, hy, hz = np.sum(hn * tg, 1), np.sum(hn * bt, 1), np.sum(hn * n, 1); bad = hz < .2; hx[bad] = hy[bad] = 0; hz[bad] = 1; Nm[ys, xs] = np.c_[hx, hy, hz]
     ind = distance_transform_edt(~have, return_distances=False, return_indices=True); C = C[ind[0], ind[1]]; Nm = Nm[ind[0], ind[1]]; Nm = np.dstack([gaussian_filter(Nm[..., i], .6) for i in range(3)])
     return vm, idx, uv, Image.fromarray((C * 255 + .5).clip(0, 255).astype(np.uint8)), Image.fromarray(((Nm * .5 + .5) * 255 + .5).clip(0, 255).astype(np.uint8))
@@ -134,6 +141,52 @@ def light(raw, n, keep_head=1.):
     V, F = fast_simplification.simplify(raw.WV.astype(np.float32), raw.WF.astype(np.int32), target_count=n, agg=5); V = np.asarray(V, float); F = np.asarray(F, int); m = trimesh.Trimesh(V, F, process=True); m.merge_vertices(); m.update_faces(m.nondegenerate_faces()); cc = trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(m.faces)), min_len=30)
     if len(cc): m.update_faces(np.concatenate(cc)); m.remove_unreferenced_vertices()
     return np.array(m.vertices), np.array(m.faces)
+
+
+def finish(id_, L, raw, layers, f, k, por):
+    """Layers of clothes and skin -> the same file `make` writes. k scales the whole person at the very end."""
+    def lighter(sc):
+        Vs, Fs, VL, n = [], [], [], 0
+        for i, (nm, V, F, C, tris, kd, *_) in enumerate(layers):
+            if tris and len(F) > tris * sc: V, F = fast_simplification.simplify(V.astype('f4'), F.astype('i4'), target_count=int(tris * sc), agg=4); V, F = np.asarray(V, float), np.asarray(F, int)
+            Vs.append(V); Fs.append(F + n); VL.append(np.full(len(V), i)); n += len(V)
+        return np.vstack(Vs), np.vstack(Fs), np.concatenate(VL)
+    V, F, VL = lighter(1.); g = Glb(); Jn = skel.joints(L); hi = len(layers) - 1; ishead = VL == hi
+    # under the face the head steps back
+    from matplotlib.path import Path as MP
+    rim = f['rim']; c = rim[:, :2].mean(0); inside = lambda P, s: MP((rim[:, :2] - c) * s + c).contains_points(P[:, :2]); T = V[F].mean(1); fz = _face_depth(f, T); cut = ishead[F[:, 0]] & inside(T, .84) & (T[:, 2] > fz - .035); F = F[~cut]; tuck = ishead & inside(V, .97) & (V[:, 2] > _face_depth(f, V) - .02); V[tuck, 2] = np.minimum(V[tuck, 2], _face_depth(f, V[tuck]) - .0024); used = np.unique(F); re = -np.ones(len(V), int); re[used] = np.arange(len(used)); V, F, VL = V[used], re[F], VL[used]
+    def weigh(V, F, VL, sm_=3):
+        af = np.zeros(len(V))
+        for i, l in enumerate(layers): v = VL == i; af[v] = l[6][cKDTree(l[1]).query(V[v])[1]] if len(l) > 6 else 1. * np.sign(V[v, 0]) if l[0] in ('hand', 'arms') else 0
+        W = skel.weights(V, F, L, sm_, arm={'L': np.clip(af, 0, 1), 'R': np.clip(-af, 0, 1)}); H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; hm = VL == hi; W[hm] = 0; y = V[:, 1]; low = L['chin'][1]; t = sm(low - max(.05, L['beard']) * 1.0, low - .005, y) if L['beard'] > .02 else np.ones(len(V)); t = np.where(V[:, 2] < L['neck'][2] + .02, np.minimum(1, t + .4), t); W[hm, H] = (.35 + .65 * t)[hm]; W[hm, NK] = (.65 * (1 - t))[hm] * .6; W[hm, CH] = (.65 * (1 - t))[hm] * .4
+        nk = np.array([layers[i][0] == 'neck' for i in range(len(layers))])[VL]; a = sm(L['neck'][1] - .035, L['chin'][1] + .0, y); W[nk] = 0; W[nk, H] = (a ** 2)[nk]; W[nk, NK] = (2 * a * (1 - a))[nk]; W[nk, CH] = ((1 - a) ** 2)[nk]
+        for i, l in enumerate(layers):               # bare feet and shins go with the leg inside the cloth
+            if l[0] in ('foot', 'legs'):
+                v = VL == i; W[v] = 0
+                for s, k_ in (('L', 1), ('R', -1)):
+                    q = v & (V[:, 0] * k_ > 0); c_ = skel.chain(-V[q, 1], [(-Jn['shin' + s][1], .06), (-(Jn['foot' + s][1] + .012), .02)]); toe = sm(Jn['foot' + s][2] + .02, Jn['foot' + s][2] + .05, V[q, 2]); c_ = c_ * (1 - toe)[:, None]; c_[:, 2] += toe
+                    for b_, j in (('thigh', 0), ('shin', 1), ('foot', 2)): W[np.flatnonzero(q), skel.IDX[b_ + s]] = c_[:, j]
+        jaw_weight(V, L, W); return W
+    size = 1024; vm, idx, uv, col, nm = bake(raw, V, F, size, VL); W = weigh(V, F, VL); O, Q = skel.pack(W); J = {b: p * k for b, p in Jn.items()}; root, sk = skel.add_skeleton(g, J); nodes = [root]; kinds = np.zeros(len(V))
+    for i, l in enumerate(layers): v = VL == i; kinds[v] = l[5] if np.isscalar(l[5]) else l[5][cKDTree(l[1]).query(V[v])[1]]
+    kinds = kinds
+    m = g.material('body', tex=g.image(col, 86), normal=g.image(nm, 82), roughness=.93); p = g.prim(V[vm] * k, idx, m, N=_layer_normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm], extra={'_K': kinds[vm]}); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=0, skin=sk)); _face_prim(g, f, L, Jn, k, raw, nodes, sk)
+    Vl, Fl, VLl = lighter(.24); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384, VLl); O, Q = skel.pack(weigh(Vl, Fl, VLl, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm] * k, idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
+    T_ = next(l for l in layers if l[0] == 'tunic')[1]; hipr = np.percentile(np.abs(T_[np.abs(T_[:, 1] - L['hip'][1]) < .03][:, 0]), 90); hemr = np.percentile(np.hypot(*T_[T_[:, 1] < L['hem'] + .05][:, [0, 2]].T), 80); g.j['nodes'][root]['extras'] = {'hem': L['hem'] * k, 'rad': [float(hipr * k), float(hemr * k)], 'top': raw.h, 'eye': [v * k for v in L['eye']], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out)
+    ids = json.load(open(f'{OUT}/index.json')); json.dump(sorted({*ids, id_}), open(f'{OUT}/index.json', 'w')); print(id_, 'dressed: near', len(F), 'face', len(f['F']), 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", os.path.basename(por), flush=True)
+
+
+def _layer_normals(V, F): return head.normals(V, F)
+
+
+def _face_prim(g, f, L, J, k, raw, nodes, sk):
+    Vf, Ff = f['V'], f['F']; Wf = np.zeros((len(Vf), len(skel.BONES))); Wf[:, skel.IDX['head']] = 1; jw = jaw_weight(Vf, L, Wf); s = f['skin']; ji = head.TARGETS.index('jaw'); an = .15        # the jaw bone turns this much when the jaw target is full on
+    Wf[s:, skel.IDX['head']] = 1; Wf[s:, skel.IDX['jaw']] = 0; d = Vf - J['jaw']; rot = np.c_[d[:, 0], d[:, 1] * np.cos(an) - d[:, 2] * np.sin(an), d[:, 1] * np.sin(an) + d[:, 2] * np.cos(an)] - d
+    # near the rim the face goes where the bone takes the skin beside it; inside, the target decides
+    dist = cKDTree(f['rim']).query(Vf[:s])[0]; q = sm(.0, .022, dist)[:, None]; t = f['T'][ji]; w = jw[:s, None]; t[:s] = t[:s] * q + rot[:s] * w * (1 - q) - rot[:s] * w
+    for i, tt in enumerate(f['T']):
+        if i != ji: tt[:s] *= q
+    O, Q = skel.pack(Wf); mf = g.material('face', tex=g.image(f['tex'], 88), roughness=.6); pr = g.prim(Vf * k, Ff, mf, N=_blend_normals(f, raw), UV=f['UV'], JNT=O, W=Q, morphs=[t * k for t in f['T']], extra={'_K': f['K'], '_E': f['E'] * k}); g.j['meshes'].append({'name': 'face', 'primitives': [pr], 'extras': {'targetNames': head.TARGETS}}); nodes.append(g.node(name='face', mesh=len(g.j['meshes']) - 1, skin=sk))
 
 
 def jaw_weight(V, L, W):
@@ -162,14 +215,7 @@ def make(id_, height=None):
     vm, idx, uv, col, nm = bake(raw, V, F, 1024); W = skel.weights(V, F, L); jaw_weight(V, L, W); O, Q = skel.pack(W); m = g.material('body', tex=g.image(col, 84), normal=g.image(nm, 80), roughness=.93)
     p = g.prim(V[vm], idx, m, N=head.normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=len(g.j['meshes']) - 1, skin=sk))
     if f:
-        Vf, Ff = f['V'], f['F']; Wf = np.zeros((len(Vf), len(skel.BONES))); Wf[:, skel.IDX['head']] = 1; jw = jaw_weight(Vf, L, Wf); s = f['skin']; ji = head.TARGETS.index('jaw'); an = .15                     # the jaw bone turns this much when the jaw target is full on
-        rimw = 0; Wf[s:, skel.IDX['head']] = 1; Wf[s:, skel.IDX['jaw']] = 0; w = np.where(np.arange(len(Vf)) < s, jw if jw is not None else 0, 0); d = Vf - J['jaw']; rot = np.c_[d[:, 0], d[:, 1] * np.cos(an) - d[:, 2] * np.sin(an), d[:, 1] * np.sin(an) + d[:, 2] * np.cos(an)] - d
-        # near the rim the face goes where the bone takes the skin beside it; inside, the target decides
-        from scipy.spatial import cKDTree as T3
-        dist = T3(rim).query(Vf[:s])[0]; k = sm(.0, .022, dist)[:, None]; t = f['T'][ji]; t[:s] = t[:s] * k + rot[:s] * w[:s, None] * (1 - k) - rot[:s] * w[:s, None]
-        for i, tt in enumerate(f['T']):
-            if i != ji: tt[:s] *= k
-        O, Q = skel.pack(Wf); mf = g.material('face', tex=g.image(f['tex'], 88), roughness=.6); pr = g.prim(Vf, Ff, mf, N=_blend_normals(f, raw), UV=f['UV'], JNT=O, W=Q, morphs=f['T'], extra={'_K': f['K'], '_E': f['E']}); g.j['meshes'].append({'name': 'face', 'primitives': [pr], 'extras': {'targetNames': head.TARGETS}}); nodes.append(g.node(name='face', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
+        _face_prim(g, f, L, J, 1., raw, nodes, sk); f['tex'].save(f'{TMP}/{id_}.face.png')
     Vl, Fl = light(raw, 2800); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384); O, Q = skel.pack(skel.weights(Vl, Fl, L, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm], idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk))
     g.j['nodes'][root]['extras'] = {'hem': L['hem'], 'rad': L['rad'], 'top': raw.h, 'eye': L['eye'], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out)
     ids = json.load(open(f'{OUT}/index.json')); ids = sorted({*ids, id_}); json.dump(ids, open(f'{OUT}/index.json', 'w')); print(id_, 'near', len(F), 'face', len(f['F']) if f else 0, 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", 'hem', round(L['hem'], 3), 'rad', np.round(L['rad'], 2), 'gaps', L['ngapL'], L['ngapR'], 'portrait', por and os.path.basename(por), flush=True)

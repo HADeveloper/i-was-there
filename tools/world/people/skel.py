@@ -48,9 +48,9 @@ def arm_side(V, L, s):
     return sm(-w, w, x - xs)
 
 
-def weights(V, F, L, smooth=3):
+def weights(V, F, L, smooth=3, arm=None):
     J = joints(L); n = len(V); W = np.zeros((n, len(BONES))); x, y, z = V.T; put = lambda b, w: np.add.at(W, (slice(None), IDX[b]), w)
-    arm = {s: arm_side(V, L, s) for s in 'LR'}; body = 1 - np.clip(arm['L'] + arm['R'], 0, 1)
+    arm = arm or {s: arm_side(V, L, s) for s in 'LR'}; body = 1 - np.clip(arm['L'] + arm['R'], 0, 1)
     for s in 'LR':
         S, E, H, K = J['arm' + s], J['fore' + s], J['hand' + s], J['fing' + s]
         d1 = (E - S) / np.linalg.norm(E - S); d2 = (H - E) / np.linalg.norm(H - E); l1 = np.linalg.norm(E - S); l2 = np.linalg.norm(H - E); l3 = np.linalg.norm(K - H)
