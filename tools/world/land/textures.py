@@ -55,13 +55,38 @@ def joints(a, h):
         dx = (xx - px[i] + S / 2) % S - S / 2; dy = (yy - py[i] + S / 2) % S - S / 2; q = np.hypot(dx * 1.0, dy * 1.45); near = q < d[0]; d[1] = np.where(near, d[0], np.minimum(d[1], q)); d[0] = np.where(near, q, d[0]); idx = np.where(near, i, idx)
     e = d[1] - d[0]; open_ = np.clip(.55 + nz(55) * .55, 0, 1); wide = 2.2 + 3.2 * open_; cr = np.exp(-(e / wide) ** 2) * (.25 + .75 * open_); lip = np.exp(-(e / 26) ** 2); tone = r.uniform(.93, 1.07, n)[idx]; tone = wb(tone.astype(np.float32), 3); tilt = (r.uniform(-1, 1, n)[idx] * ((xx - px[idx] + S / 2) % S - S / 2) + r.uniform(-1, 1, n)[idx] * ((yy - py[idx] + S / 2) % S - S / 2)) * .035
     rough = nz(3.2) * .45 + nz(9) * 1.0 + nz(24) * 2.0; a = a * (tone * (1 + .035 * nz(5) + .05 * nz(20)) * (1 - .50 * cr) * (1 - .10 * lip))[..., None]; return a, h * .8 + rough + wb(tilt.astype(np.float32), 2.5) - cr * 11 - lip * 2.5
+def chips(n, r0, r1, seed, where):
+    """n broken stones, convex with 5 to 8 straight edges and a tilted top, thicker where `where` is high; wrapped. Height, tone per stone, how much is stone"""
+    r = np.random.default_rng(seed); h = np.zeros((S, S), np.float32); tone = np.zeros((S, S), np.float32); hue = np.zeros((S, S), np.float32)
+    for _ in range(n):
+        x, y = r.integers(0, S, 2); a = r0 * (r1 / r0) ** (r.random() ** 2.6)
+        if r.random() > where[y, x]: continue
+        k = int(a * 1.5) + 2; yy, xx = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32); m = r.integers(5, 9); an = (np.arange(m) + r.uniform(-.32, .32, m)) / m * 6.283 + r.random() * 6.28; sq = r.uniform(.55, 1); t = r.random() * 3.14; u = xx * np.cos(t) + yy * np.sin(t); v = (-xx * np.sin(t) + yy * np.cos(t)) / sq
+        d = np.max([(u * np.cos(q) + v * np.sin(q)) / (a * w) for q, w in zip(an, r.uniform(.72, 1.08, m))], 0); z = np.clip((1 - d) * 3.2, 0, 1) ** .7 * a * sq * .62 * (1 + (u * r.normal() + v * r.normal()) / a * .28); iy = (y + yy.astype(int)) % S; ix = (x + xx.astype(int)) % S; o = z > h[iy, ix]; h[iy, ix] = np.where(o, z, h[iy, ix]); tone[iy, ix] = np.where(o, r.normal(), tone[iy, ix]); hue[iy, ix] = np.where(o, r.random(), hue[iy, ix])
+    return h, tone, hue
+def dirt():
+    # earth trodden hard: a crust with soft swells, crumbs, hairline cracks, bits of chaff and a few buried chips
+    h = nz(.7) * .22 + nz(1.5) * .30 + nz(3.4) * .38 + nz(8) * .6 + nz(20) * 1.0 + nz(48) * 1.4; crumb = np.clip(nz(2.2) + .5 * nz(30) - 1.0, 0, 2); h += crumb * 1.3; c = np.abs(nz(34) + .42 * nz(11) + .16 * nz(4)); on = np.clip(nz(80) - .1, 0, 1); cr = np.exp(-(c / .022) ** 2) * on; h -= cr * 2.6
+    a = np.ones((S, S, 3), np.float32) * (.55, .455, .35) * (1 + .075 * nz(.6) + .055 * nz(1.4) + .035 * nz(4) + .030 * nz(14) + .035 * nz(60) + .05 * crumb - .34 * cr)[..., None]; w = np.clip(nz(70) * .5 + .5, 0, 1)[..., None]; a = a * (1 - w * .10) + np.array([.62, .55, .45], np.float32) * w * .10
+    s, t, u = chips(15000, .9, 7.5, 21, np.clip(.42 + .34 * nz(46) + .2 * nz(9), .04, 1)); m = np.clip(s / 1.1, 0, 1)[..., None]; a = a * (1 - m) + m * (np.array([.585, .505, .405]) * (1 + .11 * t[..., None])); a *= (1 - .30 * np.clip(wb((s > .4).astype(np.float32), 2.2) - (s > .4), 0, 1))[..., None]; h = h + s * .8
+    im = (a.clip(0, 1) * 255).astype(np.uint8).copy(); r = np.random.default_rng(6)
+    for _ in range(420):
+        x, y = r.integers(12, S - 12, 2); q = r.random() * 6.28; L = r.uniform(4, 15); f = r.uniform(.75, 1.25) if r.random() < .75 else .45; cv2.line(im, (int(x), int(y)), (int(np.clip(x + np.cos(q) * L, 1, S - 2)), int(np.clip(y + np.sin(q) * L, 1, S - 2))), (np.array([.66, .57, .41]) * f * 255).clip(0, 255).tolist(), 1, cv2.LINE_AA)
+    return im.astype(np.float32) / 255, h
+def grit():
+    # fine broken limestone lying loose on sand, in drifts
+    where = np.clip(.62 + .42 * nz(70) + .16 * nz(22), .06, 1); s, t, u = chips(42000, 1.0, 9.5, 31, where); m = np.clip(s / .8, 0, 1)[..., None]; sand = np.ones((S, S, 3), np.float32) * (.60, .51, .39) * (1 + .055 * nz(.6) + .05 * nz(1.5) + .04 * nz(24))[..., None]
+    col = np.where((u < .10)[..., None], [.47, .41, .345], np.where((u < .5)[..., None], [.61, .515, .405], [.665, .60, .505])) * (1 + .085 * t + .03 * nz(1.2))[..., None]; a = sand * (1 - m) + col * m; near = wb((s > .5).astype(np.float32), 2.4); a *= (1 - .46 * np.clip(near - (s > .5), 0, 1))[..., None]; a *= (.90 + .10 * np.clip(s / 4, 0, 1))[..., None]
+    return a.astype(np.float32), s * .95 + nz(1) * .15 + nz(5) * .35 + nz(30) * 1.4
 def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
     p = RAW / ("none" if name == "drystone" else f"{name}.png"); a = None
     if p.exists(): a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; a = clean(a) if name == "rock" else a; b = bl(a, 130); a = np.clip(a * (.12 + .88 * b.mean((0, 1)) / np.maximum(b, .03)), 0, 1); a = cv2.resize(seamless(a), (S, S), interpolation=cv2.INTER_AREA); l = lum(a); h = ((l - wb(l, 2.5)) * f[0] + (wb(l, 1.2) - wb(l, 9)) * 1.6 * f[1] + (wb(l, 6) - wb(l, 40)) * 2 * f[2]) * 26
+    elif name in ("dirt", "grit"): a, h = {"dirt": dirt, "grit": grit}[name](); h = h.astype(np.float32)
     else: a, h = standin(name); h = h.astype(np.float32)
     if name == "rock": a, h = joints(a, h.astype(np.float32))
     a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
-L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((146, 137, 121), .5, .9, .36), gravel=((153, 136, 112), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
+SOFT = (.16, .75, .7)   # the photographs' finest grain pressed into relief looks like snakeskin: keep the stones, drop the grain
+L = dict(soil=((134, 116, 92), .8, .85, .5, SOFT), grass=((140, 122, 88), .78, 1.0, .5), rock=((146, 137, 121), .5, .9, .36), gravel=((153, 136, 112), .9, .8, .4, SOFT), dirt=((150, 133, 109), .9, 1., .34), grit=((149, 133, 109), .85, .72, .42), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
 for k, v in L.items():
     if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)
