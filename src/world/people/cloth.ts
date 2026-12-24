@@ -5,7 +5,13 @@ export function soften(fragment: string) {
   const c = THREE.ShaderChunk.lights_physical_pars_fragment, from = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', at = c.lastIndexOf(from), line = 'vec3 irradiance = dotNL * directLight.color;';
   if (at < 0 || c.indexOf(line, at) < 0) return fragment;
   const out = c.slice(0, at) + `float rawNL = dot( geometryNormal, directLight.direction ), dotNL = saturate( rawNL ); vec3 wrapBy = vSoft > .75 ? vec3( .42, .2, .13 ) : vec3( .22 * step( .25, vSoft ) );` + c.slice(at + from.length).replace(line, 'vec3 irradiance = clamp( ( vec3( rawNL ) + wrapBy ) / ( ( 1. + wrapBy ) * ( 1. + wrapBy * .5 ) ), 0., 1. ) * directLight.color;').replace(/reflectedLight\.directSpecular \+= irradiance/g, 'reflectedLight.directSpecular += dotNL * directLight.color');
-  return fragment.replace('#include <lights_physical_pars_fragment>', out);
+  // what the fire throws on walls and ground comes back to the side turned away from it
+  const back = `#include <lights_fragment_begin>
+  #if NUM_POINT_LIGHTS > 0
+  { vec3 room = vec3(0.); IncidentLight far_; for (int i = 0; i < NUM_POINT_LIGHTS; i++) { getPointLightInfo(pointLights[i], geometryPosition, far_); room += min(far_.color, vec3(6.)) * (.55 - .45 * dot(geometryNormal, far_.direction)); }
+    float down = .5 - .5 * dot(geometryNormal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); reflectedLight.indirectDiffuse += room * mix(.035, .085, down) * material.diffuseColor * vec3(1., .86, .72) * RECIPROCAL_PI * 2.; }
+  #endif`;
+  return fragment.replace('#include <lights_physical_pars_fragment>', out).replace('#include <lights_fragment_begin>', back).replace('#include <opaque_fragment>', 'if (!(dot(abs(outgoingLight), vec3(1.)) < 60.)) outgoingLight = diffuseColor.rgb * .2; outgoingLight = min(outgoingLight, vec3(4.));\n#include <opaque_fragment>');
 }
 const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
@@ -22,7 +28,7 @@ export function wear(m: THREE.SkinnedMesh) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00028, hy = dFdy(wv) * .00028; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
   };
-  mat.customProgramCacheKey = () => 'wear3';
+  mat.customProgramCacheKey = () => 'wear5';
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
@@ -38,5 +44,5 @@ export function fleece(m: THREE.SkinnedMesh, layers = 12): THREE.SkinnedMesh | n
     s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vS, vL; varying vec3 vP; float vSoft; ${NOISE}`).replace('#include <map_fragment>', `#include <map_fragment>
       vSoft = .5; { float a = n3(vP * 520.), b = n3(vP * 95. + 3.), hair = a * .72 + b * .42; if (hair < .30 + vS * .52) discard; diffuseColor.rgb *= mix(.45, 1.35, vS) * (.72 + .6 * b); }`);
   };
-  mat.customProgramCacheKey = () => 'fleece1'; const f = new THREE.SkinnedMesh(out, mat); f.name = 'fur'; f.bind(m.skeleton, m.bindMatrix); f.castShadow = false; f.receiveShadow = true; f.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); m.parent!.add(f); return f;
+  mat.customProgramCacheKey = () => 'fleece3'; const f = new THREE.SkinnedMesh(out, mat); f.name = 'fur'; f.bind(m.skeleton, m.bindMatrix); f.castShadow = false; f.receiveShadow = true; f.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); m.parent!.add(f); return f;
 }

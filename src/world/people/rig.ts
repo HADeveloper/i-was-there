@@ -56,7 +56,7 @@ export class Rig implements Person {
     this.hands = { L: new THREE.Object3D(), R: new THREE.Object3D() };
     for (const s of ['L', 'R'] as const) { const k = r('fing' + s).clone().sub(r('hand' + s)); this.hands[s].position.copy(k.multiplyScalar(1.05)); this.b.get('hand' + s)!.add(this.hands[s]); }
     for (let i = 0; i < SK * 2; i++) this.skT.push(new V());
-    this.last = shape('stand', this.d, this.t, this.seed); this.plant(); this.update(0, 0, null);
+    this.last = shape('stand', this.d, this.t, this.seed, this.id); this.plant(); this.update(0, 0, null);
   }
 
   // ---- what the director asks for
@@ -129,8 +129,15 @@ export class Rig implements Person {
     }
   }
 
+  /** The pose as it stands now; while walking the resting attitude gives way to an even, open one. */
+  private still(t: number): Shape {
+    const A = shape(this.cur, this.d, t, this.seed, this.id), g = this.path && this.startWait <= 0 ? 1 : 0; this.go = damp(this.go, g, 5, this.dt); if (this.go < .01 || (this.cur !== 'stand' && this.cur !== 'hold')) return A;
+    const B = shape(this.cur, this.d, t, this.seed), k = this.go, o: Shape = { ...A }; for (const n of ['hips', 'hipR', 'spine', 'chest', 'head', 'clav', 'footL', 'footR', 'kneeL', 'kneeR'] as const) o[n] = mix(A[n], B[n], k);
+    if (this.cur === 'stand') { const h = (a: Hand, b: Hand): Hand => ({ sp: 0, at: mix(a.at, b.at, k), pole: mix(a.pole, b.pole, k), rot: mix(a.rot, b.rot, k), curl: lerp(a.curl, b.curl, k) }); o.L = h(A.L, B.L); o.R = h(A.R, B.R); } return o;
+  }
+  private go = 0; private dt = 0;
   private blendShape(t: number): Shape {
-    const T = shape(this.cur, this.d, t, this.seed), S = this.snap?.s; if (!S || this.k >= 1) return T;
+    const T = this.still(t), S = this.snap?.s; if (!S || this.k >= 1) return T;
     const k = ease(this.k), rise = Math.sin(Math.PI * k), o: Shape = { ...T, plant: T.plant && S.plant };
     for (const n of ['root', 'hips', 'hipR', 'spine', 'chest', 'head', 'clav', 'footL', 'footR', 'kneeL', 'kneeR', 'look'] as const) o[n] = mix(S[n], T[n], k);
     const hand = (a: Hand, b: Hand): Hand => ({ sp: b.sp, at: b.at, pole: mix(a.pole, b.pole, k), rot: mix(a.rot, b.rot, k), curl: lerp(a.curl, b.curl, k) }); o.L = hand(S.L, T.L); o.R = hand(S.R, T.R); o.talk = Math.min(S.talk, T.talk);
@@ -146,7 +153,7 @@ export class Rig implements Person {
   private at(n: string) { const par = this.par.get(n)!; return this.p.get(n)!.copy(this.rest.get(n)!).sub(this.rest.get(par)!).applyQuaternion(this.q.get(par)!).add(this.p.get(par)!); }
 
   update(dt: number, _t: number, cam: THREE.Camera | null) {
-    dt = Math.min(dt, .06); this.t += dt; const t = this.t, d = this.d; this.travel(dt);
+    dt = Math.min(dt, .06); this.dt = dt; this.t += dt; const t = this.t, d = this.d; this.travel(dt);
     if (this.k < 1) { this.k = Math.min(1, this.k + dt / this.kd); if (this.k >= 1) this.snap = null; }
     const camP = cam ? cam.getWorldPosition(a0).clone() : null, dist = camP ? Math.hypot(camP.x - this.x, camP.z - this.z) : 99; this.near = dist;
     const s = this.blendShape(t); this.last = s; if (this.first) { this.plant(); }
@@ -164,7 +171,7 @@ export class Rig implements Person {
     H.set(s.hips[0]! + Math.sin(ph) * .02 * w * d.k, s.hips[1]! - w * .03 * d.k + Math.cos(ph * 2 + .5) * -.014 * w, s.hips[2]! + w * .02);
     const ank = { L: new V(), R: new V() }, fq = { L: new Q(), R: new Q() };
     for (const k of ['L', 'R'] as const) {
-      const f = this.foot[k], [mx, mz] = this.toModel(f.x, f.z), base = s['foot' + k as 'footL'], up = k === 'L' ? hl : hr, pit = base[3]! + f.pitch + (air ? .75 + (k === 'L' ? .12 : 0) : 0); euler(pit, wrap(f.yaw - this.yaw), 0, fq[k]);
+      const f = this.foot[k], [mx, mz] = this.toModel(f.x, f.z), base = s['foot' + k as 'footL'], up = k === 'L' ? hl : hr, pit = base[3]! + f.pitch + (air ? .5 + (k === 'L' ? .14 : 0) : 0); euler(pit, wrap(f.yaw - this.yaw), 0, fq[k]);
       const y = Math.max(base[1]!, 0) + (this.fixedY === undefined || f.swing ? up : f.lift); ank[k].set(mx, y - (air && k === 'L' ? .03 : 0), mz - (air ? .03 : 0));
       if (f.pitch) { const fw = a2.set(0, -d.ankle, .115 * d.k), r = a3.copy(fw).applyQuaternion(euler(f.pitch, wrap(f.yaw - this.yaw), 0, q0)); fw.applyQuaternion(euler(0, wrap(f.yaw - this.yaw), 0, q0)); if (f.pitch > 0) ank[k].add(fw.sub(r)); else ank[k].y += -f.pitch * .03; }
     }
@@ -231,14 +238,18 @@ export class Rig implements Person {
       const a = this.rest.get('thigh' + s)!, b = this.rest.get('shin' + s)!, c = this.rest.get('foot' + s)!, A = this.p.get('thigh' + s)!, B = this.p.get('shin' + s)!, C = this.p.get('foot' + s)!;
       const up = y > b.y, f = up ? (a.y - y) / (a.y - b.y) : (b.y - y) / (b.y - c.y); return new V().lerpVectors(up ? A : B, up ? B : C, f).sub(H).sub(new V().lerpVectors(up ? a : b, up ? b : c, f).sub(Hr));
     };
-    const m = this.rest.get('sk0b')!.y, dm = [leg('L', m), leg('R', m)], hem = this.hemY, de = [leg('L', hem), leg('R', hem)], wind = Math.sin(this.t * 1.7 + this.seed * 5) * .006;
+    const m = this.rest.get('sk0b')!.y, dm = [leg('L', m), leg('R', m)], hem = this.hemY, de = [leg('L', hem), leg('R', hem)], wind = Math.sin(this.t * 1.7 + this.seed * 5) * .008 + Math.sin(this.t * .83 + this.seed * 11) * .009;
+    // kneeling: the cloth lies over the thighs, breaks at the knee and gathers on the ground; each strip is shortened to fit
+    const kn = { L: this.p.get('shinL')!, R: this.p.get('shinR')! }, heel = { L: this.p.get('footL')!, R: this.p.get('footR')! }, down = clamp((.24 - (kn.L.y + kn.R.y) / 2) / .1, 0, 1);
     for (let i = 0; i < SK; i++) {
       const th = i / SK * Math.PI * 2, o = new V(Math.sin(th), 0, Math.cos(th)), l = .5 + .42 * Math.sin(th), a = `sk${i}a`, b = `sk${i}b`, ra = this.rest.get(a)!, rb = this.rest.get(b)!, re = this.skEnd(i);
       const move = (D: THREE.Vector3[]) => { const v = new V().lerpVectors(D[1]!, D[0]!, l), u = v.dot(o), mx = Math.max(D[0]!.dot(o) * (l > .3 ? 1 : .6), D[1]!.dot(o) * (l < .7 ? 1 : .6)); return v.addScaledVector(o, Math.max(0, mx - u) * .85); };
       const R = this.at(a); const M = move(dm).add(rb).sub(Hr).applyQuaternion(yq).add(H), E = move(de).add(re).sub(Hr).applyQuaternion(yq).add(H); E.x += wind; if (E.y < .012) E.y = .012;
+      if (down > 0) { const K = new V().lerpVectors(kn.R, kn.L, l), B = new V().lerpVectors(heel.R, heel.L, l), fw = o.z, side = o.x, hy = euler(0, this.last.hipR[1]!, 0, new Q()), at = (z: number, y: number, x: number) => new V(x, 0, 0).applyQuaternion(hy).add(new V().lerpVectors(B, K, z)).setY(y), flat = new V(0, 0, 1).applyQuaternion(hy);
+        const z = .5 + .5 * fw, m1 = at(z, fw > .3 ? K.y + .075 : lerp(.13, K.y + .05, z), side * .13).addScaledVector(flat, fw > .3 ? .035 : fw < -.3 ? -.10 : 0), e1 = at(z, .012, side * .20).addScaledVector(flat, fw > .3 ? .115 : fw < -.3 ? -.17 : fw * .1); if (this.hemY > .25 && fw < -.3) { m1.copy(at(.32, .17, side * .12)); e1.copy(at(.12, .10, side * .13)); } M.lerp(m1, down); E.lerp(e1, down); }
       const tm = this.skT[i]!, te = this.skT[i + SK]!; tm.lerp(M, Math.min(1, k * 1.5)); te.lerp(E, k); if (this.first) { tm.copy(M); te.copy(E); }
-      const du = a0.subVectors(tm, R).normalize(), r0 = a1.subVectors(rb, ra).normalize().applyQuaternion(yq), Qa = new Q().setFromUnitVectors(r0, du).multiply(yq); this.set(a, Qa);
-      const P = this.at(b), dl = a0.subVectors(te, P); if (dl.lengthSq() < 1e-6) dl.set(0, -1, 0); dl.normalize(); const r1 = a1.subVectors(re, rb).normalize().applyQuaternion(yq); this.set(b, new Q().setFromUnitVectors(r1, dl).multiply(yq));
+      const du = a0.subVectors(tm, R).normalize(), r0 = a1.subVectors(rb, ra).normalize().applyQuaternion(yq), Qa = new Q().setFromUnitVectors(r0, du).multiply(yq); const la = ra.distanceTo(rb), lb = rb.distanceTo(re), sa = down > 0 ? lerp(1, clamp(R.distanceTo(tm) / la, .4, 1.1), down) : 1; this.set(a, Qa); this.b.get(a)!.scale.set(1, sa, 1);
+      const P = this.p.get(b)!.copy(rb).sub(ra).multiplyScalar(sa).applyQuaternion(Qa).add(R), sb = down > 0 ? lerp(1, clamp(P.distanceTo(te) / lb, .15, 1.1), down) : 1; this.b.get(b)!.scale.set(1, sb / sa, 1); const dl = a0.subVectors(te, P); if (dl.lengthSq() < 1e-6) dl.set(0, -1, 0); dl.normalize(); const r1 = a1.subVectors(re, rb).normalize().applyQuaternion(yq); this.set(b, new Q().setFromUnitVectors(r1, dl).multiply(yq));
     }
     void hq;
   }

@@ -12,13 +12,24 @@ R, TMP, OUT, sm = B.R, B.TMP, B.OUT, head.sm
 LINEN, WOOL, DARK = (.56, .47, .36), (.30, .215, .15), (.085, .075, .07)
 LOOKS = {   # clothes set, tunic, second cloth, belt; colours as the eye sees them; h: height
  'mattan': dict(set='mattan', fur='C', nape='cloth', tail=True, split=(.27, 'dark'), T=(.50, .43, .34), C=(.145, .125, .115), belt=(.60, .50, .37), h=1.68, rough=dict(C=1.)),
- 'shimon': dict(set='shimon', hair=True, knot=True, fur='C', split=(.40, 'light'), T=(.31, .225, .165), C=(.66, .58, .47), belt=(.45, .37, .27), h=1.78),
- 'joseph': dict(headpic=True, set='man', T=(.47, .39, .30), S=(.30, .235, .175), belt=(.40, .32, .23), h=1.72),
- 'mary': dict(set='woman', T=(.50, .455, .39), S=(.37, .43, .47), belt=(.42, .35, .26), h=1.6, hood=True),
+ 'shimon': dict(set='shimon', own=True, plain=('tunic',), hair=True, knot=True, fur='C', split=(.40, 'light'), T=(.50, .42, .32), C=(.50, .44, .36), belt=(.33, .25, .17), h=1.78),
+ 'joseph': dict(own=True, headpic=True, plain=True, set='mantle', T=(.56, .49, .38), C=(.30, .20, .13), stripe=('C', (.60, .53, .42), [(.05, .010), (.085, .004), (.105, .004)]), belt=(.40, .32, .23), h=1.72),
+ 'mary': dict(own=True, plain=True, set='woman', T=(.61, .55, .46), S=(.335, .405, .48), belt=(.42, .35, .26), h=1.6, hood=True),
  'angel': dict(set='angel', T=(.86, .82, .74), belt=None, own=True, split=('T', ''), mottle=.2, h=1.9, long_hair=True, bare=True),
- 'elizabeth': dict(own=True, set='woman', T=(.55, .48, .38), S=(.33, .17, .14), belt=None, h=1.57, hood=True),
- 'zechariah': dict(own=True, set='old', T=(.55, .49, .40), S=(.12, .13, .17), belt=(.45, .38, .28), h=1.7),
- 'tirzah': dict(set='heavy', hood=True, T=(.50, .44, .36), split=('T', ''), belt=(.45, .38, .28), h=1.56)}
+ 'elizabeth': dict(own=True, plain=True, set='woman', T=(.57, .50, .40), S=(.37, .255, .215), stripe=('S', (.56, .49, .39), [(.03, .010), (.052, .004)]), belt=None, h=1.57, hood=True),
+ 'zechariah': dict(own=True, plain=True, set='old', T=(.60, .55, .46), S=(.12, .14, .22), stripe=('S', (.55, .50, .41), [(.03, .006), (.055, .012), (.08, .006)]), belt=(.45, .38, .28), h=1.7),
+ 'tirzah': dict(own=True, plain=True, set='heavy', hood=True, T=(.54, .47, .37), S=(.42, .235, .185), belt=(.35, .25, .17), h=1.56),
+ 'herod': dict(own=True, plain=True, set='heavy', T=(.23, .085, .17), S=(.17, .06, .125), stripe=('S', (.62, .46, .16), [(.02, .007), (.04, .003)]), belt=(.62, .46, .18), h=1.72),
+ 'ardavan': dict(own=True, set='old', T=(.17, .21, .31), S=(.13, .165, .25), belt=(.40, .30, .20), h=1.7),
+ 'mihran': dict(own=True, set='heavy', hair=True, T=(.36, .15, .11), S=(.28, .115, .09), belt=(.22, .16, .11), h=1.7),
+ 'priest': dict(own=True, set='old', T=(.68, .64, .56), S=(.62, .58, .50), belt=(.55, .50, .42), h=1.72),
+ 'man_a': dict(set='man', own=True, T=(.52, .45, .35), S=(.27, .195, .135), belt=(.40, .32, .23), h=1.7),
+ 'woman_a': dict(set='woman', own=True, hood=True, T=(.33, .185, .13), S=(.55, .49, .40), belt=(.42, .35, .26), h=1.58),
+ 'man_b': dict(set='youth', own=True, hair=True, T=(.54, .47, .37), S=(.29, .275, .26), belt=(.42, .34, .25), h=1.72),
+ 'woman_b': dict(set='crone', own=True, hood=True, T=(.21, .235, .27), S=(.085, .08, .08), belt=None, h=1.5),
+ 'traveller_a': dict(set='youth', own=True, T=(.50, .35, .16), S=(.42, .29, .135), belt=(.22, .15, .10), h=1.74),
+ 'traveller_b': dict(set='man', own=True, T=(.235, .23, .15), S=(.19, .185, .125), belt=(.30, .21, .14), h=1.72),
+ 'guard': dict(set='youth', own=True, T=(.33, .09, .07), S=(.22, .14, .09), belt=(.16, .10, .07), h=1.78)}
 np.seterr(invalid="ignore"); _seg = None
 
 
@@ -185,6 +196,22 @@ def slope(V, L, drop=.034):
     y = L['shoulder'][1]; V = V.copy(); V[:, 1] -= drop * sm(.055, .18, np.abs(V[:, 0])) * sm(y - .16, y + .04, V[:, 1]); return V
 
 
+def folds(V, F, q, L, belt, hem, h, arm, seed, amp=1.):
+    """Cloth that is gathered: pleats from under the belt, long folds down the skirt, creases at the inside of the elbow, a shawl that hangs in curves from the neck. Pushes the cloth in and out by millimetres."""
+    N = head.normals(V, F); az = np.arctan2(V[:, 0], V[:, 2]); y = V[:, 1]; low = V * [1, .22, 1]; n1, n2, n3 = noise3(low + 3, .16, seed), noise3(low + 7, .07, seed + 1), noise3(V + 5, .09, seed + 2); hem_c = True if q == 'C' else None; ridge = lambda t, p=.7: 1 - 2 * np.abs(np.sin(np.pi * t)) ** p; body_ = 1 - np.clip(np.abs(arm) * 1.5, 0, 1); d = np.zeros(len(V))
+    if q in 'TC':
+        b = y - belt; w = np.exp(-(b / np.where(b > 0, .075, .17)) ** 2) * sm(.004, .022, np.abs(b)); d += body_ * w * .0062 * ridge(az * 23 / 6.283 + n1 * 2.6 + n2 * 1.1) * (.55 + 1.1 * (n3 + .5))
+        d += body_ * sm(belt - .10, belt - .42, y) * .0095 * ridge(az * 10 / 6.283 + n1 * 2.2 + n2 * .7, 1.1) * (.6 + .9 * (n3 + .5))
+        if q == 'C' and hem_c is not None: d += body_ * sm(belt - .02, belt - .16, y) * .013 * ridge(az * 19 / 6.283 + n1 * 1.4, 1.2)
+        d += body_ * sm(belt + .06, belt + .2, y) * .0055 * ridge((np.abs(V[:, 0]) * 1.0 + (y - belt) * .42) / .062 + n1 * 2 + n3 * 1.2, 1.2)
+    if q == 'S':
+        nk = np.array(L['neck']); r = np.linalg.norm((V - nk) * [.75, 1., 1.], axis=1); d += .0058 * ridge(r / .052 + n3 * 1.7 + n1 * 1.2, .9) * sm(.09, .15, r) * (.6 + .9 * (n2 + .5))
+    for s_ in (1, -1):
+        m = np.array([s_, 1, 1]); S, E, W = (np.array(L[k]) * m for k in ('shoulder', 'elbow', 'wrist')); a_ = np.clip(arm * s_, 0, 1); ax = (W - S) / np.linalg.norm(W - S); t = (V - E) @ ax; rad = V - E - t[:, None] * ax; inn = .45 + .55 * sm(-.02, .03, rad[:, 2]); around = np.arctan2(rad[:, 0], rad[:, 2])
+        d += a_ * np.exp(-(t / .085) ** 2) * inn * .0055 * ridge(t / .038 + .35 * np.sin(around + 1) + n3 * 1.5, .8) + a_ * sm(.07, .2, t) * .0045 * ridge(around * 5 / 6.283 + n1 * 2 + t * 2, 1.) + a_ * sm(-.09, -.2, t) * .0022 * ridge((t + .06 * np.sin(around)) / .07 + n3 * 2, 1.)
+    V = V + N * (d * amp * h / 1.7)[:, None]; edge = sm(hem + .06, hem, y) if q == 'T' else 0; V[:, 1] += edge * .012 * n1 * 2; return V
+
+
 def noise3(P, sc, seed):
     rng = np.random.default_rng(seed); g = rng.random((32, 32, 32)); return map_coordinates(g, ((P / sc) % 31).T, order=3, mode='wrap') - .5
 
@@ -220,15 +247,28 @@ def make(id_):
             V, F = Z[q + 'V'].astype(float), Z[q + 'F'].astype(int)
             arm = sleeves(V, F, L); V = slope(V, L)
             if look.get('belt') and q != 'S': V = cinch(V, belt, h0, look.get('waist', .84), arm)
-            kd = 1.
+            V = folds(V, F, q, L, belt, hem, h0, arm, sum(map(ord, id_)) % 50, look.get('folds', 1.)); kd = 1.
+            if q != 'T':                                         # what is worn on top stays on top
+                tV, tF = next(l for l in layers if l[0] == 'tunic')[1:3]; tN = head.normals(tV, tF); e_ = np.sort(trimesh.Trimesh(tV, tF, process=False).edges, 1); u_, c_ = np.unique(e_, axis=0, return_counts=True); inn_ = cKDTree(tV[np.unique(u_[c_ == 1])]).query(tV)[0] > .035; tV, tN = tV[inn_], tN[inn_]; tt = cKDTree(tV); mE = trimesh.Trimesh(V, F, process=False).edges_unique
+                for _ in range(3): dd_, i_ = tt.query(V, 4); sd = np.einsum('ijk,ijk->ij', V[:, None] - tV[i_], tN[i_]).min(1); need = np.where(dd_[:, 0] < .05, np.clip(.0085 - sd, 0, .03), 0) * sm(L['neck'][1] + .03, L['neck'][1] - .02, V[:, 1]); need = np.maximum(need, gaussian_free(need, mE, 6)); V = V + tN[i_[:, 0]] * need[:, None]
             if look.get('fur') == q: ed = trimesh.Trimesh(V, F, process=False); es = np.sort(ed.edges, 1); un, cn = np.unique(es, axis=0, return_counts=True); bv = np.unique(un[cn == 1]); bv = bv[(V[bv, 1] > hem + .25) & ((V[bv, 0] < .12) | (V[bv, 1] > L['shoulder'][1]))]; kd = 4 + (.25 + .7 * np.exp(-(cKDTree(V[bv]).query(V)[0] / .06) ** 2) + .3 * sm(.12, .0, L['shoulder'][1] + .06 - V[:, 1])) * .7
-            c = np.array(look[q]); dirt = 1 - (.22 if look['set'] != 'angel' else 0) * sm(hem + .45, hem, V[:, 1]) * (.7 + noise3(V, .05, 5) + noise3(V, .02, 6)) if q == 'T' else 1.; C = c * N3(V, .16 * look.get('mottle', 1), .07, 3) * N3(V, .12 * look.get('mottle', 1), .012, 8) * (np.asarray(dirt)[:, None] if np.ndim(dirt) else 1)
+            c = np.array(look[q]); dirt = 1 - (.22 if look['set'] != 'angel' else 0) * sm(hem + .45, hem, V[:, 1]) * (.7 + noise3(V, .05, 5) + noise3(V, .02, 6)) if q == 'T' else 1.; C = c * N3(V, .16 * look.get('mottle', .5), .07, 3) * N3(V, .12 * look.get('mottle', .5), .012, 8) * (np.asarray(dirt)[:, None] if np.ndim(dirt) else 1)
+            if look.get('stripe') and look['stripe'][0] == q: e0 = np.percentile(V[:, 1], .5); y_ = V[:, 1] + .012 * noise3(V * [1, .3, 1], .2, 9); st = sum(sm(w_ + .003, w_, np.abs(y_ - e0 - o_)) for o_, w_ in look['stripe'][2]); C = C * (1 - st[:, None]) + np.array(look['stripe'][1]) * N3(V, .15, .012, 5) * st[:, None]
             layers.append([nm, V, F, C, dict(T=5200, S=2400, C=2600)[q], kd, arm])
+    ti = next(i for i, l in enumerate(layers) if l[0] == 'tunic'); over = [l for l in layers if l[0] in ('shawl', 'cloak')]
+    under = np.zeros(len(layers[ti][1]), bool)
+    for l in over:                                               # the tunic is cut away where another cloth covers it well inside its edge, so it can never show through
+        tV, tF = layers[ti][1:3]; om = trimesh.Trimesh(l[1], l[2], process=False); ray = trimesh.ray.ray_pyembree.RayMeshIntersector(om); tN = head.normals(tV, tF); es = np.sort(om.edges, 1); un_, cn_ = np.unique(es, axis=0, return_counts=True); rim_ = np.unique(un_[cn_ == 1]); a_ = tV - tN * .012; h_ = ray.intersects_first(a_, tN); hit = h_ >= 0; dist = np.linalg.norm(om.triangles_center[np.maximum(h_, 0)] - a_, axis=1); under |= hit & (dist < .09) & (cKDTree(l[1][rim_]).query(tV)[0] > .055)
+    if under.any(): l = layers[ti]; keep_ = ~under[l[2]].all(1); f_ = l[2][keep_]; u_ = np.unique(f_); re_ = -np.ones(len(l[1]), int); re_[u_] = np.arange(len(u_)); layers[ti] = [l[0], l[1][u_], re_[f_], l[3][u_], l[4], l[5], l[6][u_]]
     if look.get('belt'): V, F = rope(np.vstack([l[1][np.abs(l[6]) < .3] for l in layers if l[0] in ('tunic', 'cloak')]), belt + .002, lim=.3); layers.append(['belt', V, F, np.array(look['belt']) * N3(V, .25, .012, 4), 0, 1])
     if look.get('knot'):                                          # long hair drawn back, tied with a cord, falling between the shoulders
         zb = np.percentile(HV[:, 2], 1.5); yk = L['eyey'] - .045; t = np.linspace(0, 1, 26); a = np.linspace(0, 2 * np.pi, 14, endpoint=False); cy = yk - .20 * t; cz = zb + .016 - .030 * np.sin(np.minimum(t * 3, 1) * np.pi / 2) - .012 * t; rr = np.interp(t, [0, .06, .12, .35, .8, 1], [.030, .017, .021, .025, .019, .006]); wob = 1 + .10 * np.sin(a[None] * 5 + t[:, None] * 5) + .06 * np.sin(a[None] * 9 - t[:, None] * 8)
         KV = np.stack([np.sin(a)[None] * rr[:, None] * wob, np.repeat(cy[:, None], 14, 1), cz[:, None] + np.cos(a)[None] * rr[:, None] * wob * .8], -1).reshape(-1, 3); KF = np.vstack([[[i * 14 + q, (i + 1) * 14 + q, (i + 1) * 14 + (q + 1) % 14], [i * 14 + q, (i + 1) * 14 + (q + 1) % 14, i * 14 + (q + 1) % 14]] for i in range(25) for q in range(14)]); fn = np.cross(KV[KF[:, 1]] - KV[KF[:, 0]], KV[KF[:, 2]] - KV[KF[:, 0]]); ctr = KV[KF].mean(1); KF = KF if np.sum(fn * (ctr - np.c_[ctr[:, 0] * 0, ctr[:, 1], np.interp(-ctr[:, 1], -cy, cz)])) > 0 else KF[:, ::-1]
         hk = np.minimum(np.median(HC[(HV[:, 1] > L['eyey'] + .02) & (HV[:, 2] < np.median(HV[:, 2]))], 0), .2); KC = np.tile(hk, (len(KV), 1)) * (.8 + .5 * (wob.reshape(-1, 1) - .85) / .3); cord = np.abs(KV[:, 1] - (yk - .2 * .07)) < .008; KC[cord] = [.33, .26, .18]; layers.append(['knot', KV, KF, KC, 0, 2])
+    if not look.get('hood'):                                     # a beard lies on the clothes, never under them
+        wv, wn = [np.vstack(x) for x in zip(*[(l[1], head.normals(l[1], l[2])) for l in layers if l[0] in ('tunic', 'shawl', 'cloak')])]; q_ = (HV[:, 1] < M[152, 1] + .02) & (HV[:, 2] > L['neck'][2] + .03) & (np.abs(HV[:, 0]) < .10); wt = cKDTree(wv); hE = trimesh.Trimesh(HV, HF, process=False).edges_unique
+        for _ in range(4):
+            ds, i_ = wt.query(HV, 4); sd = np.einsum('ijk,ijk->ij', HV[:, None] - wv[i_], wn[i_]).min(1); need = np.where(q_ & (ds[:, 0] < .09), np.clip(.007 - sd, 0, .035), 0); need = np.maximum(need, gaussian_free(need, hE, 25) * 1.3 * (HV[:, 1] < M[152, 1] + .01)); HV = HV + np.c_[need * 0, need * .15, need]
     layers.append(['head', HV, HF, HC, 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
     # soft inner shade for every layer, then samples to paint the light bodies from
     class RawL:
@@ -243,7 +283,7 @@ def make(id_):
     names = [l[0] for l in layers]
     def paint(q, n, li, c):
         nm = names[li]
-        if nm not in ('head', 'neck', 'tunic', 'shawl', 'cloak'): return c
+        if nm not in ('head', 'neck', 'tunic', 'shawl', 'cloak') or (look.get('plain') and nm in (('tunic', 'shawl', 'cloak') if look['plain'] is True else look['plain'])): return c
         lum = c.mean(1, keepdims=True); base_ = look.get(dict(tunic='T', shawl='S', cloak='C').get(nm, ''), None)
         for p in shots[::-1]:
             g = p.at(nm, q, n)

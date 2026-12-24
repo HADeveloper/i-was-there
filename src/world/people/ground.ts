@@ -18,7 +18,7 @@ export class Ground {
   update() {
     const r = this.rig, on = r.near < 26 && r.group.visible; this.mesh.visible = on; if (!on || (r.near > 6 && this.skip++ % 3)) return; const y0 = r.group.position.y;
     this.bones.forEach((b, i) => {
-      b.getWorldPosition(v); const foot = i < 2, up = v.y - y0; let half = foot ? .15 : i === 2 ? .42 : .2; const reach = foot ? .16 : i === 2 ? .36 : .22, k = THREE.MathUtils.clamp(1 - (up - .06) / reach, 0, 1); half *= k > .02 ? .6 + .4 * k : 0;
+      b.getWorldPosition(v); const foot = i < 2, up = v.y - y0; let half = foot ? .15 : i === 2 ? .42 : .15; const reach = foot ? .16 : i === 2 ? .36 : .22, k = THREE.MathUtils.clamp(1 - (up - .06) / reach, 0, 1); half *= k > .02 ? .6 + .4 * k : 0;
       if (foot) { w.set(0, 0, .07).applyQuaternion(b.getWorldQuaternion(q)); v.x += w.x; v.z += w.z; }
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, c], j) => { const x = v.x + a! * half, z = v.z + c! * half; this.at.setXYZ(i * 4 + j, x, this.height(x, z, y0 + .3) + .012, z); });
     }); this.at.needsUpdate = true;
