@@ -134,10 +134,10 @@ export class Director {
   private async find(b: Beat) {
     const left = new Set<Spot>(b.spots!), need = b.need || left.size; let done = 0;
     while (done < need) {
-      this.hud.say(b.ask!, need > 1 ? `${done} of ${need}` : ''); let n = 0, hold = 0; const hint = this.set.assist ? 0 : 9; this.aim.kind = 'aim'; this.aim.p = 0;
+      this.hud.say(b.ask!, need > 1 ? `${done} of ${need}` : ''); let n = 0, hold = 0; const hint = this.set.assist ? 0 : [...left].some(q => { const sp = this.spec(q.at); return !sp.far && this.w.head.distanceTo(this.point(sp)) > 7; }) ? 2.5 : 9; this.aim.kind = 'aim'; this.aim.p = 0;
       const s = await this.until<Spot>(dt => {
         n += dt; let best: Spot | null = null, bd = 9; for (const q of left) { const sp = this.spec(q.at), p = this.point(sp), o = this.w.off(p), d = this.w.head.distanceTo(p), ok = o < (sp.far ? .1 : .3) && (sp.far || d < (sp.r ?? 3.4)); if (ok && o < bd) { bd = o; best = q; } }
-        const show = best ?? (n > hint ? [...left][0] : null); this.aim.on = !!show; if (show) this.aim.pos.copy(this.point(this.spec(show.at))); this.hud.aim(true, !!best); hold = best ? hold + dt : 0; this.aim.p = Math.min(1, hold / 1.1); return best && (hold > 1.1 || this.w.ctl.use) ? best : wait;
+        const show = best ?? (n > hint ? [...left][0] : null); this.aim.on = !!show; if (show) { const sp = this.spec(show.at); this.aim.pos.copy(this.point(sp)); this.aim.kind = !best && !sp.far && this.w.head.distanceTo(this.aim.pos) > (sp.r ?? 3.4) ? 'go' : 'aim'; if (this.aim.kind === 'go') this.aim.pos.y += .75; } this.hud.aim(true, !!best); hold = best ? hold + dt : 0; this.aim.p = Math.min(1, hold / 1.1); return best && (hold > 1.1 || this.w.ctl.use) ? best : wait;
       }).finally(() => { this.aim.on = false; this.hud.aim(false); this.hud.say(); });
       left.delete(s); done++; this.snd.sfx('ui_find', .5); if (s.text) await this.line({ t: 'think', text: s.text }); await this.all(s.beats);
     }
