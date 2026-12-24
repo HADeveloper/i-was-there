@@ -20,7 +20,7 @@ export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (vK > .5 && vK < 1.5) roughnessFactor = .11; else if (vK > 1.5) roughnessFactor = .75;')
       .replace('#include <normal_fragment_maps>', 'if (vK < .5) {\n#include <normal_fragment_maps>\n}');
   };
-  mat.customProgramCacheKey = () => 'face7';
+  mat.customProgramCacheKey = () => 'face8';
   const d = m.morphTargetDictionary ?? {}, w = m.morphTargetInfluences ?? [], put = (n: string, v: number) => { const i = d[n]; if (i !== undefined) w[i] = v; };
   return { set(p) {
     put('jaw', p.jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, p.blink + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
