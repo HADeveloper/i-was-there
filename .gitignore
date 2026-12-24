@@ -13,3 +13,4 @@ board/up
 dist
 node_modules
 public/stories/
+dist-pack

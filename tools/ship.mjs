@@ -1,0 +1,20 @@
+// Builds the game and leaves only what players need in dist/. node tools/ship.mjs [--no-build]  dist-pack/ is the same game in a few files.
+import { execSync } from 'child_process'; import fs from 'fs'; import path from 'path';
+if (!process.argv.includes('--no-build')) execSync('npx tsc --noEmit && npx vite build', { stdio: 'pipe' });
+const EXT = 'bin', D = 'dist', walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const index = JSON.parse(fs.readFileSync(`${D}/stories/index.json`)), staged = new Set(index.flatMap(b => (b.parts || [b]).filter(p => fs.existsSync(`content/world/${p.id}.json`)).map(p => p.id)));
+for (const b of index) { for (const p of b.parts || []) p.ready ||= staged.has(p.id); if (b.parts) b.ready = b.parts.some(p => p.ready); else b.ready = staged.has(b.id); } fs.writeFileSync(`${D}/stories/index.json`, JSON.stringify(index));
+for (const f of walk(D)) {
+  const r = path.relative(D, f), s = r.split('/'); let out = /\.woff$/.test(r) || /\.DS_Store|\.map$/.test(r);
+  if (s[0] === 'stories' && s.length > 2 && !(staged.has(s[1]) && (/story\.json$|\.mp3$/.test(r))) && s[2] !== 'cover.jpg') out = true;
+  if (out) fs.rmSync(f);
+}
+// One folder for ordinary hosting (dist/), and one of a few packs for places that take few files (dist-pack/).
+const fl = walk(D).map(f => ({ r: path.relative(D, f), n: fs.statSync(f).size })), P = 'dist-pack'; fs.rmSync(P, { recursive: true, force: true }); fs.mkdirSync(P + '/assets', { recursive: true });
+const type = r => ({ json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', glb: 'model/gltf-binary' })[r.split('.').pop()] || 'application/octet-stream';
+const group = r => /^library|audio\/(music|amb)\/library|^stories\/[^/]+$/.test(r) ? 'library' : /^world\//.test(r) ? 'world-' + r.split('/')[1] : /^audio/.test(r) ? 'sound' : /^stories\//.test(r) ? 'story-' + r.split('/')[1] : null, groups = {};
+for (const x of fl) { const g = group(x.r); if (g) (groups[g] ||= []).push(x); else if (!(/\.woff2$/.test(x.r) && !/-latin-\d/.test(x.r)) && x.r !== 'index.html') fs.copyFileSync(`${D}/${x.r}`, `${P}/${x.r}`); }
+const packs = []; for (const [g, xs] of Object.entries(groups)) { xs.sort((a, b) => (/json$/.test(b.r) - /json$/.test(a.r)) || a.n - b.n); let part = [], size = 0, k = 1; const flush = () => { if (!part.length) return; const url = `${g}${k > 1 ? '-' + k : ''}.${EXT}`; k++; fs.writeFileSync(`${P}/${url}`, Buffer.concat(part.map(x => fs.readFileSync(`${D}/${x.r}`)))); packs.push({ url, files: part.map(x => [x.r, x.n, type(x.r)]) }); part = []; size = 0; }; for (const x of xs) { if (size + x.n > 30e6) flush(); part.push(x); size += x.n; } flush(); }
+fs.writeFileSync(`${P}/packs.js`, fs.readFileSync('tools/pack-runtime.js', 'utf8').replace('/*PACKS*/[]', () => JSON.stringify(packs)));
+fs.writeFileSync(`${P}/index.html`, fs.readFileSync(`${D}/index.html`, 'utf8').replace(/<script type="module"/, '<script src="./packs.js"></script><script type="module"').replace(/ crossorigin/g, ''));
+const out = walk(P).map(f => ({ f: path.relative(P, f), n: fs.statSync(f).size })); console.log(`dist: ${fl.length} files, ${(fl.reduce((a, x) => a + x.n, 0) / 1e6).toFixed(1)} MB; dist-pack: ${out.length} files`); for (const x of out) console.log((x.n / 1e6).toFixed(2).padStart(7), x.f);
