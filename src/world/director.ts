@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { childArms } from './people/arms';
 import type { Sound } from '../audio';
 import type { Beat, Spot, Story } from '../story/types';
 import type { Animal, Flock, World } from './engine';
@@ -30,7 +31,7 @@ export class Director {
     this.t += dt; const c = this.w.ctl, h = this.hud; const talk = this.speaker; if (talk) talk.mouth(this.snd.mouth());
     if (h.choosing) { if (c.pick === 10 || c.pick === -10) h.move(c.pick / 10); else if (c.pick) h.confirm(c.pick - 1); else if (c.use && this.t - this.idle > .35) h.confirm(); } else if (c.use) this.skip = true;
     for (const k of [...this.tasks]) { const v = k.f(dt); if (v !== wait) { this.tasks.splice(this.tasks.indexOf(k), 1); k.ok(v); } }
-    this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
+    this.arms?.update(dt, this.t); this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
   }
   /** Leans in a little, as attention does, while you stand and look at whoever is talking. */
   private given = new Set<string>(); private tilt = 0; private see: THREE.Vector3 | null = null; private key: { pos: THREE.Vector3; set(v: number): void; remove(): void } | null = null; private keyed = 0;
@@ -57,7 +58,7 @@ export class Director {
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
   stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.zoom = 1; this.w.crouch(0); }
-  private clearAll() { this.key?.remove(); this.key = null; this.keyed = 0; this.halo?.remove(); this.halo = null; this.glow?.remove(); this.glow = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
+  private clearAll() { this.arms?.group.removeFromParent(); this.arms = null; this.armsAsked = false; this.key?.remove(); this.key = null; this.keyed = 0; this.halo?.remove(); this.halo = null; this.glow?.remove(); this.glow = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
     try {
@@ -77,7 +78,8 @@ export class Director {
   private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; this.past = { ...this.past, ...s, cast: { ...this.past.cast, ...s.cast }, animals: { ...this.past.animals, ...s.animals }, fires: { ...this.past.fires, ...s.fires } }; } }
   private pt(a: At) { if (typeof a === 'string' && a[0] === '@') return this.w.cast.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); if (typeof a === 'string' && a[0] === '~') return this.zoo.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); return this.w.at(a, this.place); }
   private yaw(from: THREE.Vector3, f: At | number | undefined, def = 0) { if (f === undefined) return def; if (typeof f === 'number') return this.w.placeYaw(this.place) + f * Math.PI / 180; const p = f === 'you' ? this.w.feet : this.pt(f); return Math.atan2(from.x - p.x, from.z - p.z); }
-  private carry(kind: string | null) { this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.27 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
+  private arms: Awaited<ReturnType<typeof childArms>> | null = null; private armsAsked = false; private kind: string | null = null;
+  private carry(kind: string | null) { const bare = !!kind && kind !== 'lamb'; if (bare && !this.armsAsked) { this.armsAsked = true; childArms(import.meta.env.BASE_URL).then(a => { if (this.stopped) return; this.arms = a; this.w.held.add(a.group); a.set(this.carried && this.kind !== 'lamb' ? 1 : 0); }).catch(e => console.warn('arms', e)); } this.kind = kind; this.arms?.set(bare ? 1 : 0); this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.2 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
 
   private async stage(k: string, how: string) {
     const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}, was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
