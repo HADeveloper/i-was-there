@@ -1,0 +1,5 @@
+{ "shots": [
+  { "name": "town", "story": "road", "beat": 24, "wait": 6, "secs": 5, "eye": [["guest_door", 5.5, 9, 3.2], ["guest_door", 3.2, 7, 2.2]], "look": [["guest_door", 0, 0, 1.7]], "fov": 38 },
+  { "name": "fire", "story": "shepherd", "beat": 2, "wait": 5, "secs": 5, "eye": [[-1.6, 4.6, 1.0], [-0.4, 4.0, 1.15]], "look": [[0, 0, 0.8]], "fov": 40 },
+  { "name": "manger", "story": "shepherd", "beat": 60, "wait": 7, "secs": 6, "eye": [["manger", -1.9, 2.4, 1.35], ["manger", -0.8, 1.5, 1.05]], "look": [["manger", 0.35, 0, 0.62]], "fov": [42, 34] }
+] }

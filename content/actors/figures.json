@@ -374,6 +374,15 @@
    ],
    "plain": true
   },
+  "child_face": {
+   "prompt": "a sharp close-up photograph of the face of a calm healthy boy about eighteen months old seen straight on, warm olive-brown skin, short soft dark curly hair, brown eyes open with a level gaze, mouth closed, bare neck and the neckline of a plain undyed linen tunic visible. Upright and symmetrical in the frame, face fills most of the picture. Soft even light, no hard shadows, plain mid-grey background, natural skin texture, photorealistic",
+   "cast": [],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
   "babe_face": {
    "prompt": "a sharp close-up photograph of a sleeping newborn baby boy's face seen straight on from directly above, warm olive-brown skin, a little soft dark hair, eyes gently closed, mouth closed, the head wrapped snugly in plain undyed linen bands with only the face showing. Upright and symmetrical in the frame, face fills most of the picture. Soft even light, no hard shadows, plain mid-grey background, natural skin texture, photorealistic",
    "cast": [],

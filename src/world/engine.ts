@@ -55,6 +55,8 @@ export class World {
   setTime(t: Time, s = 0) { if (t === this.time && s) return; this.time = t; this.land.setTime(t, s); this.town.setTime(t); }
 
   // You -----------------------------------------------------------------------------------------------------
+  /** The trailer's camera: takes the eyes over, used only by tools/film.mjs. */
+  film: ((c: THREE.PerspectiveCamera) => void) | null = null;
   put(p: THREE.Vector3, yaw: number, pitch = 0) { this.feet.copy(p); this.feet.y = this.ground.height(p.x, p.z, p.y + .6); this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0); this.snap = true; }
   yawTo(p: THREE.Vector3) { return Math.atan2(this.feet.x - p.x, this.feet.z - p.z); }
   /** Keep the player inside a shape for a while (a room during a quiet moment); null lets them go anywhere. */
@@ -79,7 +81,7 @@ export class World {
     if (xr) { this.rig.rotation.y = this.yaw; } else { this.rig.rotation.y = 0; const j = this.shake * .012; this.camera.position.set(Math.cos(this.bob) * amp * .6 + Math.sin(this.t * 71) * j, this.eye + Math.abs(Math.sin(this.bob)) * amp + Math.sin(this.t * 83) * j, 0); this.camera.rotation.set(this.pitch + Math.sin(this.t * 67) * j * .5, this.yaw, 0); }
     this.veilAt += Math.sign(this.veilTo - this.veilAt) * Math.min(Math.abs(this.veilTo - this.veilAt), dt * this.veilK); this.veil.material.opacity = this.veilAt; this.veil.visible = this.veilAt > .003;
     const zt = this.motion < .5 || xr ? 1 : this.zoom; if (Math.abs(zt - this.zoomAt) > .001) { this.zoomAt += (zt - this.zoomAt) * (1 - Math.exp(-dt * .9)); this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
-    const h = this.camera; h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
+    const h = this.camera; this.film?.(h); h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
   }
   crouch(v: number) { this.eye = EYE - v; }
   /** What it draws through: shade in corners, glow round flames, night eyes. Null draws straight to the screen, as headsets do. */
