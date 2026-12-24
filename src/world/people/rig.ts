@@ -241,21 +241,25 @@ export class Rig implements Person {
     const m = this.rest.get('sk0b')!.y, dm = [leg('L', m), leg('R', m)], hem = this.hemY, de = [leg('L', hem), leg('R', hem)], wind = Math.sin(this.t * 1.7 + this.seed * 5) * .008 + Math.sin(this.t * .83 + this.seed * 11) * .009;
     // kneeling: the cloth lies over the thighs, breaks at the knee and gathers on the ground; each strip is shortened to fit
     const kn = { L: this.p.get('shinL')!, R: this.p.get('shinR')! }, heel = { L: this.p.get('footL')!, R: this.p.get('footR')! }, down = clamp((.24 - (kn.L.y + kn.R.y) / 2) / .1, 0, 1);
+    this.seat = this.first ? +(this.cur === 'sit_ground') : damp(this.seat, +(this.cur === 'sit_ground'), 4, dt);
     for (let i = 0; i < SK; i++) {
       const th = i / SK * Math.PI * 2, o = new V(Math.sin(th), 0, Math.cos(th)), l = .5 + .42 * Math.sin(th), a = `sk${i}a`, b = `sk${i}b`, ra = this.rest.get(a)!, rb = this.rest.get(b)!, re = this.skEnd(i);
       const move = (D: THREE.Vector3[]) => { const v = new V().lerpVectors(D[1]!, D[0]!, l), u = v.dot(o), mx = Math.max(D[0]!.dot(o) * (l > .3 ? 1 : .6), D[1]!.dot(o) * (l < .7 ? 1 : .6)); return v.addScaledVector(o, Math.max(0, mx - u) * .85); };
       const R = this.at(a); const M = move(dm).add(rb).sub(Hr).applyQuaternion(yq).add(H), E = move(de).add(re).sub(Hr).applyQuaternion(yq).add(H); E.x += wind; if (E.y < .012) E.y = .012;
       if (down > 0) { const K = new V().lerpVectors(kn.R, kn.L, l), B = new V().lerpVectors(heel.R, heel.L, l), fw = o.z, side = o.x, hy = euler(0, this.last.hipR[1]!, 0, new Q()), at = (z: number, y: number, x: number) => new V(x, 0, 0).applyQuaternion(hy).add(new V().lerpVectors(B, K, z)).setY(y), flat = new V(0, 0, 1).applyQuaternion(hy);
         const z = .5 + .5 * fw, m1 = at(z, fw > .3 ? K.y + .075 : lerp(.13, K.y + .05, z), side * .13).addScaledVector(flat, fw > .3 ? .035 : fw < -.3 ? -.10 : 0), e1 = at(z, .012, side * .20).addScaledVector(flat, fw > .3 ? .115 : fw < -.3 ? -.17 : fw * .1); if (this.hemY > .25 && fw < -.3) { m1.copy(at(.32, .17, side * .12)); e1.copy(at(.12, .10, side * .13)); } M.lerp(m1, down); E.lerp(e1, down); }
+      // sitting on the ground with folded legs: the cloth is stretched over the knees and lies round her on the straw
+      if (this.seat > .01) { const K = new V().lerpVectors(kn.R, kn.L, l), B = new V().lerpVectors(heel.R, heel.L, l), fw = o.z, w = this.seat, ow = o.clone().applyQuaternion(yq), m1 = new V(), e1 = new V();
+        if (fw > .3) { m1.copy(K).addScaledVector(ow, .05); m1.y += .075 - .05 * (1 - Math.abs(o.x)); e1.lerpVectors(K, B, .75).addScaledVector(ow, .17).setY(.022); if (this.hemY > .25) e1.copy(m1).lerp(B, .22).setY(K.y - .07); } else if (fw > -.3) { m1.lerpVectors(H, K, .8).addScaledVector(ow, .09).setY(K.y * .8 + .03); e1.lerpVectors(H, K, .7).addScaledVector(ow, .17).setY(this.hemY > .25 ? .07 : .02); } else { m1.copy(H).addScaledVector(ow, .17).setY(.085); e1.copy(H).addScaledVector(ow, .25).setY(.015); } M.lerp(m1, w); E.lerp(e1, w); }
       const tm = this.skT[i]!, te = this.skT[i + SK]!; tm.lerp(M, Math.min(1, k * 1.5)); te.lerp(E, k); if (this.first) { tm.copy(M); te.copy(E); }
-      const du = a0.subVectors(tm, R).normalize(), r0 = a1.subVectors(rb, ra).normalize().applyQuaternion(yq), Qa = new Q().setFromUnitVectors(r0, du).multiply(yq); const la = ra.distanceTo(rb), lb = rb.distanceTo(re), sa = down > 0 ? lerp(1, clamp(R.distanceTo(tm) / la, .4, 1.1), down) : 1; this.set(a, Qa); this.b.get(a)!.scale.set(1, sa, 1);
-      const P = this.p.get(b)!.copy(rb).sub(ra).multiplyScalar(sa).applyQuaternion(Qa).add(R), sb = down > 0 ? lerp(1, clamp(P.distanceTo(te) / lb, .15, 1.1), down) : 1; this.b.get(b)!.scale.set(1, sb / sa, 1); const dl = a0.subVectors(te, P); if (dl.lengthSq() < 1e-6) dl.set(0, -1, 0); dl.normalize(); const r1 = a1.subVectors(re, rb).normalize().applyQuaternion(yq); this.set(b, new Q().setFromUnitVectors(r1, dl).multiply(yq));
+      const du = a0.subVectors(tm, R).normalize(), r0 = a1.subVectors(rb, ra).normalize().applyQuaternion(yq), Qa = new Q().setFromUnitVectors(r0, du).multiply(yq); const fit = Math.max(down, this.seat), la = ra.distanceTo(rb), lb = rb.distanceTo(re), sa = fit > 0 ? lerp(1, clamp(R.distanceTo(tm) / la, .4, 1.25), fit) : 1; this.set(a, Qa); this.b.get(a)!.scale.set(1, sa, 1);
+      const P = this.p.get(b)!.copy(rb).sub(ra).multiplyScalar(sa).applyQuaternion(Qa).add(R), sb = fit > 0 ? lerp(1, clamp(P.distanceTo(te) / lb, .15, 1.25), fit) : 1; this.b.get(b)!.scale.set(1, sb / sa, 1); const dl = a0.subVectors(te, P); if (dl.lengthSq() < 1e-6) dl.set(0, -1, 0); dl.normalize(); const r1 = a1.subVectors(re, rb).normalize().applyQuaternion(yq); this.set(b, new Q().setFromUnitVectors(r1, dl).multiply(yq));
     }
     void hq;
   }
   /** How far along she is with child, 0 to 1: Elisabeth always, Mary when the story says so. */
   womb: { value: number } | null = null; child(v: number) { if (this.womb) this.womb.value = clamp(v, 0, 1); }
-  hemY = .1; skR = .25; private skEnd(i: number) { const th = i / SK * Math.PI * 2; return new V(Math.sin(th) * this.skR, this.hemY, this.rest.get('hips')!.z + Math.cos(th) * this.skR); }
+  private seat = 0; hemY = .1; skR = .25; private skEnd(i: number) { const th = i / SK * Math.PI * 2; return new V(Math.sin(th) * this.skR, this.hemY, this.rest.get('hips')!.z + Math.cos(th) * this.skR); }
 
   private lookStep(dt: number, cam: THREE.Vector3 | null, dist: number, s: Shape) {
     const hp = this.p.get('head')!; let T = this.lookAt; const eye = this.d.hip * .93 + .88; void eye;
