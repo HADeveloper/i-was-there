@@ -6,7 +6,7 @@ export interface FaceDrive { set(p: FacePose): void }
 
 export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
   const mat = (own ? (m.material as THREE.MeshStandardMaterial).clone() : m.material) as THREE.MeshStandardMaterial; m.material = mat; const gaze = { value: new THREE.Vector2() }, open = { value: 0 }, shut = { value: 0 };
-  mat.side = THREE.DoubleSide; mat.roughness = .62; mat.metalness = 0; if (mat.map) { mat.map.anisotropy = 8; mat.bumpMap = mat.map; mat.bumpScale = 1.6; }
+  mat.side = THREE.DoubleSide; mat.roughness = .68; mat.metalness = 0; if (mat.map) { mat.map.anisotropy = 8; mat.bumpMap = mat.map; mat.bumpScale = 1.6; }
   mat.onBeforeCompile = s => {
     s.uniforms.uGaze = gaze; s.uniforms.uOpen = open; s.uniforms.uShut = shut;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -20,7 +20,7 @@ export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (vK > .5 && vK < 1.5) roughnessFactor = .11; else if (vK > 1.5) roughnessFactor = .75;')
       .replace('#include <normal_fragment_maps>', 'if (vK < .5) {\n#include <normal_fragment_maps>\n}');
   };
-  mat.customProgramCacheKey = () => 'face6';
+  mat.customProgramCacheKey = () => 'face7';
   const d = m.morphTargetDictionary ?? {}, w = m.morphTargetInfluences ?? [], put = (n: string, v: number) => { const i = d[n]; if (i !== undefined) w[i] = v; };
   return { set(p) {
     put('jaw', p.jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, p.blink + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
