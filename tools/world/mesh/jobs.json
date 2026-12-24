@@ -1,12 +1,12 @@
 {
 "defaults": {
 "figures": {
-"engine": "pixal",
+"engine": "trellis",
 "faces": 40000,
 "atlas": 2048
 },
 "things": {
-"engine": "pixal",
+"engine": "trellis",
 "faces": 24000,
 "atlas": 2048
 }
@@ -16,11 +16,6 @@
 "id": "mary",
 "kind": "figures",
 "height": 1.6
-},
-{
-"id": "joseph",
-"kind": "figures",
-"height": 1.72
 },
 {
 "id": "mattan",
@@ -33,39 +28,14 @@
 "height": 1.75
 },
 {
+"id": "joseph",
+"kind": "figures",
+"height": 1.72
+},
+{
 "id": "angel",
 "kind": "figures",
 "height": 1.88
-},
-{
-"id": "sheep",
-"kind": "things",
-"axis": "auto",
-"faces": 24000,
-"atlas": 2048,
-"height": 0.95
-},
-{
-"id": "babe",
-"kind": "things",
-"faces": 8000,
-"atlas": 1024,
-"length": 0.5
-},
-{
-"id": "tirzah",
-"kind": "figures",
-"height": 1.56
-},
-{
-"id": "elizabeth",
-"kind": "figures",
-"height": 1.58
-},
-{
-"id": "zechariah",
-"kind": "figures",
-"height": 1.7
 },
 {
 "id": "donkey",
@@ -84,6 +54,29 @@
 "height": 1.5
 },
 {
+"id": "camel",
+"kind": "things",
+"axis": "auto",
+"faces": 24000,
+"atlas": 2048,
+"height": 2.25
+},
+{
+"id": "tirzah",
+"kind": "figures",
+"height": 1.56
+},
+{
+"id": "elizabeth",
+"kind": "figures",
+"height": 1.58
+},
+{
+"id": "zechariah",
+"kind": "figures",
+"height": 1.7
+},
+{
 "id": "ardavan",
 "kind": "figures",
 "height": 1.72
@@ -94,14 +87,6 @@
 "height": 1.7
 },
 {
-"id": "camel",
-"kind": "things",
-"axis": "auto",
-"faces": 24000,
-"atlas": 2048,
-"height": 2.25
-},
-{
 "id": "herod",
 "kind": "figures",
 "height": 1.72
@@ -110,21 +95,6 @@
 "id": "priest",
 "kind": "figures",
 "height": 1.7
-},
-{
-"id": "lamb",
-"kind": "things",
-"axis": "auto",
-"faces": 24000,
-"atlas": 1024,
-"height": 0.42
-},
-{
-"id": "child",
-"kind": "things",
-"faces": 12000,
-"atlas": 1024,
-"height": 0.5
 },
 {
 "id": "man_a",
@@ -160,6 +130,36 @@
 "id": "guard",
 "kind": "figures",
 "height": 1.76
+},
+{
+"id": "babe",
+"kind": "things",
+"faces": 8000,
+"atlas": 1024,
+"length": 0.5
+},
+{
+"id": "child",
+"kind": "things",
+"faces": 12000,
+"atlas": 1024,
+"height": 0.5
+},
+{
+"id": "sheep",
+"kind": "things",
+"axis": "auto",
+"faces": 24000,
+"atlas": 2048,
+"height": 0.95
+},
+{
+"id": "lamb",
+"kind": "things",
+"axis": "auto",
+"faces": 24000,
+"atlas": 1024,
+"height": 0.42
 },
 {
 "id": "goat",

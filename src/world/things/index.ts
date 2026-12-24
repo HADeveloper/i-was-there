@@ -12,11 +12,11 @@ export interface Flock { alert(on?: boolean, to?: THREE.Vector3): void; scatter(
 export interface Things extends Part { flock(at: [number, number], n: number, radius: number): Flock; animal(kind: Kind | string, at: [number, number], yaw: number): Animal; prop(kind: string): THREE.Object3D; ids: string[] }
 // neck: how a bow of the head is shared between the two neck joints and the head
 const N: Record<Kind, Nature & { wool: number; curl: number }> = {
-  sheep: { speed: .8, run: 1.5, stride: .85, turn: 1.7, lift: .055, neck: [.95, .42, -.12], earsUp: 1, chew: 1, size: [.92, 1.06], side: 1, wool: 1, curl: 62 },
-  lamb: { speed: .6, run: 1.1, stride: .8, turn: 2.6, lift: .08, neck: [.95, .42, -.12], earsUp: 1, chew: .3, size: [.96, 1.04], side: 1, wool: .8, curl: 120 },
-  goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .42, -.12], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .4, curl: 90 },
-  donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .4, -.1], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .25, curl: 160 },
-  ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .4, .05], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .15, curl: 160 },
+  sheep: { speed: .8, run: 1.5, stride: .85, turn: 1.7, lift: .055, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.92, 1.06], side: 1, wool: 1, curl: 62 },
+  lamb: { speed: .6, run: 1.1, stride: .8, turn: 2.6, lift: .08, neck: [.95, .45, -.42], earsUp: 1, chew: .3, size: [.96, 1.04], side: 1, wool: .8, curl: 120 },
+  goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .4, curl: 90 },
+  donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .25, curl: 160 },
+  ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .15, curl: 160 },
   camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .3, curl: 70 },
 };
 const R = (a: number, b: number) => a + Math.random() * (b - a);
@@ -24,7 +24,7 @@ const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x -
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>();
-  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, k === 'sheep'); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
+  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, k === 'sheep', ctx.quality === 'high' ? { sheep: .026, lamb: .009 }[k as string] ?? 0 : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
     new GLTFLoader().loadAsync(`${url}props.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn('props missing', e))]);
   const f0 = layout.anchors.fold, y0 = f0.yaw * Math.PI / 180, ANGEL = new THREE.Vector3(f0.x + Math.sin(y0) * 21, f0.y + 8.5, f0.z + Math.cos(y0) * 21); ANGEL.y = land.height(ANGEL.x, ANGEL.z) + 8.5;
   const solids = land.solids, clear = (x: number, z: number, pad: number) => !solids.some(s => Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16 && inside(s, x, z, pad));
@@ -59,7 +59,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
         if (b.walking || b.mode === 'held' || seen && (near || (frame + i) % (d < 70 ? 2 : 5) === 0) || near && (frame + i) % 3 === 0 || !b.group.userData.on) { const gap = b.group.userData.gap ?? 0; b.update(Math.min(.1, dt + gap), feetEye, near); b.group.userData.gap = 0; b.group.userData.on = true; } else b.group.userData.gap = (b.group.userData.gap ?? 0) + dt;
         if (b.dead) { all.splice(i, 1); free.get(k)!.push(b.row); continue; }
         if (!b.group.parent || !(seen || d < 26)) continue; if (!root) b.group.updateWorldMatrix(true, false); const big = k === 'camel' || k === 'ox' || k === 'donkey' ? 1.8 : 1, lod = root ? 0 : d < (high ? 5 : 2) * big ? 0 : d < (high ? 15 : 8) * big ? 1 : 2;
-        W.copy(b.group.matrixWorld); b.herd.put(b.row, lod, W, b.tint);
+        W.copy(b.group.matrixWorld); b.herd.put(b.row, lod, W, b.tint); if (d < 4.6 && seen) b.herd.fluff(b.row, W, b.tint);
       }
       herds.forEach(h => h.end());
     },
