@@ -1,0 +1,8 @@
+node_modules
+dist
+.venv
+art/raw
+art/tmp
+*.log
+.DS_Store
+__pycache__

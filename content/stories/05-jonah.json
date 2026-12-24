@@ -1,0 +1,240 @@
+{
+  "id": "jonah", "order": 5,
+  "title": "The Hold of the Ship",
+  "ref": "Jonah 1", "read": "Jonah 1-3",
+  "place": "Joppa, and the open sea", "era": "about 760 BC",
+  "role": { "name": "Hanno", "line": "You are Hanno, a sailor on a trading ship bound for Tarshish, at the far end of the sea.", "src": "Jonah 1:5" },
+  "blurb": "A sailor on the ship to Tarshish, and the passenger who slept through the storm.",
+  "music": "harbour",
+  "cast": {
+    "you": { "name": "Hanno", "voice": "A sailor of about twenty-five, mid-low salty voice, easygoing and wry, rough from shouting over wind, close to the microphone, honest when frightened", "look": "" },
+    "narr": { "name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": "" },
+    "captain": { "name": "The captain", "voice": "A big barrel-chested man of fifty, booming bass, clipped orders, used to being obeyed over wind, decent underneath", "look": "a broad barrel-chested Phoenician sea captain of about fifty, dark weathered brown skin, thick black beard curled and shot with grey, a small bronze ring in one ear, a short faded indigo wool kilt and a heavy dark cloak pinned at one shoulder" },
+    "mago": { "name": "Mago", "voice": "A thin old man of sixty-five, reedy creaking tenor, fussy and superstitious, talks fast, funny without meaning to be", "look": "a wiry Phoenician steersman of about sixty-five, leathery dark brown face, almost toothless, wispy white beard, a conical faded red felt cap, strings of small blue faience amulets round his neck, bare chest, short undyed kilt", "imagined": true },
+    "paser": { "name": "Paser", "voice": "A frightened teenage boy of seventeen, cracking high voice, Egyptian, shouting", "look": "", "imagined": true },
+    "jonah": { "name": "Jonah", "voice": "A tired man of forty, quiet flat dry baritone, heavy and resigned, no fear in it, every word costs him something", "look": "a Hebrew man of about forty, gaunt brown face with dark circles under his eyes, untrimmed black beard, thick eyebrows, a plain brown wool head cloth and a good but travel-dusty striped brown cloak with blue-corded tassels at the corners" },
+    "trader": { "name": "The wool trader", "voice": "A brassy market woman of fifty, loud, throaty, amused, fast patter, loves a good story", "look": "a stout Syrian cloth trader woman of about fifty, broad laughing brown face, gold hoop earrings, dark hair under a patterned madder-red head scarf, layered fringed wool dress, bolts of coloured wool over one arm", "imagined": true }
+  },
+  "shots": {
+    "quay": { "prompt": "dawn on a rough stone landing in a small Iron Age harbour sheltered by a line of black rocks, a round-bellied wooden trading ship with one mast, one furled square sail and two long steering oars at the stern tied alongside, tall clay storage jars and linen-wrapped bales piled on the stones, a broad bearded captain in a dark cloak pointing from the deck, a wiry old man in a red felt cap sitting on a bale, soft low sun and sea haze", "cast": ["captain", "mago"], "fx": ["mist"], "amb": ["harbour", "gulls"] },
+    "mago_close": { "prompt": "close portrait of a wiry old sailor in a red felt cap at a harbour in soft morning light, holding a small open wooden box in both arms with four little painted clay figurines standing in it, looking at the camera with great seriousness, ship's ropes out of focus behind him", "cast": ["mago"], "fx": ["mist"], "amb": ["harbour", "gulls"], "talk": "mago" },
+    "fare": { "prompt": "first person view, my own two tanned rope-scarred sailor's hands held out from the bottom of the frame, palms up, holding a small pile of broken bits of silver, no coins, a gaunt man in a dusty striped brown cloak standing in front of me just letting go of the last piece, his face turned away to look back over his shoulder at the empty road leading inland from the harbour, soft morning light", "cast": ["jonah"], "fx": ["mist"], "amb": ["harbour", "gulls"] },
+    "open_sea": { "prompt": "view along the wooden deck of a round-bellied ancient trading ship from the stern toward the bow, one mast with one big patched undyed square sail full of wind, coiled ropes, clay jars lashed along the sides, calm blue open sea all around with no land, bright late-afternoon sun, on the far horizon to the right one thin dark line of cloud, two bare-chested sailors resting near the mast", "fx": ["motes"], "amb": ["sea_calm", "ship_creak"] },
+    "storm": { "from": "open_sea", "edit": "The same ship, deck and camera, now in a violent storm, dark as dusk. The bow is pitched steeply upward against a mountainous black-green wave higher than the mast, the square sail is torn to rags, white spray sheets across the deck, loose ropes fly in the wind, the sky is black cloud with one pale flicker of lightning. The two sailors cling to the mast, soaked, mouths open.", "fx": ["rain", "spray", "lightning"], "amb": ["sea_storm", "ship_groan"] },
+    "cargo": { "prompt": "first person view, my own two wet rope-scarred hands coming from the bottom of the frame heaving a tall pointed clay storage jar over the low wooden rail of a ship, black-green storm waves and white foam just below, another jar and a linen-wrapped bale already bobbing away in the water, driving rain, dim grey storm light", "fx": ["rain", "spray"], "amb": ["sea_storm", "ship_groan"] },
+    "captain_close": { "prompt": "close portrait of a broad bearded sea captain soaked through on a ship's deck in a storm, water streaming down his face and beard, grey half-light, shouting toward the camera, blurred ropes and a huge dark wave behind him", "cast": ["captain"], "fx": ["rain", "spray"], "amb": ["sea_storm", "ship_groan"], "talk": "captain" },
+    "hold": { "prompt": "first person view inside the cramped lowest hold of a wooden ship, my own wet right hand in the lower right of the frame holding up a small clay oil lamp whose flame is the only light, heavy curved timber ribs dripping with water, a few big clay jars wedged in ballast stones, and at the far end of the lamplight, curled up on a pile of folded sailcloth between two jars, a gaunt bearded man in a striped brown cloak, deeply asleep", "cast": ["jonah"], "fx": ["lamp"], "amb": ["hold_storm", "ship_groan"] },
+    "jonah_close": { "prompt": "close portrait of a gaunt bearded man in a soaked striped brown cloak standing on a ship's deck in a storm, dim grey light from one side, rain on his face, looking straight at the camera, exhausted, completely calm, out-of-focus wet ropes and dark sea behind him", "cast": ["jonah"], "fx": ["rain", "spray"], "amb": ["sea_storm", "ship_groan"], "talk": "jonah" },
+    "lots": { "prompt": "first person view looking down on a wet ship's deck in dim storm light, my own right fist, rope-scarred and dripping, held out closed palm-up from the bottom of the frame above a dark wooden bowl, directly opposite me one other man's closed fist at the end of a striped brown wool sleeve, and one more closed fist on the left with a bronze ring on it, rain on the planks", "fx": ["rain"], "amb": ["sea_storm", "ship_groan"] },
+    "lots_open": { "from": "lots", "edit": "The same deck, camera, bowl and arms. All three hands are now open, palms up. In my own palm at the bottom lies a plain white pebble. In the palm on the left lies a plain white pebble. In the palm directly opposite me, at the end of the striped brown sleeve, lies a single black pebble.", "fx": ["rain"], "amb": ["sea_storm", "ship_groan"] },
+    "rowing": { "prompt": "first person view, my own two wet hands with raw red knuckles gripping the thick wooden handle of a long ship's oar from the bottom of the frame, the wide bare back of another rower straining just in front of me, over the low rail a wall of black-green storm water, and very far away between two waves a thin dark line of land, driving rain, grey light", "fx": ["rain", "spray"], "amb": ["sea_storm", "ship_groan"] },
+    "rail": { "prompt": "first person view at the low side rail of a ship in a violent dark storm, my own two wet hands reaching from the bottom of the frame and gripping the striped brown cloak of a gaunt bearded man who sits on the rail facing me with his back to the raging sea, his eyes on mine, calm and unafraid, a broad bearded captain holding him by the other arm on the left, spray exploding behind them, one cold shaft of light", "cast": ["jonah", "captain"], "fx": ["rain", "spray", "lightning"], "amb": ["sea_storm", "ship_groan"] },
+    "calm": { "from": "open_sea", "edit": "The same ship, deck and camera, immediately after a storm. The sea is now perfectly flat in every direction, still as polished bronze, mirroring the whole sky like glass out to a far horizon. Enormous dark storm clouds are parting overhead and one vast sheet of warm golden evening light pours through onto the water. The square sail hangs in wet rags, reflected perfectly. The deck is soaked, stripped bare of jars and shining. A small clay brazier of glowing coals stands near the mast, and four soaked sailors kneel around it with their heads bowed.", "fx": ["motes"], "amb": ["sea_still", "drips"] },
+    "trader_close": { "prompt": "close portrait of a stout laughing cloth trader woman in a red patterned head scarf standing at her stall on a sunny stone quay, folded bolts of deep red, blue and undyed wool stacked beside her, the masts of moored single-sailed wooden ships out of focus behind her, bright spring morning light, leaning toward the camera as if sharing gossip", "cast": ["trader"], "fx": ["dust"], "amb": ["harbour", "gulls", "market"], "talk": "trader" }
+  },
+  "beats": [
+    { "t": "shot", "to": "quay", "how": "fade" },
+    { "t": "think", "text": "Joppa. Oil, wine, and forty bales of somebody's best linen, all of it for Tarshish. That's a year there and back, if the sea likes you." },
+    { "t": "say", "who": "captain", "text": "Hanno! Those jars won't walk aboard by themselves!" },
+    { "t": "act", "kind": "pull", "ask": "Haul the jars aboard", "at": "the clay jars on the landing", "n": 5, "sfx": "rope_haul" },
+    { "t": "say", "who": "mago", "shot": "mago_close", "text": "Not that box! I'll carry that one myself. Those are my gods." },
+    { "t": "say", "who": "you", "text": "All of them?" },
+    { "t": "say", "who": "mago", "shot": "mago_close", "text": "This one's wind. This one's rocks. This one's Egyptian, to be polite. And him, he was in the box when I bought it. I don't know what he does. I'm not going to be the one who leaves him behind." },
+    { "t": "choice", "ask": "Ask old Mago", "options": [
+      { "text": "“Which one do you trust?”", "beats": [
+        { "t": "say", "who": "you", "text": "Which one do you trust?" },
+        { "t": "say", "who": "mago", "shot": "mago_close", "text": "Trust? I feed them. It isn't the same thing." } ] },
+      { "text": "“Which one does storms?”", "beats": [
+        { "t": "say", "who": "you", "text": "Which one does storms?" },
+        { "t": "say", "who": "mago", "shot": "mago_close", "text": "Him with the broken nose. He got that in a storm." } ] }
+    ] },
+    { "t": "say", "who": "captain", "shot": "quay", "text": "Passenger! Hanno, take the man's fare." },
+    { "t": "shot", "to": "fare", "how": "walk" },
+    { "t": "think", "text": "He doesn't ask the price twice. Everybody asks the price twice." },
+    { "t": "act", "kind": "hold", "ask": "Weigh the silver in your hands", "at": "the bits of silver", "s": 3, "sfx": "silver" },
+    { "t": "say", "who": "you", "text": "It's all here. More than all. Have you got family in Tarshish?" },
+    { "t": "wait", "s": 2 },
+    { "t": "think", "text": "He's watching the road, as if somebody's coming down it. There's nobody on the road." },
+    { "t": "narr", "text": "So he paid the fare and went aboard to sail for Tarshish, away from the presence of the LORD.", "src": "Jonah 1:3" },
+    { "t": "shot", "to": "open_sea", "how": "fade" },
+    { "t": "music", "id": "sea_road" },
+    { "t": "act", "kind": "pull", "ask": "Haul the sail tight", "at": "the big square sail", "n": 4, "sfx": "sail_haul" },
+    { "t": "say", "who": "mago", "text": "I asked your passenger who he's running from. He says, his God." },
+    { "t": "say", "who": "you", "text": "He told you that?" },
+    { "t": "say", "who": "mago", "text": "Plain as bread. Some little god of the hills, I expect. Get out past the second headland and they can't see you." },
+    { "t": "say", "who": "you", "text": "Where is he now?" },
+    { "t": "say", "who": "mago", "text": "Down below, right at the bottom. He looked like a man who hadn't slept since the new moon." },
+    { "t": "music", "id": "none" },
+    { "t": "wait", "s": 1.5 },
+    { "t": "think", "text": "The wind's dropped. It's gone cold." },
+    { "t": "look", "ask": "Something's changed. Find it", "need": 1, "spots": [
+      { "id": "line", "at": "the thin dark line of cloud on the horizon at the right", "beats": [
+        { "t": "say", "who": "you", "text": "Mago. Was that there before?" },
+        { "t": "say", "who": "mago", "text": "No. And it's coming the wrong way." } ] }
+    ] },
+    { "t": "wait", "s": 1.5 },
+    { "t": "sfx", "id": "thunder" },
+    { "t": "shot", "to": "storm", "how": "flash" },
+    { "t": "music", "id": "storm" },
+    { "t": "narr", "text": "Then the LORD hurled a great wind upon the sea, and such a violent storm arose that the ship was in danger of breaking apart.", "src": "Jonah 1:4" },
+    { "t": "say", "who": "captain", "shot": "captain_close", "text": "Get that sail down! Get it down before it takes the mast!" },
+    { "t": "shot", "to": "storm", "how": "cut" },
+    { "t": "act", "kind": "pull", "ask": "Drag the sail down!", "at": "the torn sail", "n": 6, "sfx": "sail_haul" },
+    { "t": "say", "who": "paser", "text": "Amun! Amun, hear me!" },
+    { "t": "say", "who": "mago", "text": "Baal of the heights! Lady of Tyre! Whichever of you is awake!" },
+    { "t": "choice", "ask": "Everyone is praying", "options": [
+      { "text": "“Melqart! Lord of my city!”", "beats": [
+        { "t": "say", "who": "you", "text": "Melqart! Lord of my city! Melqart!" },
+        { "t": "think", "text": "The wind takes the name out of my mouth and throws it away." } ] },
+      { "text": "Open your mouth, and find no name", "beats": [
+        { "t": "think", "text": "I open my mouth. I can't think of anyone who'd be listening." } ] }
+    ] },
+    { "t": "say", "who": "captain", "shot": "captain_close", "text": "She's too heavy! Throw it over! All of it, everything we've got!" },
+    { "t": "shot", "to": "cargo", "how": "cut" },
+    { "t": "act", "kind": "strike", "ask": "Heave the cargo over the side", "at": "the clay jar on the rail", "n": 5, "sfx": "splash_big" },
+    { "t": "think", "text": "There goes the oil. There goes the wine. There goes my whole year." },
+    { "t": "say", "who": "mago", "text": "Wait! Hanno, wait! Did you throw a little box?" },
+    { "t": "wait", "s": 1 },
+    { "t": "say", "who": "you", "text": "Mago. I'm sorry." },
+    { "t": "say", "who": "mago", "text": "Did they float?" },
+    { "t": "say", "who": "you", "text": "No." },
+    { "t": "say", "who": "captain", "shot": "captain_close", "text": "I count one short! Where's the passenger? Hanno, bring a lamp!" },
+    { "t": "shot", "to": "hold", "how": "walk" },
+    { "t": "act", "kind": "steady", "ask": "Keep the lamp alight", "at": "the lamp flame", "s": 5 },
+    { "t": "look", "ask": "Find the passenger", "need": 1, "spots": [
+      { "id": "sleeper", "at": "the man asleep between the jars", "beats": [ { "t": "think", "text": "He's asleep. We're coming apart, and he's asleep, like a child in its own bed." } ] },
+      { "id": "ribs", "at": "the dripping ship's timbers", "beats": [ { "t": "think", "text": "The seams are opening. I can put my thumb in that one." } ] }
+    ] },
+    { "t": "act", "kind": "strike", "ask": "Shake him by the shoulder", "at": "the sleeping man's shoulder", "n": 3, "sfx": "cloth_shake" },
+    { "t": "say", "who": "captain", "text": "How can you sleep? Get up and call upon your God. Perhaps this God will consider us, so that we may not perish.", "src": "Jonah 1:6" },
+    { "t": "wait", "s": 2 },
+    { "t": "think", "text": "He doesn't call. He just looks up at us, as if he'd been expecting somebody." },
+    { "t": "shot", "to": "storm", "how": "cut" },
+    { "t": "say", "who": "mago", "text": "Let us cast lots to find out who is responsible for this calamity that is upon us.", "src": "Jonah 1:7" },
+    { "t": "shot", "to": "lots", "how": "cut" },
+    { "t": "music", "id": "lots" },
+    { "t": "think", "text": "A pebble for every man. One of them's black. I can feel mine, and I can't tell." },
+    { "t": "act", "kind": "hold", "ask": "Open your hand", "at": "your own closed fist", "s": 3, "sfx": "pebbles", "to": "lots_open" },
+    { "t": "look", "ask": "Find the black stone", "need": 1, "spots": [
+      { "id": "black", "at": "the black pebble in the open hand opposite", "beats": [ { "t": "think", "text": "It's him. And he isn't even surprised." } ] },
+      { "id": "mine", "at": "the white pebble in my own palm", "beats": [ { "t": "think", "text": "White. Mine's white. I can breathe." } ] }
+    ] },
+    { "t": "narr", "text": "So they cast lots, and the lot fell on Jonah.", "src": "Jonah 1:7" },
+    { "t": "say", "who": "captain", "shot": "captain_close", "text": "What is your occupation, and where have you come from? What is your country, and who are your people?", "src": "Jonah 1:8" },
+    { "t": "say", "who": "jonah", "shot": "jonah_close", "text": "I am a Hebrew.", "src": "Jonah 1:9" },
+    { "t": "say", "who": "jonah", "text": "I worship the LORD, the God of the heavens, who made the sea and the dry land.", "src": "Jonah 1:9" },
+    { "t": "wait", "s": 1.2 },
+    { "t": "say", "who": "mago", "shot": "storm", "text": "The sea. He ran away from the God who made the sea... on a boat?" },
+    { "t": "say", "who": "captain", "shot": "captain_close", "text": "What have you done?", "src": "Jonah 1:10" },
+    { "t": "shot", "to": "storm", "how": "cut" },
+    { "t": "sfx", "id": "wave_crash" },
+    { "t": "act", "kind": "hold", "ask": "Hold on! Here comes another one", "at": "the ship's mast", "s": 4 },
+    { "t": "say", "who": "you", "shot": "jonah_close", "text": "What must we do to you to calm this sea for us?", "src": "Jonah 1:11" },
+    { "t": "say", "who": "jonah", "shot": "jonah_close", "text": "Pick me up,", "src": "Jonah 1:12" },
+    { "t": "say", "who": "jonah", "text": "and cast me into the sea, so it may quiet down for you. For I know that I am to blame for this violent storm that has come upon you.", "src": "Jonah 1:12" },
+    { "t": "choice", "ask": "Say something", "options": [
+      { "text": "“No. We can row for it.”", "beats": [
+        { "t": "say", "who": "you", "text": "No. There's land that way. We can row for it." },
+        { "t": "say", "who": "captain", "shot": "captain_close", "text": "You heard him! Get the oars out!" } ] },
+      { "text": "“Captain? He means it.”", "beats": [
+        { "t": "say", "who": "you", "text": "Captain? He means it." },
+        { "t": "say", "who": "captain", "shot": "captain_close", "text": "So do I. I've never drowned a passenger. Get the oars out!" } ] }
+    ] },
+    { "t": "shot", "to": "rowing", "how": "cut" },
+    { "t": "music", "id": "storm" },
+    { "t": "act", "kind": "row", "ask": "Row for the land!", "n": 12, "sfx": "oar_stroke" },
+    { "t": "say", "who": "mago", "text": "I can see the shore!" },
+    { "t": "say", "who": "you", "text": "Is it getting closer?" },
+    { "t": "say", "who": "mago", "text": "I said I can see it!" },
+    { "t": "act", "kind": "row", "ask": "Row harder!", "n": 10, "sfx": "oar_stroke" },
+    { "t": "sfx", "id": "oar_snap" },
+    { "t": "narr", "text": "But they could not, for the sea was raging against them more and more.", "src": "Jonah 1:13" },
+    { "t": "shot", "to": "rail", "how": "fade" },
+    { "t": "say", "who": "captain", "text": "Please, O LORD, do not let us perish on account of this man's life! Do not charge us with innocent blood! For You, O LORD, have done as You pleased.", "src": "Jonah 1:14" },
+    { "t": "think", "text": "That's not Melqart he's calling. That's the passenger's God." },
+    { "t": "choice", "ask": "His cloak is in your hands", "options": [
+      { "text": "“I'm sorry.”", "beats": [
+        { "t": "say", "who": "you", "text": "I'm sorry. I'm so sorry." },
+        { "t": "think", "text": "He nods. He's the only man on this ship who isn't shaking." } ] },
+      { "text": "Hold on a moment longer", "beats": [
+        { "t": "think", "text": "He puts his hand over mine. His is steady. Mine isn't." } ] }
+    ] },
+    { "t": "act", "kind": "hold", "ask": "Lift him with the others, and let go", "at": "the man's striped cloak", "s": 4 },
+    { "t": "music", "id": "none" },
+    { "t": "sfx", "id": "splash_man" },
+    { "t": "shot", "to": "calm", "how": "flash" },
+    { "t": "wait", "s": 4 },
+    { "t": "narr", "text": "And the raging sea grew calm.", "src": "Jonah 1:15" },
+    { "t": "wait", "s": 2 },
+    { "t": "think", "text": "I can hear the water dripping off the ropes." },
+    { "t": "say", "who": "mago", "text": "Nobody move. Nobody touch anything." },
+    { "t": "look", "ask": "Look for him", "need": 2, "spots": [
+      { "id": "water", "at": "the flat shining sea beside the ship", "beats": [ { "t": "think", "text": "Nothing. Not a hand. Not a ring on the water." } ] },
+      { "id": "horizon", "at": "the far horizon under the golden light", "beats": [ { "t": "think", "text": "I can see all the way to the edge of the world, and he isn't in it." } ] }
+    ] },
+    { "t": "music", "id": "vow" },
+    { "t": "narr", "text": "Then the men feared the LORD greatly, and they offered a sacrifice to the LORD and made vows to Him.", "src": "Jonah 1:16" },
+    { "t": "say", "who": "mago", "text": "What do you say to Him? I only know how to talk to the small ones." },
+    { "t": "say", "who": "captain", "text": "Say what you mean, I suppose. He seems to hear." },
+    { "t": "act", "kind": "hold", "ask": "Kneel by the coals with the others", "at": "the glowing coals by the mast", "s": 5, "sfx": "coals" },
+    { "t": "choice", "ask": "Make your vow", "options": [
+      { "text": "“I'll find out who You are.”", "beats": [
+        { "t": "say", "who": "you", "text": "LORD. God of the sea and the dry land. If You bring me home, I'll find out who You are." } ] },
+      { "text": "“I won't forget the man.”", "beats": [
+        { "t": "say", "who": "you", "text": "LORD. God of the sea and the dry land. I won't forget the man. Please don't You forget him either." } ] }
+    ] },
+    { "t": "wait", "s": 2 },
+    { "t": "music", "id": "harbour" },
+    { "t": "shot", "to": "trader_close", "how": "fade" },
+    { "t": "narr", "text": "The next spring, on the quay at Tyre." },
+    { "t": "say", "who": "trader", "text": "Good Assyrian wool, sailor! Straight off the Nineveh road. The news comes free, and the news is better than the wool." },
+    { "t": "say", "who": "you", "text": "Go on, then." },
+    { "t": "say", "who": "trader", "text": "A Hebrew walks into Nineveh. Nineveh! All by himself, no sword, and he stands in the street and shouts..." },
+    { "t": "say", "who": "trader", "text": "Forty more days and Nineveh will be overturned!", "src": "Jonah 3:4" },
+    { "t": "say", "who": "you", "text": "And they killed him." },
+    { "t": "say", "who": "trader", "text": "They believed him! The king got off his throne and sat down in the ashes. They put sackcloth on the cows!" },
+    { "t": "choice", "ask": "Ask the trader", "options": [
+      { "text": "“And after forty days?”", "beats": [
+        { "t": "say", "who": "you", "text": "And after forty days?" },
+        { "t": "say", "who": "trader", "text": "Does this wool look burnt to you? The city's still standing. They were sorry, and his God let them live." } ] },
+      { "text": "“On the cows?”", "beats": [
+        { "t": "say", "who": "you", "text": "On the cows?" },
+        { "t": "say", "who": "trader", "text": "On the cows. By order of the king. And it worked! Not a brick fell. His God let them live." } ] }
+    ] },
+    { "t": "say", "who": "trader", "text": "Now here's the part nobody believes. They say he got there by fish. Went over the side of a ship, and a great fish had him, three days, and spat him out on a beach." },
+    { "t": "music", "id": "none" },
+    { "t": "wait", "s": 2 },
+    { "t": "say", "who": "you", "text": "Striped cloak. Doesn't say much." },
+    { "t": "say", "who": "trader", "text": "That's him. That's Jonah. How would you know?" },
+    { "t": "say", "who": "you", "text": "I was there." },
+    { "t": "say", "who": "trader", "text": "In the fish?" },
+    { "t": "say", "who": "you", "text": "On the ship." },
+    { "t": "wait", "s": 1.5 },
+    { "t": "shot", "to": "calm", "how": "fade" },
+    { "t": "music", "id": "vow" },
+    { "t": "think", "text": "He's alive. All that time we were looking for him on top of the water." },
+    { "t": "act", "kind": "hold", "ask": "Lean on the rail and listen", "at": "the flat shining sea beside the ship", "s": 4, "sfx": "deep_water" },
+    { "t": "narr", "text": "From inside the fish, Jonah prayed to the LORD his God.", "src": "Jonah 2:1" },
+    { "t": "say", "who": "jonah", "text": "In my distress I called to the LORD, and He answered me.", "src": "Jonah 2:2" },
+    { "t": "say", "who": "jonah", "text": "But I, with the voice of thanksgiving, will sacrifice to You. I will fulfill what I have vowed. Salvation is from the LORD!", "src": "Jonah 2:9" }
+  ],
+  "end": {
+    "scripture": [
+      "Jonah paid his fare at Joppa and sailed for Tarshish to get away from the LORD (Jonah 1:3).",
+      "In the storm each sailor cried out to his own god, and they threw the cargo overboard while Jonah slept below (Jonah 1:5).",
+      "The captain woke him, the lot fell on him, and he told them to throw him into the sea (Jonah 1:6-12).",
+      "The sailors tried to row back to land first. They prayed not to be blamed for his life (Jonah 1:13-14).",
+      "The sea grew calm, and the sailors feared the LORD, offered a sacrifice and made vows (Jonah 1:15-16).",
+      "Jonah spent three days inside a great fish, then went to Nineveh. The people believed God, and even the animals wore sackcloth (Jonah 1:17-3:10).",
+      "Everything Jonah says here is quoted from the book."
+    ],
+    "imagined": [
+      "Hanno, Mago, Paser and the wool trader. The Bible doesn't name any of the sailors.",
+      "Mago's box of gods, and the talk while loading and rowing.",
+      "Who asked each question. The Bible says the sailors spoke together, so we gave their words to Mago, Hanno and the captain.",
+      "The words of the sailors' vows, and the pebbles. The text says only that they made vows, and that they cast lots.",
+      "Hanno hearing about Jonah in Tyre. The Bible doesn't say whether the sailors ever found out."
+    ],
+    "ask": "The sailors tried hard to save Jonah, even after he told them it was his fault. Why do you think they did?"
+  }
+}
