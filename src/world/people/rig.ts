@@ -131,7 +131,7 @@ export class Rig implements Person {
 
   /** The pose as it stands now; while walking the resting attitude gives way to an even, open one. */
   private still(t: number): Shape {
-    const A = shape(this.cur, this.d, t, this.seed, this.id), g = this.path && this.startWait <= 0 ? 1 : 0; this.go = damp(this.go, g, 5, this.dt); if (this.go < .01 || (this.cur !== 'stand' && this.cur !== 'hold')) return A;
+    const A = shape(this.cur, this.d, t, this.seed, this.id, this.womb?.value ?? 0), g = this.path && this.startWait <= 0 ? 1 : 0; this.go = damp(this.go, g, 5, this.dt); if (this.go < .01 || (this.cur !== 'stand' && this.cur !== 'hold')) return A;
     const B = shape(this.cur, this.d, t, this.seed), k = this.go, o: Shape = { ...A }; for (const n of ['hips', 'hipR', 'spine', 'chest', 'head', 'clav', 'footL', 'footR', 'kneeL', 'kneeR'] as const) o[n] = mix(A[n], B[n], k);
     if (this.cur === 'stand') { const h = (a: Hand, b: Hand): Hand => ({ sp: 0, at: mix(a.at, b.at, k), pole: mix(a.pole, b.pole, k), rot: mix(a.rot, b.rot, k), curl: lerp(a.curl, b.curl, k) }); o.L = h(A.L, B.L); o.R = h(A.R, B.R); } return o;
   }
@@ -253,6 +253,8 @@ export class Rig implements Person {
     }
     void hq;
   }
+  /** How far along she is with child, 0 to 1: Elisabeth always, Mary when the story says so. */
+  womb: { value: number } | null = null; child(v: number) { if (this.womb) this.womb.value = clamp(v, 0, 1); }
   hemY = .1; skR = .25; private skEnd(i: number) { const th = i / SK * Math.PI * 2; return new V(Math.sin(th) * this.skR, this.hemY, this.rest.get('hips')!.z + Math.cos(th) * this.skR); }
 
   private lookStep(dt: number, cam: THREE.Vector3 | null, dist: number, s: Shape) {

@@ -42,7 +42,7 @@ function atEase(s: Shape, d: Dims, t: number, seed: number, id: string, sh: numb
   if (o.R === 'cloth') { const b = Math.sin(t * 2.1) * Math.max(0, Math.sin(t * .35 + seed)); s.R.at[0]! += b * .05; s.R.at[1]! += b * .02; }        // wiping her hand on her dress, now and then
   turnBody(s, o.turn);
 }
-export function shape(pose: Pose, d: Dims, t: number, seed: number, id = ''): Shape {
+export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', womb = 0): Shape {
   const k = d.k, out = Math.max(.12, (d.robe * .62 + .05 - d.shoulder) / d.arm), a = d.ankle;
   const w = Math.sin(t * .23 + seed * 7) * .7 + Math.sin(t * .11 + seed * 3) * .3, sh = Math.tanh(w * 2.2);   // slow shift from one leg to the other
   const hang = (s: number) => hand(0, [out, -.95, .1 + .02 * Math.sin(t * .5 + s + seed)], [.3, -.1, -1], [.05, 0, 0], .3);
@@ -54,7 +54,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = ''): Sh
   const seat = .44, thighs = d.thigh, shin = d.shin;
   const p = pose as Pose | Heaven;
   switch (p) {
-    case 'stand': if (id) atEase(s, d, t, seed, id, sh); break;
+    case 'stand': if (id) atEase(s, d, t, seed, id, sh); if (womb) { s.L.at[2]! += womb * .12; s.R.at[2]! += womb * .10; s.R.at[1]! -= womb * .05; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
     case 'sit': {
       s.plant = false; s.hips = [0, seat + d.robeHip * .55, -.04]; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, sh * .02]; s.chest = [.1, 0, 0]; s.head = [-.12, 0, 0];
       const z = thighs + d.hipZ - .02; s.footL = [.13 * k, a, z, 0, .2]; s.footR = [-.12 * k, a, z - .07, 0, -.16]; s.kneeL = [.32, .6, 1]; s.kneeR = [-.32, .6, 1];

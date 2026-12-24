@@ -16,10 +16,11 @@ export function soften(fragment: string) {
 const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 
-export function wear(m: THREE.SkinnedMesh) {
-  const mat = m.material as THREE.MeshStandardMaterial; if (!m.geometry.attributes._k || !mat.map) return; mat.map.anisotropy = 8; mat.metalness = 0; mat.shadowSide = THREE.BackSide;
+export function wear(m: THREE.SkinnedMesh, asleep = false, child?: { value: number }): { value: number } | null {
+  const breath = { value: 0 };
+  const mat = m.material as THREE.MeshStandardMaterial; if (!m.geometry.attributes._k || !mat.map) return null; mat.map.anisotropy = 8; mat.metalness = 0; mat.shadowSide = THREE.BackSide;
   mat.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _k; varying float vK; varying vec3 vP, vPN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = _k; vP = position; vPN = normal;');
+    s.uniforms.uBreath = breath; if (child) s.uniforms.uChild = child; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _k; varying float vK; varying vec3 vP, vPN; uniform float uBreath;' + (child ? ' uniform float uChild;' : '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (child ? '\n if (uChild > 0. && _k > .6 && _k < 1.4) { float sy = position.y > .95 ? .12 : .16, h = uChild * .13 * exp(-pow(position.x / .125, 2.) - pow((position.y - .95) / sy, 2.)) * smoothstep(.0, .09, position.z); objectNormal = normalize(objectNormal + vec3(2. * position.x / .0156 * h, 2. * (position.y - .95) / (sy * sy) * h, 0.) * max(objectNormal.z, 0.)); }' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = _k; vP = position; vPN = normal;' + (asleep ? ' { float b = sin(uBreath * 3.1) * .5 + .5; transformed.y += b * b * .0032 * smoothstep(.02, .09, position.y) * exp(-pow((position.z + .02) / .075, 2.)); }' : '') + (child ? ' if (uChild > 0. && _k > .6 && _k < 1.4) { float w = exp(-pow(position.x / .125, 2.) - pow((position.y - .95) / (position.y > .95 ? .12 : .16), 2.)) * smoothstep(.0, .09, position.z); transformed.z += uChild * .13 * w; transformed.x += uChild * .22 * position.x * w; }' : ''));
     s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vK; varying vec3 vP, vPN; float vSoft; ${NOISE}
       float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 3300.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -28,7 +29,7 @@ export function wear(m: THREE.SkinnedMesh) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00028, hy = dFdy(wv) * .00028; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
   };
-  mat.customProgramCacheKey = () => 'wear5';
+  mat.customProgramCacheKey = () => 'wear6' + asleep + !!child; return breath;
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
