@@ -100,11 +100,11 @@ def shofar(secs, k, f0=None, jump=None, rough=1.0):
     x *= 1 + .16 * rough * np.clip(smooth(r, n, 2.5), 0, 1) * np.sin(ph / 2); w = filt(r.normal(size=n), 'band', [600, 5200]) * (.12 + .3 * np.exp(-t / .06)) * amp
     x = np.tanh((x + w * 1.2) * .9); return filt(filt(x, 'high', 180), 'low', 6500) * env(n, .004, .06, 1)
 def heartbeat(k):
-    n = int(3.5 * SR); o = np.zeros(n)
-    for b in range(4):
+    n = int(2.75 * SR); o = np.zeros(n)                    # three beats in 2.6 s: the game plays it again every 2.6 s, so the pulse goes on
+    for b in range(3):
         for at, f, a, d in ((.03, 58, 1, .11), (.34, 72, .62, .085)):
             m = int(.4 * SR); t = np.arange(m) / SR; p = TAU * (f * t + 30 * .03 * (1 - np.exp(-t / .03))); x = (np.sin(p) + .45 * np.sin(2 * p) + .14 * np.sin(3 * p)) * np.minimum(1, t / .006) * np.exp(-t / d) * a
-            x += filt(rng((k, b, at)).normal(size=m), 'low', 240) * np.exp(-t / .03) * .5 * a; place(o, x, b * .84 + at, [1, .96, 1, .93][b])
+            x += filt(rng((k, b, at)).normal(size=m), 'low', 240) * np.exp(-t / .03) * .5 * a; place(o, x, b * 2.6 / 3 + at, [1, .95, .98][b])
     return np.tanh(filt(o, 'low', 520) * 1.1)
 def best(i, kind='sfx'):
     import json; P = os.path.join(RAW, 'picks.json'); p = json.load(open(P)) if os.path.exists(P) else {}

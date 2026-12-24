@@ -40,7 +40,7 @@ def run(jobs, dit, budget, t0):
         if i in init: n = init[i] * (1 - sg) + n * sg
         sig = g['build_pingpong_schedule'](j.get('steps', 8), sigma_max=sg, use_logsnr_shift=True)
         l = g['sample_flow_pingpong'](lambda a, t: model(a, t, x, gc, local_add_cond=None), n, sig, seed=j['seed'] + 1)
-        mx.eval(l); lat.append(l)
+        mx.eval(l); lat.append(l); print(f"  {os.path.basename(j['out'])} {time.time()-t0:.0f}s", flush=True)
     del model; S._free_to_pool()
     dec, chunkf, (ch, ov) = S.load_decoder(dec_name, mx.float32)
     for j, l in zip(jobs, lat):
@@ -59,11 +59,9 @@ def run(jobs, dit, budget, t0):
 def main():
     budget = float(sys.argv[sys.argv.index('--budget') + 1]) if '--budget' in sys.argv else 270
     jobs = [j for j in json.load(open(sys.argv[1])) if not os.path.exists(j['out'])]; t0 = time.time(); tot = len(jobs); n = 0
-    for dit in ('medium', 'sm-sfx', 'sm-music'):
-        js = [j for j in jobs if j.get('dit', 'medium') == dit]
-        while js and time.time() - t0 < budget * .8:
-            k = run(js[:24], dit, budget, t0); n += k; js = js[k:]
-            print(f'{dit}: {n}/{tot} {time.time()-t0:.0f}s', flush=True)
-        if js: break
+    while jobs and time.time() - t0 < budget * .8:         # the front of the list decides; the small model is quick, so give it a long run
+        dit = jobs[0].get('dit', 'medium'); js = [j for j in jobs[:140] if j.get('dit', 'medium') == dit][:14 if dit == 'medium' else 60]
+        k = run(js, dit, budget, t0); n += k; jobs = [j for j in jobs if not os.path.exists(j['out'])]
+        print(f'{dit}: {n}/{tot} {time.time()-t0:.0f}s', flush=True)
     sys.exit(0 if n >= tot else 3)
 main()

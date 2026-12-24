@@ -41,6 +41,11 @@ def cut_sfx(x, L, mode):
             if ee[j] > top - 12 and ee[j] > ee[max(0, j - 12):j].min() + 9: y = y[:max(int((j * H - .012) * SR), int(.18 * SR))]; break
     e2 = 20 * np.log10(rms(y, .03, H) + 1e-12); on = np.where(e2 > e2.max() - 45)[0]
     if len(on): y = y[:min(len(y), int((on[-1] * H + .12) * SR))]
+    e3 = 20 * np.log10(rms(y, .03, H) + 1e-12) > e2.max() - 38; q = len(e3) - 1  # a scrap of the next sound right at the end: drop it
+    while q > 0 and not e3[q]: q -= 1
+    z = q
+    while z > 0 and e3[max(0, z - 20):z].any(): z -= 1
+    if mode == 'all' and e2[len(e3) - 6:].max() > e2[z:].max() - 14 and z > 20 and (q - z) * H < .3 and (len(y) / SR - q * H) < .25 and not e3[max(0, z - 60):z].any(): y = y[:int((z * H - .02) * SR)]; e4 = np.where(e3[:z])[0]; y = y[:min(len(y), int((e4[-1] * H + .15) * SR))]
     f = min(int(max(.03, len(y) / SR * .22) * SR), len(y) // 2); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 1.5; k = int(.0015 * SR); y[:k] *= np.linspace(0, 1, k); return y
 def peak_to(y, dbfs): return y / (np.abs(y).max() + 1e-9) * 10 ** (dbfs / 20)
 def soft(y, drive):

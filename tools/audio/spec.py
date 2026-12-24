@@ -7,14 +7,14 @@ Ids listed in synth.py's MAKERS are synthesised or layered there instead (or as 
 """
 T = 'TrackType: SFX, '
 CL = ' Close microphone, dry, clean natural recording, no music.'
-def s(p, gen=4, len=2, cut='one', hear=None, **k): return dict(p=[T + x + CL for x in ([p] if isinstance(p, str) else p)], gen=gen, len=len, cut=cut, hear=hear or (p if isinstance(p, str) else p[0]), **k)
+def s(p, gen=4, len=2, cut='one', hear=None, **k): return dict(p=([T + (hear or p) + ', foley sound effect, clean close recording', T + p + CL] if isinstance(p, str) else [T + x + CL for x in p]), gen=gen, len=len, cut=cut, hear=hear or (p if isinstance(p, str) else p[0]), **k)
 
 SFX = {
  # shepherd
  'lamb': s('a single newborn lamb bleating once, high thin frightened baa, outdoors in the distance', 4, 1.8, hear='a lamb bleating'),
  'lamb_soft': s(['a tiny newborn lamb giving soft small murmuring bleats, very close, nestled in wool cloth, tender and quiet', 'baby lamb bleating quietly, soft gentle baa, sheep, farm animal', 'newborn lamb soft bleat, young sheep calling gently to its mother'], 5, 3, 'all', hear='a baby lamb bleating softly', gain=-6),
  'run_step': s(['one single fast running footstep of a leather sandal on dry dirt and small stones, one shot', 'footsteps running on a dirt and gravel path, foley', 'running footsteps on gravel, man running fast outdoors'], 3, .4, hear='a single footstep on gravel'),
- 'knock': s('three knocks of knuckles on an old thick wooden door, evenly spaced', 4, 1.8, 'all', hear='knocking on a wooden door'),
+ 'knock': s('three knocks of knuckles on an old thick wooden door, evenly spaced, quick', 4, 2.4, 'all', hear='knocking on a wooden door'),
  # jericho
  'street_shouts': s('several men shouting and arguing in a narrow stone street at night, heard muffled from indoors, unintelligible voices, running', 7, 5, 'all', hear='men shouting in the street in the distance'),
  'flax_rustle': s('a big armful of dry flax stalks and straw rustling as it is spread over a floor, crisp and dry', 4, 1.6, 'all', hear='rustling dry straw'),
@@ -95,6 +95,13 @@ SFX = {
  # joanna
  'grind': s('a stone pestle grinding dry resin and spice in a stone mortar, one gritty circular stroke', 4, 1.3, 'all', hear='grinding with a mortar and pestle'),
  'dish': s('an earthenware dish set down on a wooden table with a light ceramic clunk', 3, .8, hear='a ceramic dish placed on a table'),
+ # Christmas
+ 'newborn_cry': s('a newborn baby crying for the first time, a few small wavering cries, heard close in a quiet stone room, tender', 6, 4, 'all', hear='a newborn baby crying'),
+ 'cloth_tear': s('a long strip of linen cloth torn by hand, one quick clean rip', 3, 1.2, 'all', hear='tearing cloth'),
+ 'cloth_wipe': s('a damp cloth rubbing across a smooth wax covered wooden tablet, one soft wipe', 3, .9, 'all', hear='wiping a board with a cloth', gain=-6),
+ 'door': s('an old wooden door on leather hinges swinging open, short soft creak and a wooden bump', 4, 1.6, 'all', hear='a wooden door opening'),
+ # the library and the game itself
+ 'ui_find': s(['one soft warm muted pluck of a low gut string on a small wooden lyre, short, gentle, dry', 'a soft wooden tap, fingertip on a hollow wooden box, short and warm'], 3, .7, hear='a soft short plucked string', gain=-10),
  # raw material for the layered ones (built in synth.py)
  '_shofar': dict(p=[T + x for x in ("a ram's horn shofar blown once, one long raw rough blast, ancient, slightly unstable pitch, outdoors, solo", 'shofar blowing, one long tekiah note, solo ram horn, dry recording')], gen=6, len=6, cut='all', hear="a shofar, ram's horn blowing a long note", seeds=4),
  '_roar': dict(p=[T + 'thousands of men and women shouting one enormous sustained roar together outdoors, massive crowd scream, unintelligible, no music'], gen=8, len=7, cut='all', hear='a huge crowd shouting', seeds=3),
@@ -103,7 +110,7 @@ SFX = {
 
 A = 'TrackType: SFX, Ambience, '
 AE = ' Steady continuous natural background atmosphere, field recording, stereo, no music.'
-def a(p, hear=None, **k): return dict(p=[A + p + AE], hear=hear or p, **k)
+def a(p, hear=None, **k): return dict(p=[A + (hear or p) + ', field recording, stereo background loop', A + p + AE], hear=hear or p, **k)
 AMB = {
  'night': a('quiet night in dry open hills, soft crickets chirping, faint warm breeze, very calm', 'crickets at night'),
  'fire_small': a('small campfire of thorn twigs crackling gently, close, soft low flames, at night', 'a small campfire crackling'),
@@ -159,6 +166,7 @@ AMB = {
  'evening_hill': a('a grassy hillside above a lake at dusk, first crickets, soft evening breeze, a few distant voices going home', 'crickets and breeze at dusk'),
  'room_quiet': a('a small shuttered stone room by day, near silence, soft air, muffled sparrows outside', 'a quiet room with muffled birds outside'),
  'dawn_birds': a('the first birds before sunrise in a rocky garden with olive trees, sparse dawn chorus, cool still air', 'dawn chorus of birds'),
+ 'library': a('a quiet old library at night, low soft room tone of a big wooden room, a faint distant fireplace, a very rare soft creak of old wood', 'a quiet old room with a faint fireplace'),
  'tomb': a('the inside of a small rock-cut chamber, dead still cool air, very low soft hollow resonance, no drips', 'low hollow room tone of a cave'),
 }
 
@@ -199,5 +207,6 @@ MUSIC = {
  'unmasked': m('low strings, bowed bass, Frame drum', 'A villain is named at the table. A sharp low string stroke, then a dark trembling drone, cold high harmonics, a slow heavy pulse. The room has stopped breathing. 54 BPM.', 'dark dramatic tension strings'),
  'galilee': m('Oud, Reed flute, Lyre, Frame drum', 'A bright morning in a lakeside village. A warm good-humoured oud tune, breezy reed flute, light hand drum. Friends teasing each other. 92 BPM, major mode.', 'cheerful warm oud and flute folk music', 60, ' Acoustic, warm, sunny, close, no singing, no synthesizers, no drum kit.'),
  'wonder': m('Lyre, Ney flute, soft strings', 'Something impossible has just happened quietly in front of you. Soft glowing string chords, slow lyre notes like drops of light, one long ney breath. Hushed amazement. 50 BPM, lydian.', 'soft glowing wonder, harp and strings'),
+ 'library': m('Lyre, soft Oud', 'Alone in an old library at night, curious about what is inside the books. One small ancient lyre, gentle wandering plucked notes, short questions with room between them. Warm, kind, a little mysterious. 58 BPM, dorian.', 'gentle curious sparse solo harp', 66, seeds=3),
  'sorrow': m('Duduk, solo cello, low strings', 'The evening after a burial. A broken quiet duduk melody, a solo cello that can hardly go on, long silences. Deep grief, very still. 40 BPM.', 'deep grief, slow duduk and cello'),
 }

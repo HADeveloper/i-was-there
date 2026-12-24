@@ -5,8 +5,9 @@ def walk():
     out={'sfx':{},'music':{},'amb':{}}
     def add(k,i,m):
         if i and i!='none': out[k].setdefault(i,[]).append(m)
+    for k,i,m in (('sfx','ui_find','you find something'),('sfx','thunder','lightning effect'),('sfx','footstep','every step'),('sfx','door','a door in the town swings'),('amb','library','the library'),('music','library','the library')): add(k,i,('shepherd',m))   # used by the game itself
     files=sorted(glob.glob(os.path.join(R,'content/stories/*.json')))
-    files.sort(key=lambda f:(0 if 'shepherd' in f else 1,f))
+    files.sort(key=lambda f:(0 if 'shepherd' in f else 1 if '/07' in f else 2,f))     # the Christmas book first
     for f in files:
         d=json.load(open(f)); s=d['id']; add('music',d.get('music'),(s,'opening'))
         for n,sh in d['shots'].items():
