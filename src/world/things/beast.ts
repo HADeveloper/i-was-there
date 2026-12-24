@@ -16,7 +16,7 @@ export class Beast {
   private graze = new Ease(0, 2.6); private gy = new Ease(0, 3); private gp = new Ease(0, 3); private curl = new Ease(0, 1.6); private bend = new Ease(0, 3); private roll = new Ease(0, 2); private pitch = new Ease(0, 5); private alertK = new Ease(0, 5);
   private target: THREE.Vector3 | null = null; private gaze = { yaw: 0, pitch: 0 }; private next = { look: R(0, 4), earL: R(0, 5), earR: R(0, 5), tail: R(0, 6), chew: R(0, 9), shift: R(2, 8), step: R(3, 9) }; private ear = [0, 0]; private tail = 0; private chewing = 0; private t = Math.random() * 100; private side = Math.random() < .5 ? 1 : -1; private g1 = 1; private gs = .6; private len = 1; private hurry = 1;
   still = 0; meet = true; private bow = 0; private stroll = 0; private t2 = 0;                                                  // still: 1 stops every small movement; meet: may look at and step aside from the player
-  constructor(public herd: Herd, public nat: Nature, public height: (x: number, z: number) => number) {
+  constructor(public herd: Herd, public nat: Nature, public height: (x: number, z: number) => number, public floor: (x: number, z: number) => number | undefined = () => undefined) {
     const S = herd.shape, r = S.rest; this.size = R(...nat.size); this.len = r[ID.chest].z - r[ID.hips].z; this.group.scale.setScalar(this.size);
     for (const l of LEGS) { const i = (k: number) => ID[l.n + k + l.s], a = i(1), b = i(2), c = i(3), d = i(4), e = t1.subVectors(r[b], r[a]).clone(), f = t1.subVectors(r[c], r[b]).clone(), g = t1.subVectors(r[d], r[c]).clone(), front = l.n === 'f', L2 = f.length(), L3 = g.length(), home = r[d].clone();
       const k = front ? V().set(r[a].x * .95, .04 * L2 + r[d].y * .35, r[a].z + L2 * .55) : V().set(r[a].x * 1.35, r[d].y * .45, r[a].z - L2 * .28);
@@ -42,7 +42,7 @@ export class Beast {
   startle(on: boolean) { this.alertK.to = on ? 1 : 0; if (on) { this.next.look = R(3, 6); this.chewing = 0; } }
   update(dt: number, player: THREE.Vector3 | null, near: boolean) {
     this.t += dt; const g = this.group, S = this.herd.shape, r = S.rest, nat = this.nat; let top: THREE.Object3D = g; while (top.parent) top = top.parent; if ((top as THREE.Scene).isScene) this.hadParent = true; else if (this.hadParent) { this.dead = true; return; }
-    if (g.position.distanceToSquared(this.last) > 1e-6 || Math.abs(ang(g.rotation.y - this.lastYaw)) > 1e-4) { this.indoor = Math.abs(g.position.y - this.height(g.position.x, g.position.z)) > .12; this.plant(); }
+    if (g.position.distanceToSquared(this.last) > 1e-6 || Math.abs(ang(g.rotation.y - this.lastYaw)) > 1e-4) { const y = this.floor(g.position.x, g.position.z); if (y !== undefined && Math.abs(g.position.y - y) < .6) g.position.y = y; this.indoor = y !== undefined || Math.abs(g.position.y - this.height(g.position.x, g.position.z)) > .12; this.plant(); }
     const held = this.mode === 'held', still = Math.max(this.still, this.alertK.v), down = this.mode === 'lie' || this.mode === 'sleep' || held;
     // --- getting down and up, then going along the path
     this.down = cl(this.down + (down ? dt / 2.6 : -dt / (this.alertK.to ? 1.2 : 1.9))); const lf = sm(this.down, 0, .5), lh = sm(this.down, .42, 1);
