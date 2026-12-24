@@ -60,7 +60,7 @@ def make(key, out, prompt, refs, w, h):
         made += 1; print(f"{key} seed {s} {time.time()-t:.0f}s -> {o}", flush=True)
 
 for w, c in S["cast"].items():
-    if c.get("look") and any(w in s.get("cast", []) for s in S["shots"].values()) and (not only or f"cast:{w}" in only or not os.path.exists(cast_path(w))):
+    if c.get("look") and any(w in s.get("cast", []) for k, s in S["shots"].items() if not only or k in only or f"cast:{w}" in only) and (not only or f"cast:{w}" in only or not os.path.exists(cast_path(w))):
         make("jesus" if w == "jesus" else f"{sid}/cast/{w}", cast_path(w),
              f"Head and shoulders portrait photograph of {c['look']}. Facing the camera, relaxed calm face, soft overcast daylight, plain mud-plaster wall behind. {STYLE}", [], 512, 512)
 

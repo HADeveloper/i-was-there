@@ -60,207 +60,14 @@
   }
  },
  "shots": {
-  "mattan": {
-   "prompt": "a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "mattan"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "shimon": {
-   "prompt": "a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "shimon"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "angel": {
-   "prompt": "a tall solemn young man with long dark hair and a calm face, a plain floor-length white linen robe with wide sleeves, bare feet, no wings. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "mary": {
-   "prompt": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, gentle brown eyes, relaxed smooth forehead, serene warm expression, dark hair under a plain faded blue-grey wool head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "mary"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "joseph": {
-   "prompt": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "joseph"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "elizabeth": {
-   "prompt": "a Judean woman in her mid sixties, lined warm brown face, bright dark eyes, grey hair under a loose undyed linen head covering, a faded madder red wool shawl over a loose undyed wool robe, visibly pregnant. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "elizabeth"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "zechariah": {
-   "prompt": "a thin upright Judean man of about seventy, long white beard, bushy white eyebrows, expressive lined brown face, a plain undyed wool robe and a striped dark indigo shawl, ink-stained fingers. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "zechariah"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "tirzah": {
-   "prompt": "a stout Judean woman of about sixty, round brown weathered face, strong nose, grey hair under a knotted madder-red wool headscarf, undyed wool dress with the sleeves pushed up to the elbows. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "tirzah"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "ardavan": {
-   "prompt": "a thin eastern scholar of about seventy, narrow deep-lined brown face, long white beard, heavy white eyebrows, a soft rounded undyed felt cap, a long travel-stained faded indigo wool coat with worn embroidered cuffs. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "ardavan"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "mihran": {
-   "prompt": "a stout eastern scholar of about forty, round brown face, short curled black beard, bare head of thick curly black hair, a dusty madder-red wool coat belted over loose trousers. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "mihran"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "priest": {
-   "prompt": "a Judean priest of about sixty, gaunt olive-brown face, long grey beard, plain white linen robe and a wound white linen turban. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "priest"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "herod": {
-   "prompt": "a heavy ailing king of nearly seventy, sallow olive skin, pouched unblinking dark eyes, hair and short beard dyed too black, a thin plain gold band around his head, a deep madder-purple wool robe, one heavy gold ring. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [
-    "herod"
-   ],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "man_a": {
-   "prompt": "a Judean villager of about forty-five, lean brown face, short greying black beard, a long undyed wool tunic to the shins, a brown striped cloak, a cloth wound round his head. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "woman_a": {
-   "prompt": "a Judean village woman of about thirty-five, kind tired brown face, long madder-brown wool dress to the ankles, an undyed linen head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "man_b": {
-   "prompt": "a young Judean man of about twenty, thin dark beard, short dark curly hair, a knee-length undyed wool tunic belted with cord, a rough grey cloak. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "woman_b": {
-   "prompt": "an old Judean woman of about seventy, small and bent, wrinkled brown face, a long dark blue-grey wool dress and a black wool shawl over her head. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "traveller_a": {
-   "prompt": "an eastern traveller of about thirty, brown face, short black beard, a soft pointed felt cap, a knee-length ochre wool coat over loose trousers tucked into soft boots. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "traveller_b": {
-   "prompt": "an eastern traveller of about fifty, brown face, grey moustache and beard, a green-brown wool coat to the shins, a wrapped dark turban. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
-  "guard": {
-   "prompt": "a soldier of King Herod's guard of about thirty, short dark beard, plain bronze cap helmet, a leather cuirass over a knee-length dark red wool tunic, sandals. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
-   "cast": [],
-   "size": [
-    1024,
-    1440
-   ],
-   "actor": true
-  },
   "mattan_face": {
    "prompt": "a sharp close-up studio photograph of the head of a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
    "cast": [
     "mattan"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -270,8 +77,8 @@
     "shimon"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -281,8 +88,8 @@
     "mary"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -292,10 +99,203 @@
     "joseph"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
+  },
+  "mattan": {
+   "prompt": "a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "shimon": {
+   "prompt": "a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "mary": {
+   "prompt": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, gentle brown eyes, relaxed smooth forehead, serene warm expression, dark hair under a plain faded blue-grey wool head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "mary"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "joseph": {
+   "prompt": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "joseph"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "angel": {
+   "prompt": "a tall solemn young man with long dark hair and a calm face, a plain floor-length white linen robe with wide sleeves, bare feet, no wings. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "elizabeth": {
+   "prompt": "a Judean woman in her mid sixties, lined warm brown face, bright dark eyes, grey hair under a loose undyed linen head covering, a faded madder red wool shawl over a loose undyed wool robe, visibly pregnant. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "elizabeth"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "zechariah": {
+   "prompt": "a thin upright Judean man of about seventy, long white beard, bushy white eyebrows, expressive lined brown face, a plain undyed wool robe and a striped dark indigo shawl, ink-stained fingers. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "zechariah"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "tirzah": {
+   "prompt": "a stout Judean woman of about sixty, round brown weathered face, strong nose, grey hair under a knotted madder-red wool headscarf, undyed wool dress with the sleeves pushed up to the elbows. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "tirzah"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "ardavan": {
+   "prompt": "a thin eastern scholar of about seventy, narrow deep-lined brown face, long white beard, heavy white eyebrows, a soft rounded undyed felt cap, a long travel-stained faded indigo wool coat with worn embroidered cuffs. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "ardavan"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "mihran": {
+   "prompt": "a stout eastern scholar of about forty, round brown face, short curled black beard, bare head of thick curly black hair, a dusty madder-red wool coat belted over loose trousers. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "mihran"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "priest": {
+   "prompt": "a Judean priest of about sixty, gaunt olive-brown face, long grey beard, plain white linen robe and a wound white linen turban. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "priest"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "herod": {
+   "prompt": "a heavy ailing king of nearly seventy, sallow olive skin, pouched unblinking dark eyes, hair and short beard dyed too black, a thin plain gold band around his head, a deep madder-purple wool robe, one heavy gold ring. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [
+    "herod"
+   ],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "man_a": {
+   "prompt": "a Judean villager of about forty-five, lean brown face, short greying black beard, a long undyed wool tunic to the shins, a brown striped cloak, a cloth wound round his head. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "woman_a": {
+   "prompt": "a Judean village woman of about thirty-five, kind tired brown face, long madder-brown wool dress to the ankles, an undyed linen head covering. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "man_b": {
+   "prompt": "a young Judean man of about twenty, thin dark beard, short dark curly hair, a knee-length undyed wool tunic belted with cord, a rough grey cloak. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "woman_b": {
+   "prompt": "an old Judean woman of about seventy, small and bent, wrinkled brown face, a long dark blue-grey wool dress and a black wool shawl over her head. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "traveller_a": {
+   "prompt": "an eastern traveller of about thirty, brown face, short black beard, a soft pointed felt cap, a knee-length ochre wool coat over loose trousers tucked into soft boots. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "traveller_b": {
+   "prompt": "an eastern traveller of about fifty, brown face, grey moustache and beard, a green-brown wool coat to the shins, a wrapped dark turban. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
+  },
+  "guard": {
+   "prompt": "a soldier of King Herod's guard of about thirty, short dark beard, plain bronze cap helmet, a leather cuirass over a knee-length dark red wool tunic, sandals. Standing upright and perfectly symmetrical, facing the camera straight on, in a relaxed A-pose: both arms held straight and lowered, angled well away from the body so there is a clear wide gap between each arm and the robe, empty open hands, feet a little apart, head level, neutral face, mouth closed, eyes open. Nothing held in the hands",
+   "cast": [],
+   "size": [
+    768,
+    1088
+   ],
+   "actor": true
   },
   "elizabeth_face": {
    "prompt": "a sharp close-up studio photograph of the head of a Judean woman in her mid sixties, lined warm brown face, bright dark eyes, grey hair under a loose undyed linen head covering, a faded madder red wool shawl over a loose undyed wool robe, visibly pregnant. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
@@ -303,8 +303,8 @@
     "elizabeth"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -314,8 +314,8 @@
     "zechariah"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -325,8 +325,8 @@
     "tirzah"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -336,8 +336,8 @@
     "ardavan"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -347,8 +347,8 @@
     "mihran"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -358,8 +358,8 @@
     "priest"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   },
@@ -369,8 +369,8 @@
     "herod"
    ],
    "size": [
-    1024,
-    1024
+    896,
+    896
    ],
    "plain": true
   }
