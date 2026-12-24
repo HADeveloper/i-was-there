@@ -23,7 +23,7 @@ export class Host {
     // tiers: each one a ring of the sky, higher and further than the last, swept a little like the arms of a galaxy
     const tiers = 64; let left = this.n;
     for (let i = 0; i < tiers && left > 0; i++) {
-      const u = i / (tiers - 1), R = 95 * Math.pow(24, Math.pow(u, 1.15)), el0 = .16 + 1.32 * Math.pow(u, .8), count = Math.min(left, Math.round(this.n / tiers * (.55 + 1.5 * Math.sin(Math.PI * Math.pow(u, .8)) ) * (u > .88 ? .55 : 1))); left -= count;
+      const u = i / (tiers - 1), R = 95 * Math.pow(24, Math.pow(u, 1.15)), el0 = .16 + 1.32 * Math.pow(u, .8), count = Math.min(left, Math.round(this.n / tiers * (.55 + 1.5 * Math.sin(Math.PI * Math.pow(u, .8)) + .8 * u) * Math.max(.12, Math.min(1, (1.03 - u) * 5)) + 10)); left -= count;
       for (let k = 0; k < count; k++) {
         const s = (k + .5 + (rnd() - .5) * (.5 + u * 2)) / count, a = s * Math.PI * 2 + u * 2.1, sweep = Math.sin(a * 2 + u * 9) * .055 + Math.sin(a * 5 - u * 14) * .016, arm = .5 + .5 * Math.cos(a * 2 - u * 5.2); if (rnd() > .22 + .78 * arm) continue;
         const el = el0 + sweep + (rnd() - .5) * (.01 + u * .035), r = R * (1 + (rnd() - .5) * .05); at.push(Math.sin(a) * Math.cos(el) * r, Math.sin(el) * r, Math.cos(a) * Math.cos(el) * r); pr.push(Math.floor(rnd() * 4), .85 + rnd() * .3, rnd(), (.3 + .7 * arm) * (.45 + 1.1 * rnd() * rnd()));
@@ -49,8 +49,8 @@ export class Host {
       vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform float k, t; varying vec3 vP; float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.7))) * 43758.5); }
         float n(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-        void main() { vec3 d = normalize(vP); float el = asin(d.y), u = pow(clamp((el - .1) / 1.3, 0., 1.), 1.25), a = atan(d.x, d.z), arm = .5 + .5 * cos(a * 2. - u * 5.2), c = n(d * 6. + t * .01) * .6 + n(d * 15.) * .3 + n(d * 34.) * .15;
-          float g = (.18 + .82 * arm * arm) * smoothstep(.02, .3, el) * (.35 + c) * k; gl_FragColor = vec4(mix(vec3(1., .62, .26), vec3(1., .8, .5), u) * g * .11 + vec3(1., .74, .4) * pow(u, 4.) * k * .13 + h(d * 900.) * .003 * k, 1.);
+        void main() { vec3 d = normalize(vP); float el = asin(d.y), u = pow(clamp((el - .1) / 1.3, 0., 1.), 1.25), a = atan(d.x, d.z), arm = mix(.5 + .5 * cos(a * 2. - u * 5.2), .5, smoothstep(.7, .97, u)), c = n(d * 6. + t * .01) * .6 + n(d * 15.) * .3 + n(d * 34.) * .15;
+          float g = (.18 + .82 * arm * arm) * smoothstep(.02, .3, el) * (.35 + c) * k; gl_FragColor = vec4(mix(vec3(1., .62, .26), vec3(1., .8, .5), u) * g * .085 + vec3(1., .74, .4) * pow(u, 4.) * k * .13 + h(d * 900.) * .003 * k, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }` })); haze.frustumCulled = false; haze.renderOrder = 4; this.group.add(haze);

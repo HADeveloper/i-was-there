@@ -6,6 +6,7 @@ import type { Ctx, Land, Light, Part, Person, Pose } from '../types';
 import { Rig } from './rig';
 import { Host } from './host';
 import { glow } from './glow';
+import { faceDrive } from './face';
 
 export interface CrowdSpot { id?: string; at: [number, number]; yaw: number; y?: number; pose?: Pose; tint?: number }
 export type Body = Rig;
@@ -26,7 +27,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
   const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
   const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
-  const get = (id: string) => { const f = have.has(id) ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene); return g.scene as unknown as THREE.Group; })); return p; };
+  const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene); return g.scene as unknown as THREE.Group; })); return p; };
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
   const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? 5000 : 17000); group.add(host.group);
   function prepare(o: THREE.Object3D) { o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = true; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } }); }
@@ -36,7 +37,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     const shine = id === 'angel' ? glow(o, () => rig) : null; const u = root.userData as { hem?: number; rad?: [number, number] };
     const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.(v); }, u.rad ?? [.19, .29]);
     rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
-    o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
     return rig;
   }
   return {

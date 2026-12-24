@@ -41,7 +41,7 @@ export class Rig implements Person {
   private lookAt: THREE.Vector3 | null = null; private faceAt: THREE.Vector3 | null = null; private hy = 0; private hp = 0; private hvy = 0; private hvp = 0; private ex = 0; private ey = 0; private sac = 0; private sx = 0; private sy = 0; private away = 0; private awayT = 3; private awayY = 0; private awayP = 0;
   private g: G[] = []; private talkT = 0; private talkI = 0; private blinkT = 2; private blink = 0; private say = 0; private seed: number; private t: number; private skT: THREE.Vector3[] = []; private skip = false; private first = true; private smile = 0;
 
-  constructor(id: string, root: THREE.Bone, at: [number, number], yaw: number, private groundAt: (x: number, z: number, y: number) => number, y: number | undefined, private faceDrive: FaceDrive | null, private onLight: (v: number) => void, robeR: [number, number]) {
+  constructor(id: string, root: THREE.Bone, at: [number, number], yaw: number, private groundAt: (x: number, z: number, y: number) => number, y: number | undefined, public faceDrive: FaceDrive | null, private onLight: (v: number) => void, robeR: [number, number]) {
     this.id = id; this.y = y ?? 0; this.seed = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997 + Math.abs(at[0] * .37 + at[1] * .73) % 1; this.t = this.seed * 40;
     this.group.name = id; this.group.add(this.model); this.model.rotation.y = Math.PI;
     root.updateWorldMatrix(true, true);
