@@ -38,7 +38,9 @@ export class World {
   /** Call when coming back from the library, which draws with other settings. */
   enter() { this.setup(); this.ctl.start(); }
   leave() { this.ctl.stop(); }
-  resize(w: number, h: number) { this.camera.aspect = w / h; this.camera.fov = w > h ? 62 : 74; this.camera.updateProjectionMatrix(); }
+  /** 1 is normal sight; more leans in toward what matters. */
+  zoom = 1; private zoomAt = 1; private fov = 62;
+  resize(w: number, h: number) { this.camera.aspect = w / h; this.fov = w > h ? 62 : 74; this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
 
   // Places --------------------------------------------------------------------------------------------------
   /** A named mark, a place's local [x, z, height?], or a mark with an offset ["mark", dx, dz, height?]. Gives a point in the world. */
@@ -76,6 +78,7 @@ export class World {
     const amp = Math.min(1, this.speed / 2) * .022 * this.motion; this.shake = Math.max(0, this.shake - dt * 2.2); this.rig.position.copy(f);
     if (xr) { this.rig.rotation.y = this.yaw; } else { this.rig.rotation.y = 0; const j = this.shake * .012; this.camera.position.set(Math.cos(this.bob) * amp * .6 + Math.sin(this.t * 71) * j, this.eye + Math.abs(Math.sin(this.bob)) * amp + Math.sin(this.t * 83) * j, 0); this.camera.rotation.set(this.pitch + Math.sin(this.t * 67) * j * .5, this.yaw, 0); }
     this.veilAt += Math.sign(this.veilTo - this.veilAt) * Math.min(Math.abs(this.veilTo - this.veilAt), dt * this.veilK); this.veil.material.opacity = this.veilAt; this.veil.visible = this.veilAt > .003;
+    const zt = this.motion < .5 || xr ? 1 : this.zoom; if (Math.abs(zt - this.zoomAt) > .001) { this.zoomAt += (zt - this.zoomAt) * (1 - Math.exp(-dt * .9)); this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
     const h = this.camera; h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
   }
   crouch(v: number) { this.eye = EYE - v; }

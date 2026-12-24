@@ -24,7 +24,7 @@ void main(){ vec3 c = texture2D(tC, v).rgb; float o = mix(1., texture2D(tA, v).x
  vec2 d = (v - .5)*vec2(1.1, 1.); c *= 1. - dot(d, d)*.42; gl_FragColor = vec4(c, 1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- gl_FragColor.rgb = mix(gl_FragColor.rgb, veilC, veil);
+ vec3 q = gl_FragColor.rgb; float g = dot(q, vec3(.2126, .7152, .0722)); q = mix(vec3(g), q, 1.16); q = mix(q, q*q*(3. - 2.*q), .22); gl_FragColor.rgb = mix(clamp(q, 0., 1.), veilC, veil);
  float n = fract(sin(dot(gl_FragCoord.xy + fract(t)*61., vec2(12.9898, 78.233)))*43758.5453) - .5; gl_FragColor.rgb += n*grain*(1. - veil); }`;
 
 export class Lens {

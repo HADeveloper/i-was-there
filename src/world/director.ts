@@ -12,7 +12,7 @@ type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: 
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
   fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
-  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; child?: string | null; prop?: Record<string, string | null>;
+  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; child?: string | null; prop?: Record<string, string | null>;
 };
 export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
 export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
@@ -34,7 +34,7 @@ export class Director {
   }
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
-  stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.crouch(0); }
+  stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.zoom = 1; this.w.crouch(0); }
   private clearAll() { for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
@@ -68,7 +68,7 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); w.zoom = s.zoom ?? 1; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
     if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; }
     if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
