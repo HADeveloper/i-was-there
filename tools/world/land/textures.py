@@ -45,6 +45,6 @@ def make(name, mean, sat, con, k, f=(1., 1., .6), rough=.0):
     else: a, h = standin(name); h = h.astype(np.float32)
     a = grade(a.astype(np.float32), mean, sat, con); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; n = np.stack([-gx * k, -gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); hh = np.clip((h - np.median(h)) / (np.quantile(h, .99) - np.quantile(h, .01)) * .8 + .5, 0, 1)
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_c.webp", quality=84, method=6); Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, hh], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_n.webp", quality=88, method=6); print(name, "photo" if p.exists() else "stand-in")
-L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((143, 135, 118), .5, .5, .7), gravel=((153, 136, 112), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
+L = dict(soil=((134, 116, 92), .8, 1.0, .5), grass=((140, 122, 88), .78, 1.0, .5), rock=((143, 135, 118), .5, .42, .36), gravel=((153, 136, 112), .9, .9, .4), desert=((160, 142, 114), .55, .9, .5), bark=((104, 95, 84), .6, 1.0, .8), drystone=((150, 142, 124), .8, 1., .6))
 for k, v in L.items():
     if len(sys.argv) < 2 or k in sys.argv[1:]: make(k, *v)

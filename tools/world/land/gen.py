@@ -52,22 +52,22 @@ def terr(cx, cz, rin, rout, st, seed, squash=1., some=.0):
     """steps cut along smooth contours, so walls run long; only on some slopes, and broken down in places"""
     global H
     r = np.hypot(X - cx, (Z - cz) * squash) + 14 * noise(70, seed); Hs = G(H, 13); g = np.hypot(*np.gradient(Hs, C)); m = ss(rin, rin + 12, r) * (1 - ss(rout - 22, rout, r)) * (1 - ss(.02, .3, path)) * ss(some - .35, some + .15, noise(95, seed + 5)) * ss(.055, .10, g) * (1 - ss(.36, .5, g))
-    q = Hs / st + .22 * noise(75, seed + 1) + .05 * noise(22, seed + 2); f = q - np.floor(q); keep = ss(-1.0, -.25, noise(17, seed + 3) + .45 * noise(6, seed + 4)); w = .5 - .40 * keep                 # keep 1: a sound wall; 0: slumped to a bank
-    stair = .12 * f + .88 * ss(1 - w, 1, f) - f; big = .75 + .35 * noise(50, seed + 6).clip(-1, 1); H = H + m * st * (stair + .38) * big; return m, q, keep, st
+    q = Hs / st + .22 * noise(75, seed + 1) + .05 * noise(22, seed + 2); f = q - np.floor(q); keep = ss(-1.0, -.25, noise(17, seed + 3) + .45 * noise(6, seed + 4)); w = mix(.55, (1.0 * g / st).clip(.03, .3), keep)                 # keep 1: a sound wall; 0: slumped to a bank
+    stair = .12 * f + .88 * ss(1 - w, 1, f) - f; big = .75 + .35 * noise(50, seed + 6).clip(-1, 1); H = H + m * st * (stair + .38) * big; return m, q + w / 2, keep, st
 walls = []
 def contours(m, q, keep, st):
     """follow each terrace lip and lay wall pieces along it, rising and sagging with the ground"""
     if m.max() < .3: return
-    for l in range(int(q[m > .3].min()), int(q[m > .3].max()) + 1):
-        b = (q > l + .915).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    for l in range(int(q[m > .3].min()) - 1, int(q[m > .3].max()) + 1):
+        b = (q > l + 1).astype(np.uint8); cs, _ = cv2.findContours(b, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
         for c in cs:
             c = c[:, 0].astype(float)
             if len(c) < 30: continue
             c = np.stack([G(c[:, 0], 2.0, mode="wrap"), G(c[:, 1], 2.0, mode="wrap")], 1); L = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T)) * C]; t = np.arange(0, L[-1], 1.9); x, z = np.interp(t, L, c[:, 0]) * C - 480, np.interp(t, L, c[:, 1]) * C - 480
             if len(t) < 4: continue
-            nx, nz = -np.gradient(z), np.gradient(x); k = np.hypot(nx, nz) + 1e-6; nx, nz = nx / k, nz / k; o = np.linspace(-1.5, 1.5, 9)[:, None]; pr = at(H, x + nx * o, z + nz * o); side = np.sign(pr[0].mean() - pr[-1].mean()) or 1; top, foot = pr.max(0), pr.min(0)
+            nx, nz = -np.gradient(z), np.gradient(x); k = np.hypot(nx, nz) + 1e-6; nx, nz = nx / k, nz / k; o = np.linspace(-1.2, 1.2, 9)[:, None]; pr = at(H, x + nx * o, z + nz * o); side = np.sign(pr[0].mean() - pr[-1].mean()) or 1; top, foot = pr.max(0), pr.min(0)
             r_, c_ = np.clip(((z + 480) / C).astype(int), 0, N - 1), np.clip(((x + 480) / C).astype(int), 0, N - 1); K = keep[r_, c_]; ok = (m[r_, c_] > .5) & (path[r_, c_] < .03) & (np.abs(x) < 474) & (np.abs(z) < 474) & (top - foot > .42)
-            wob = G(R.standard_normal(len(t)), 2.5, mode="wrap") * 2.2; top = G(top, 1.2, mode="nearest") + .10 + .16 * wob - (1 - K) * .85 * (top - foot); ox, oz = nx * side * .20, nz * side * .20
+            wob = G(R.standard_normal(len(t)), 2.5, mode="wrap") * 2.2; top = G(top, 1.2, mode="nearest") + .05 + .10 * wob - (1 - K) * .85 * (top - foot); ox, oz = nx * side * .04, nz * side * .04
             for i in range(len(t) - 1):
                 if not (ok[i] and ok[i + 1]) or min(K[i], K[i + 1]) < .22 or R.random() < .03: continue
                 e = [(x[i] + ox[i], z[i] + oz[i], top[i]), (x[i + 1] + ox[i + 1], z[i + 1] + oz[i + 1], top[i + 1])]; e = e if side > 0 else e[::-1]; walls.append((*e[0], *e[1], min(foot[i], foot[i + 1]), 1))
