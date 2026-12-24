@@ -41,7 +41,7 @@ export class Director {
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
   stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.zoom = 1; this.w.crouch(0); }
-  private clearAll() { this.halo?.remove(); this.halo = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
+  private clearAll() { this.halo?.remove(); this.halo = null; this.glow?.remove(); this.glow = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
     try {
@@ -80,13 +80,13 @@ export class Director {
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
     if (cut) await w.fade(0, flash ? 1.1 : how === 'jump' ? .3 : 1.1, flash);
   }
-  private crowd: THREE.Object3D | null = null; private babe: THREE.Object3D | null = null; private child: THREE.Object3D | null = null;
+  private crowd: THREE.Object3D | null = null; private babe: THREE.Object3D | null = null; private glow: { remove(): void } | null = null; private child: THREE.Object3D | null = null;
   private lay(kind: string, p: THREE.Vector3) { const o = this.w.things?.prop(kind) ?? new THREE.Object3D(); o.position.copy(p); this.w.scene.add(o); return o; }
   private swing(id: string, v: number) { const d = this.w.town.doors[id]; if (!d || this.open.get(id) === v) return; this.open.set(id, v); let o = v > .5 ? 0 : 1; const f = () => { o += Math.sign(v - o) * .04; d.set(Math.max(0, Math.min(1, o))); if (Math.abs(v - o) > .04 && !this.stopped) setTimeout(f, 25); else d.set(v); }; f(); if (v > .5) this.snd.sfx('door', .7); }
   private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { if (this.roles.get(id)?.light) { this.halo?.remove(); this.halo = null; } this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
   /** The baby in the manger, the young child with his mother. */
   private small(s: Set, moved: boolean) { const w = this.w;
-    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; }
+    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const m = w.at('manger'), d = w.at('manger_in'), q = new THREE.Vector3(m.x, m.y + .85, m.z); q.x += (d.x - m.x) * .32; q.z += (d.z - m.z) * .32; this.glow = w.lights.add(q, 0xffbe7c, 3.2, .07, 6); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
     if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
   }
   /** You are walking to the next place: doors open, and those who go ahead of you go. */
