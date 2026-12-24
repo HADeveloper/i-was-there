@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+import type { Sound } from '../audio';
+import type { Beat, Spot, Story } from '../story/types';
+import type { Animal, Flock, World } from './engine';
+import { Marker, type Hud } from './hud';
+import type { Person, Pose, Time } from './types';
+
+// Tells a story inside the world. People take their places and speak; the next moment waits until you are there for it.
+
+type At = string | (string | number)[];
+type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; walk?: boolean; light?: number };
+export type Set = {
+  place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
+  fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
+  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number }; music?: string;
+};
+export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean }>; };
+export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
+class Stop extends Error {}
+const wait = Symbol();
+const HINT: Record<string, [string, string]> = { hold: ['Hold E, or press and hold', 'Press and hold'], pour: ['Hold E to pour', 'Press and hold to pour'], blow: ['Hold E to blow', 'Press and hold to blow'], pull: ['Hold and pull down, or press E again and again', 'Hold and drag down, or tap'], rub: ['Hold and rub back and forth', 'Hold and rub back and forth'], strike: ['Press E', 'Tap'], steady: ['Keep looking at it', 'Keep looking at it'], give: ['Go to them and press E', 'Go to them and tap'], row: ['Hold Shift to run', 'Push the stick all the way to run'] };
+
+export class Director {
+  private tasks: { f: (dt: number) => unknown; ok: (v: unknown) => void; no: (e: Error) => void }[] = []; private stopped = false; private shot = ''; private place: string; private marker = new Marker(); private aim = new Marker(); private speaker: Person | null = null; private journey: Promise<void> | null = null;
+  private fires = new Map<string, ReturnType<World['land']['fire']>>(); private zoo = new Map<string, Animal>(); private flocks: Flock[] = []; private skip = false; private roles = new Map<string, Role>(); private carried: THREE.Object3D | null = null; private t = 0; private many = 1; private idle = 0;
+  constructor(private S: Story, private g: Staging, private w: World, private snd: Sound, private hud: Hud, private set: Settings) { this.place = g.place; w.scene.add(this.marker.sprite, this.aim.sprite); this.aim.kind = 'do'; hud.subs = set.subs; w.camera.add(hud.panel); hud.panel.position.set(0, -.18, -1.7); this.many = S.beats.length; }
+
+  /** Every frame, after the world has moved and before the controls are cleared. */
+  update(dt: number) {
+    this.t += dt; const c = this.w.ctl, h = this.hud; const talk = this.speaker; if (talk) talk.mouth(this.snd.mouth());
+    if (h.choosing) { if (c.pick === 10 || c.pick === -10) h.move(c.pick / 10); else if (c.pick) h.confirm(c.pick - 1); else if (c.use && this.t - this.idle > .35) h.confirm(); } else if (c.use) this.skip = true;
+    for (const k of [...this.tasks]) { const v = k.f(dt); if (v !== wait) { this.tasks.splice(this.tasks.indexOf(k), 1); k.ok(v); } }
+    this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
+  }
+  private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
+  private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
+  stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.crouch(0); }
+  private clearAll() { for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); }
+
+  async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
+    try {
+      this.scenery(); let k = '', mus = this.S.music || 'none';
+      for (let i = 0; i < from; i++) { const b = this.S.beats[i]; if (b.to && ['shot', 'act', 'walk'].includes(b.t)) { k = b.to; if (from) this.merge(k); } if (b.t === 'music') mus = b.id!; }
+      this.snd.music(mus); if (k) await this.stage(k, 'jump');
+      for (let i = from; i < this.S.beats.length; i++) { mark?.(i); this.hud.progress(i / this.many); this.preload(i); await this.beat(this.S.beats[i]); }
+      this.hud.progress(1); await this.w.fade(1, 1.6); return true;
+    } catch (e) { if (e instanceof Stop) return false; throw e; }
+  }
+  private preload(i: number) { let n = 0; const eat = (bs: Beat[]) => bs.forEach(b => { if (n++ > 22) return; if (b.a) this.snd.load(b.a); b.options?.forEach(o => eat(o.beats)); b.spots?.forEach(s => eat(s.beats || [])); }); eat(this.S.beats.slice(i, i + 12)); }
+  private async all(bs?: Beat[]) { for (const b of bs || []) await this.beat(b); }
+
+  // The scene -------------------------------------------------------------------------------------------------
+  private scenery() { const w = this.w; w.setTime(this.g.shots[Object.keys(this.g.shots)[0]]?.time || 'night'); for (const [k, f] of Object.entries(this.g.fires || {})) this.fires.set(k, w.land.fire(w.at(f.at, this.g.place), f.size ?? 1)); for (const f of this.g.flock || []) if (w.things) { const p = w.at(f.at, this.g.place); this.flocks.push(w.things.flock([p.x, p.z], f.n, f.r)); } }
+  private past: Set = {};
+  private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; this.past = { ...this.past, ...s, cast: { ...this.past.cast, ...s.cast }, animals: { ...this.past.animals, ...s.animals }, fires: { ...this.past.fires, ...s.fires } }; } }
+  private pt(a: At) { if (typeof a === 'string' && a[0] === '@') return this.w.cast.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); if (typeof a === 'string' && a[0] === '~') return this.zoo.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); return this.w.at(a, this.place); }
+  private yaw(from: THREE.Vector3, f: At | number | undefined, def = 0) { if (f === undefined) return def; if (typeof f === 'number') return this.w.placeYaw(this.place) + f * Math.PI / 180; const p = f === 'you' ? this.w.feet : this.pt(f); return Math.atan2(from.x - p.x, from.z - p.z); }
+  private carry(kind: string | null) { this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); this.carried.position.set(0, -.34, -.52); this.w.held.add(this.carried); } }
+
+  private async stage(k: string, how: string) {
+    const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}, was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
+    if (this.S.shots[k]?.amb) this.snd.ambience(this.S.shots[k].amb);
+    const far = s.you && w.dist(w.at(s.you.at, place)) > (s.far ?? 30), cut = moved || far || !!s.veil, flash = how === 'flash';
+    if (cut) await w.fade(1, how === 'jump' || !was ? .01 : flash ? .12 : .7, flash); if (this.stopped) throw new Stop();
+    if (moved) for (const id of [...w.cast.keys()]) if (!s.cast?.[id]) this.dismiss(id);
+    if (s.time) w.setTime(s.time, cut ? 0 : flash ? .25 : s.blend ?? 2.5);
+    if (s.you && cut) { const p = w.at(s.you.at, place); w.feet.copy(p); const f = s.you.face; w.put(p, typeof f === 'number' || f === undefined ? this.yaw(p, f ?? 0) : Math.atan2(p.x - this.pt(f).x, p.z - this.pt(f).z), s.you.pitch || 0); }
+    for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
+    await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
+    for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
+    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
+    if (cut) await w.fade(0, flash ? 1.1 : how === 'jump' ? .3 : 1.1, flash);
+  }
+  private swing(id: string, v: number) { const d = this.w.town.doors[id]; if (!d) return; let o = v > .5 ? 0 : 1; const f = () => { o += Math.sign(v - o) * .04; d.set(Math.max(0, Math.min(1, o))); if (Math.abs(v - o) > .04 && !this.stopped) setTimeout(f, 25); else d.set(v); }; f(); if (v > .5) this.snd.sfx('door', .7); }
+  private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
+  private async role(id: string, r: Role, cut: boolean) {
+    const w = this.w, p = w.at(r.at, this.place); if (r.y) p.y += r.y; let who = w.cast.get(id); const yaw = this.yaw(p, r.face ?? 'you'); this.roles.set(id, r);
+    if (!who) { who = await w.people.add(id, [p.x, p.z], yaw, p.y); if (this.stopped) { w.people.remove(who); return; } w.cast.set(id, who); who.pose(r.pose || 'stand', 0); }
+    else if (cut) { who.group.position.copy(p); who.pose(r.pose || 'stand', 0); }
+    else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([[p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
+    else who.pose(r.pose || 'stand', .9);
+    who.light(r.light || 0); this.facing(id, r);
+  }
+  private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
+
+  // Beats -----------------------------------------------------------------------------------------------------
+  private async beat(b: Beat): Promise<void> {
+    if (this.journey && !['say', 'think', 'narr', 'music', 'sfx', 'wait'].includes(b.t)) { const j = this.journey; await j; this.journey = null; }
+    switch (b.t) {
+      case 'shot': { const s = this.g.shots[b.to!]; if (b.how === 'walk' && s?.goal) await this.goto(s.goal, s.ask || 'Go on', s.r); await this.stage(b.to!, b.how || 'cut'); return this.sleep(.15); }
+      case 'say': case 'narr': case 'think': return this.line(b);
+      case 'wait': return this.sleep(b.s || 1);
+      case 'music': this.snd.music(b.id!, b.id === 'none' ? .5 : 1); return;
+      case 'sfx': this.snd.sfx(b.id!); if (/fall|thunder|shout|crash|glory_hit/.test(b.id!)) this.w.jolt(.8); return;
+      case 'choice': return this.choice(b);
+      case 'look': return this.find(b);
+      case 'walk': { const s = this.g.shots[b.to!]; await this.goto(s?.goal ?? this.spec(b.at!).at, b.ask!, s?.r); await this.stage(b.to!, 'walk'); return; }
+      case 'act': return this.act(b);
+    }
+  }
+  private spec(at: string) { const v = this.g.at[at]; if (!v) { console.warn('no place for', at); return { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At }; } return typeof v === 'object' && !Array.isArray(v) ? v : { at: v }; }
+  private point(sp: { at: At; h?: number }) { const p = this.pt(sp.at); p.y += sp.h ?? (typeof sp.at === 'string' && sp.at[0] === '@' ? 1.35 : typeof sp.at === 'string' && sp.at[0] === '~' ? .4 : typeof sp.at !== 'string' && sp.at.length > (typeof sp.at[0] === 'string' ? 3 : 2) ? 0 : .9); return p; }
+
+  /** Waits for you to walk somewhere. A ring of light floats over it. */
+  private async goto(to: At, ask: string, r = 2.2, quiet = false) {
+    if (this.w.dist(this.pt(to)) < r) return; if (!quiet) this.hud.say(ask, this.w.ctl.touch ? 'Slide your left thumb to walk' : 'W A S D to walk, mouse to look, Shift to run'); let n = 0; this.marker.kind = 'go'; this.marker.on = true;
+    await this.until(dt => { const p = this.pt(to); this.marker.pos.copy(p).y += 1.9; n += dt; if (n > 7 && !quiet) this.hud.say(ask); return this.w.dist(p) < r ? undefined : wait; }).finally(() => { this.marker.on = false; this.hud.say(); });
+  }
+  private async line(b: Beat) {
+    const w = this.w, say = b.t === 'say', you = b.who === 'you' || b.t === 'think', who = say && !you ? w.cast.get(b.who!) : undefined, role = who && this.roles.get(b.who!);
+    if (who && !(role?.y && role.y > 2) && !this.journey && w.dist(who.group.position) > 7.5) await this.goto('@' + b.who, `Go to ${this.S.cast[b.who!].name}`, 3.6);
+    if (who) { this.speaker = who; const others = [...w.cast.values()].filter(p => p !== who); others.forEach(p => p.look(who.group.position.clone().setY(who.group.position.y + 1.5))); if (Math.random() < .55) who.gesture(/\?/.test(b.text!) ? 'open_hands' : /\b(Go|There|up there|Look)\b/.test(b.text!) ? 'point' : 'nod'); }
+    this.hud.line({ kind: say ? 'say' : b.t as 'narr', who: say ? this.S.cast[b.who!]?.name : undefined, text: b.text!, src: b.src }); const t0 = this.t, min = .9 + b.text!.length * .048; let over = -1;
+    const head = who ? () => { const p = who.group.position; return { x: p.x, y: p.y + 1.5, z: p.z }; } : undefined, big = /glory|host|tomb|great_hall|court/.test((this.S.shots[this.shot]?.amb || []).join());
+    (b.a ? this.snd.voice(b.a, { from: head, space: big && !you && b.t !== 'narr' ? .5 : 0, many: b.many, far: b.mood === 'far' }) : Promise.resolve(0)).then(d => { over = d ? this.t + .28 : Math.max(this.t, t0 + min); });
+    try { await this.until(() => { if (who) who.look(w.head); if (this.skip && this.t - t0 > .3) { this.snd.stopVoice(); return undefined; } return over >= 0 && this.t >= over ? undefined : wait; }); } finally { this.speaker?.mouth(0); this.speaker = null; this.hud.line(null); }
+  }
+  private async choice(b: Beat) {
+    const locked = this.w.ctl.locked; this.w.ctl.unlock(); this.idle = this.t; let i = -1; const close = this.hud.choose(b.ask || '', b.options!.map(o => o.text), k => { i = k; }); await this.until(() => i >= 0 ? undefined : wait).finally(close); if (locked) this.w.ctl.lock(); await this.all(b.options![i].beats);
+  }
+  /** Find something: turn to it or go to it. A hint appears after a while, or at once with easier actions on. */
+  private async find(b: Beat) {
+    const left = new Set<Spot>(b.spots!), need = b.need || left.size; let done = 0;
+    while (done < need) {
+      this.hud.say(b.ask!, need > 1 ? `${done} of ${need}` : ''); let n = 0, hold = 0; const hint = this.set.assist ? 0 : 9; this.aim.kind = 'aim'; this.aim.p = 0;
+      const s = await this.until<Spot>(dt => {
+        n += dt; let best: Spot | null = null, bd = 9; for (const q of left) { const sp = this.spec(q.at), p = this.point(sp), o = this.w.off(p), d = this.w.head.distanceTo(p), ok = o < (sp.far ? .1 : .3) && (sp.far || d < (sp.r ?? 3.4)); if (ok && o < bd) { bd = o; best = q; } }
+        const show = best ?? (n > hint ? [...left][0] : null); this.aim.on = !!show; if (show) this.aim.pos.copy(this.point(this.spec(show.at))); this.hud.aim(true, !!best); hold = best ? hold + dt : 0; this.aim.p = Math.min(1, hold / 1.1); return best && (hold > 1.1 || this.w.ctl.use) ? best : wait;
+      }).finally(() => { this.aim.on = false; this.hud.aim(false); this.hud.say(); });
+      left.delete(s); done++; this.snd.sfx('ui_find', .5); if (s.text) await this.line({ t: 'think', text: s.text }); await this.all(s.beats);
+    }
+  }
+  private travel(b: Beat, t: NonNullable<Set['travel']>): Promise<void> {
+    const w = this.w, pts = (typeof t.path === 'string' ? w.road(t.path) : (t.path || []).map(p => { const q = w.at(p, this.place); return [q.x, q.z] as [number, number]; })), end = w.at(t.goal, this.g.shots[b.to!]?.place ?? this.place); w.pace = t.run ? 1.3 : 1; this.hud.say(b.ask!, HINT.row[w.ctl.touch ? 1 : 0]); let n = 0;
+    (t.with || []).forEach(async (id, i) => { const p = w.cast.get(id); if (!p) return; p.face(null); p.pose('stand', .4); const o = (i - .5) * 1.5; try { for (const [x, z] of [...pts, [end.x, end.z] as [number, number]]) { await p.walkTo([[x + o * .6, z + o]], t.run ? 4.3 - i * .35 : 1.5); await this.until(() => w.dist(p.group.position) < 13 ? undefined : wait); } } catch { /* the story was left */ } });
+    this.marker.kind = 'go'; this.marker.on = true; let i = 0;
+    return this.until(dt => { n += dt; if (n > 6) this.hud.say(); while (i < pts.length && (Math.hypot(pts[i][0] - w.feet.x, pts[i][1] - w.feet.z) < 9 || Math.hypot(pts[i][0] - end.x, pts[i][1] - end.z) > Math.hypot(w.feet.x - end.x, w.feet.z - end.z))) i++; const q = i < pts.length ? new THREE.Vector3(pts[i][0], w.land.height(pts[i][0], pts[i][1]), pts[i][1]) : end; this.marker.pos.copy(q).y += 2; return w.dist(end) < (t.r ?? 4) ? undefined : wait; }).finally(() => { this.marker.on = false; w.pace = 1; this.hud.say(); }).then(async () => { if (b.to) await this.stage(b.to, 'walk'); });
+  }
+
+  // Hands -----------------------------------------------------------------------------------------------------
+  private async act(b: Beat) {
+    const k = b.kind!, w = this.w, c = w.ctl, st = b.to ? this.g.shots[b.to] : undefined; if (k === 'row' && st?.travel) { this.journey = this.travel(b, st.travel); this.journey.catch(() => {}); return; }
+    const targets = k === 'give' && b.spots?.length ? b.spots.map(s => this.spec(s.at)) : [b.at ? this.spec(b.at) : { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At, far: true }], hint = HINT[k]?.[c.touch ? 1 : 0] || '', n = b.n || { pull: 4, row: 8, strike: 1, give: 1 }[k as 'pull'] || 1, secs = b.s || 3.2; let count = 0, p = 0, acc = 0, last = -9, snd = -9; const sfx = (g = 1) => { if (b.sfx) this.snd.sfx(b.sfx, g, .94 + Math.random() * .12); };
+    for (let g = 0; g < (k === 'give' ? Math.max(1, Math.min(n, 5)) : 1); g++) {
+      const sp = targets[g % targets.length], near = sp.r ?? 2.6; if (!sp.far) await this.goto(sp.at, b.ask!, near); this.hud.say(b.ask!, hint); this.aim.kind = 'do'; this.aim.on = true; this.aim.p = 0; let hide = 0;
+      const hit = () => { count++; p = count / n; last = this.t; sfx(); w.jolt(k === 'strike' ? .5 : .2); navigator.vibrate?.(k === 'strike' ? 40 : 15); };
+      await this.until(dt => {
+        const q = this.point(sp); this.aim.pos.copy(q); const off = w.off(q), d = w.head.distanceTo(q), ok = sp.far || d < near + 1.2; hide += dt; this.hud.aim(true, off < .35);
+        if (k === 'steady') { const good = off < (this.set.assist ? .4 : .22); p = Math.max(0, Math.min(1, p + (good ? dt / secs : -dt / secs * .3))); w.jolt((1 - p) * .25); if (b.sfx && this.t - snd > 1) { snd = this.t; sfx(.6); } }
+        else if (k === 'hold' || k === 'pour' || k === 'blow') { if (c.held && ok) { p += dt / secs; if (this.t - snd > 2.6) { snd = this.t; sfx(); } } else p = Math.max(0, p - dt / secs * .3); }
+        else if (k === 'rub') { if (c.held) acc += c.stroke; if (c.use) acc += .22; if (acc > .28 && ok) { acc = 0; p += .13; if (this.t - snd > .4) { snd = this.t; sfx(.8); } } }
+        else if (k === 'give') { if (c.use && ok) { p = 1; count++; sfx(); } }
+        else { if (k === 'pull' && c.held) { acc += Math.max(0, c.drag); if (acc > .2 && this.t - last > .25) { acc = 0; hit(); } } if (c.use && ok && count < n && this.t - last > .16) hit(); }
+        this.aim.p = p; return p >= 1 ? undefined : wait;
+      }).finally(() => { this.aim.on = false; this.hud.aim(false); this.hud.say(); }); if (k === 'give') p = 0;
+    }
+    if (b.to) await this.stage(b.to, 'fade'); await this.sleep(.45);
+  }
+}

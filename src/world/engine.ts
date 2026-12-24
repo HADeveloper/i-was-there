@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { Controls } from './controls';
+import { LightPool } from './lights';
+import * as stand from './standins';
+import type { Ctx, Land, Part, Person, Quality, Time, Town } from './types';
+import { Ground } from './walk';
+import layout from '../../content/world/judea.json';
+
+// The open world: ground, town, people and animals, and the person you are, walking through it.
+type Mod = Record<string, (...a: unknown[]) => Promise<unknown>>;
+const mods = import.meta.glob<Mod>(['./land/index.ts', './town/index.ts', './people/index.ts', './things/index.ts']);
+type People = Part & { add(id: string, at: [number, number], yaw: number, y?: number): Promise<Person>; remove(p: Person): void; crowd?(...a: unknown[]): Part; host?(v: number): void };
+export type Animal = { group: THREE.Object3D; pose(p: string): void; walkTo?(p: [number, number][], s?: number): Promise<void>; look?(t: THREE.Vector3 | null): void };
+export type Flock = { alert(on?: boolean): void; scatter?(): void };
+type Things = Part & { flock(at: [number, number], n: number, r: number): Flock; animal(k: string, at: [number, number], yaw: number): Animal; prop(k: string): THREE.Object3D };
+export const LAYOUT = layout;
+const EYE = 1.45;
+
+export class World {
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(64, 1, .06, 2600); rig = new THREE.Group(); ctl: Controls; lights: LightPool; ground!: Ground;
+  land!: Land; town!: Town; people!: People; things: Things | null = null; time: Time = 'night'; quality: Quality;
+  yaw = 0; pitch = 0; free = true; pace = 1; motion = 1; speed = 0; onStep: ((hard: boolean) => void) | null = null; paused = false; private vel = new THREE.Vector2(); private bob = 0; private stepAt = 0; private t = 0; private shake = 0; private snap = false; feet = new THREE.Vector3(); private eye = EYE;
+  cast = new Map<string, Person>(); private veil: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; private veilAt = 1; private veilTo = 1; private veilK = 1; held = new THREE.Group(); private gate: ((x: number, z: number) => boolean) | null = null;
+  constructor(public r: THREE.WebGLRenderer, el: HTMLElement, quality: Quality) {
+    this.quality = quality; this.ctl = new Controls(el); this.lights = new LightPool(quality === 'low' ? 3 : 6, quality === 'high'); this.scene.add(this.rig, this.lights.group); this.rig.add(this.camera); this.camera.rotation.order = 'YXZ'; this.camera.add(this.held);
+    this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); this.veil.position.z = -.1; this.veil.renderOrder = 990; this.veil.frustumCulled = false; this.camera.add(this.veil);
+  }
+  static async create(r: THREE.WebGLRenderer, el: HTMLElement, quality: Quality, tell: (f: number, what: string) => void = () => {}, only?: Set<string>) {
+    const w = new World(r, el, quality); w.setup(); const ctx: Ctx = { renderer: r, quality, lights: w.lights, base: './' };
+    const make = async <T>(k: string, fn: string, fall: () => Promise<T>, ...a: unknown[]): Promise<T> => { const m = mods[`./${k}/index.ts`]; if (!m || (only && !only.has(k))) return fall(); try { return await (await m())[fn](ctx, ...a) as T; } catch (e) { console.error(`${k} failed, using a stand-in`, e); return fall(); } };
+    tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); tell(.4, 'town');
+    const [town, people, things] = await Promise.all([make('town', 'createTown', stand.town, w.land), make<People>('people', 'createPeople', async () => { const group = new THREE.Group(), all = new Set<Person>(); return { group, update(dt, t, c) { all.forEach(p => p.update(dt, t, c)); }, async add(id, at, yaw, y) { const p = stand.person(id, w.land); p.group.position.set(at[0], y ?? w.land.height(...at), at[1]); p.face(yaw); group.add(p.group); all.add(p); return p; }, remove(p) { all.delete(p); p.group.removeFromParent(); } }; }, w.land), make<Things | null>('things', 'createThings', async () => null, w.land)]);
+    w.town = town; w.people = people; w.things = things; w.scene.add(town.group, people.group); if (things) w.scene.add(things.group);
+    w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); tell(1, 'ready'); return w;
+  }
+  private setup() { const r = this.r; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = true; r.autoClear = true; r.setRenderTarget(null); }
+  /** Call when coming back from the library, which draws with other settings. */
+  enter() { this.setup(); this.ctl.start(); }
+  leave() { this.ctl.stop(); }
+  resize(w: number, h: number) { this.camera.aspect = w / h; this.camera.fov = w > h ? 62 : 74; this.camera.updateProjectionMatrix(); }
+
+  // Places --------------------------------------------------------------------------------------------------
+  /** A named mark, a place's local [x, z, height?], or a mark with an offset ["mark", dx, dz, height?]. Gives a point in the world. */
+  at(p: unknown, place = ''): THREE.Vector3 {
+    const A = layout.anchors as Record<string, { x: number; z: number; yaw: number }>;
+    if (typeof p === 'string') { if (A[p]) return new THREE.Vector3(A[p].x, this.land.height(A[p].x, A[p].z), A[p].z); const m = this.town.places[p]; if (m) return new THREE.Vector3(...m.pos); const g = (layout.gates as unknown as Record<string, number[]>)[p]; if (g) return new THREE.Vector3(g[0], this.land.height(g[0], g[1]), g[1]); return this.at(A[place] ? place : 'town'); }
+    const a = p as (string | number)[]; if (typeof a[0] === 'string') { const o = this.at(a[0], place), y = this.placeYaw(a[0]), c = Math.cos(y), s = Math.sin(y), dx = +(a[1] || 0), dz = +(a[2] || 0), v = new THREE.Vector3(o.x + dx * c + dz * s, o.y, o.z - dx * s + dz * c); v.y = this.ground.height(v.x, v.z, o.y + .1) + +(a[3] || 0); return v; }
+    const q = A[place]; if (!q) return this.at([place, ...(a as number[])]); const y = q.yaw * Math.PI / 180, c = Math.cos(y), s = Math.sin(y), x = q.x + +a[0] * c + +a[1] * s, z = q.z - +a[0] * s + +a[1] * c; return new THREE.Vector3(x, this.land.height(x, z) + +(a[2] || 0), z);
+  }
+  placeYaw(place: string) { const a = (layout.anchors as Record<string, { yaw: number }>)[place]; return a ? a.yaw * Math.PI / 180 : this.town.places[place]?.yaw ?? 0; }
+  road(id: string): [number, number][] { const back = id.startsWith('-'), r = layout.roads.find(r => r.id === id.replace('-', ''))!, p = r.pts.map(q => [q[0], q[1]] as [number, number]); return back ? p.reverse() : p; }
+  setTime(t: Time, s = 0) { if (t === this.time && s) return; this.time = t; this.land.setTime(t, s); this.town.setTime(t); }
+
+  // You -----------------------------------------------------------------------------------------------------
+  put(p: THREE.Vector3, yaw: number, pitch = 0) { this.feet.copy(p); this.feet.y = this.ground.height(p.x, p.z, p.y + .6); this.yaw = yaw; this.pitch = pitch; this.vel.set(0, 0); this.snap = true; }
+  yawTo(p: THREE.Vector3) { return Math.atan2(this.feet.x - p.x, this.feet.z - p.z); }
+  /** Keep the player inside a shape for a while (a room during a quiet moment); null lets them go anywhere. */
+  fence(f: ((x: number, z: number) => boolean) | null) { this.gate = f; }
+  jolt(v: number) { this.shake = Math.max(this.shake, v * this.motion); }
+  fade(to: number, s: number, white = false) { this.veil.material.color.set(white ? 0xfff6e6 : 0); this.veilTo = to; this.veilK = 1 / Math.max(.01, s); return new Promise<void>(r => setTimeout(r, s * 1000)); }
+  get head() { return this.camera.getWorldPosition(new THREE.Vector3()); }
+  get gaze() { return this.camera.getWorldDirection(new THREE.Vector3()); }
+  dist(p: THREE.Vector3) { return Math.hypot(p.x - this.feet.x, p.z - this.feet.z); }
+  /** Angle between where you look and a point, in radians. */
+  off(p: THREE.Vector3) { return this.gaze.angleTo(p.clone().sub(this.head)); }
+
+  update(dt: number) {
+    this.t += dt; const c = this.ctl, xr = this.r.xr.isPresenting; c.read(dt); this.yaw += c.yaw; this.pitch = Math.max(-1.35, Math.min(1.4, this.pitch + c.pitch));
+    const headYaw = xr ? Math.atan2(-this.gaze.x, -this.gaze.z) : this.yaw, top = (c.run ? 4.4 : 1.95) * this.pace * (this.free ? 1 : 0), s = Math.sin(headYaw), k = Math.cos(headYaw), wx = (c.x * k + c.z * s) * top, wz = (-c.x * s + c.z * k) * top, a = 1 - Math.exp(-dt * 9); this.vel.x += (wx - this.vel.x) * a; this.vel.y += (wz - this.vel.y) * a;
+    const f = this.feet, ox = f.x, oz = f.z; let nx = f.x + this.vel.x * dt, nz = f.z + this.vel.y * dt; const p = { x: nx, z: nz }; this.ground.solve(p, f.y); nx = p.x; nz = p.z;
+    for (const q of this.cast.values()) { const g = q.group.position, dx = nx - g.x, dz = nz - g.z, d = Math.hypot(dx, dz); if (d < .48 && d > .01 && Math.abs(g.y - f.y) < 1.4) { nx = g.x + dx / d * .48; nz = g.z + dz / d * .48; } }
+    const lim = 470; nx = Math.max(-lim, Math.min(lim, nx)); nz = Math.max(-lim, Math.min(lim, nz)); if (this.gate && !this.gate(nx, nz) && this.gate(ox, oz)) { nx = ox; nz = oz; }
+    const gy = this.ground.height(nx, nz, f.y); if (gy - f.y > .75 && !this.snap) { nx = ox; nz = oz; } else f.y += this.snap ? gy - f.y : (gy - f.y) * Math.min(1, dt * 12); f.x = nx; f.z = nz; this.snap = false;
+    this.speed = Math.hypot(nx - ox, nz - oz) / Math.max(dt, 1e-3); if (this.speed > .3 && this.speed < 9) { this.bob += dt * (3.6 + this.speed * 1.5); const n = Math.floor(this.bob / Math.PI); if (n !== this.stepAt) { this.stepAt = n; this.onStep?.(this.speed > 3); } }
+    const amp = Math.min(1, this.speed / 2) * .022 * this.motion; this.shake = Math.max(0, this.shake - dt * 2.2); this.rig.position.copy(f);
+    if (xr) { this.rig.rotation.y = this.yaw; } else { this.rig.rotation.y = 0; const j = this.shake * .012; this.camera.position.set(Math.cos(this.bob) * amp * .6 + Math.sin(this.t * 71) * j, this.eye + Math.abs(Math.sin(this.bob)) * amp + Math.sin(this.t * 83) * j, 0); this.camera.rotation.set(this.pitch + Math.sin(this.t * 67) * j * .5, this.yaw, 0); }
+    this.veilAt += Math.sign(this.veilTo - this.veilAt) * Math.min(Math.abs(this.veilTo - this.veilAt), dt * this.veilK); this.veil.material.opacity = this.veilAt; this.veil.visible = this.veilAt > .003;
+    const h = this.camera; h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
+  }
+  crouch(v: number) { this.eye = EYE - v; }
+  draw() { this.r.render(this.scene, this.camera); }
+}

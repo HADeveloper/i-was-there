@@ -40,18 +40,21 @@ export class Sound {
   forget(prefix: string) { for (const k of this.bufs.keys()) if (k.startsWith(prefix)) this.bufs.delete(k); }
 
   /** Speaks a line; resolves when it ends or is stopped. `space` sends it to a large hall (0..1). */
-  async voice(url: string, o: { space?: number; many?: boolean; far?: boolean } = {}): Promise<number> {
+  async voice(url: string, o: { space?: number; many?: boolean; far?: boolean; from?: () => { x: number; y: number; z: number } } = {}): Promise<number> {
     this.want = url; const b = await this.load(url); if (!b || this.want !== url) return 0;
     this.stopVoice(); this.want = url;
     const c = this.ctx, src = c.createBufferSource(); src.buffer = b; const g = c.createGain(); g.gain.value = o.far ? .5 : 1;
     if (o.far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; src.connect(f); f.connect(g); } else src.connect(g);
-    g.connect(this.an);
+    let follow = 0; if (o.from) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 2.6; p.rolloffFactor = .55; const mv = () => { const q = o.from!(); p.positionX.value = q.x; p.positionY.value = q.y; p.positionZ.value = q.z; }; mv(); follow = window.setInterval(mv, 60); const m = c.createGain(); m.gain.value = 0; g.connect(this.an); this.an.disconnect(); this.an.connect(m); m.connect(this.bus.voice); g.connect(p); p.connect(this.bus.voice); } else { g.connect(this.an); this.an.disconnect(); this.an.connect(this.bus.voice); }
+    src.addEventListener('ended', () => clearInterval(follow));
     if (o.space || o.far) { const s = c.createGain(); s.gain.value = o.space || .5; g.connect(s); s.connect(this.hall); }
     if (o.many) for (let i = 0; i < 7; i++) { const e = c.createBufferSource(); e.buffer = b; e.playbackRate.value = .93 + i * .023; const eg = c.createGain(), p = c.createStereoPanner(); eg.gain.value = .22; p.pan.value = i / 3 - 1; e.connect(eg); eg.connect(p); p.connect(this.master); p.connect(this.hall); e.start(c.currentTime + .02 + Math.random() * .11); src.addEventListener('ended', () => { try { e.stop(c.currentTime + .6); } catch { /* already over */ } }); }
     this.voiceSrc = src; this.duck.gain.setTargetAtTime(.42, c.currentTime, .12); src.start();
     return new Promise(res => { src.onended = () => { if (this.voiceSrc === src) { this.voiceSrc = null; this.duck.gain.setTargetAtTime(1, c.currentTime, .5); } res(b.duration); }; });
   }
   stopVoice() { this.want = ''; const s = this.voiceSrc; this.voiceSrc = null; if (s) { try { s.stop(); } catch { /* not started */ } this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, .4); } }
+  /** Where you are and which way you face, for voices that come from someone. */
+  listen(p: { x: number; y: number; z: number }, f: { x: number; y: number; z: number }) { const l = this.ctx.listener, t = this.ctx.currentTime; if (!l.positionX) { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); return; } l.positionX.setTargetAtTime(p.x, t, .03); l.positionY.setTargetAtTime(p.y, t, .03); l.positionZ.setTargetAtTime(p.z, t, .03); l.forwardX.setTargetAtTime(f.x, t, .03); l.forwardY.setTargetAtTime(f.y, t, .03); l.forwardZ.setTargetAtTime(f.z, t, .03); }
   /** How open the speaker's mouth is, from the sound itself. */
   mouth() { if (!this.voiceSrc) return 0; this.an.getFloatTimeDomainData(this.anBuf); let s = 0; for (const v of this.anBuf) s += v * v; return Math.min(1, Math.max(0, Math.sqrt(s / this.anBuf.length) * 6.5 - .06)); }
 

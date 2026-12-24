@@ -15,6 +15,7 @@ export interface Town extends Part {
   doors: Record<string, { set(open: number): void; pos: THREE.Vector3 }>; lamps: Record<string, { set(level: number): void }>; setTime(t: Time): void;
 }
 /** What each part's create function is given. */
+/** base: where the site's files start; use `${ctx.base}world/land/...`. */
 export interface Ctx { renderer: THREE.WebGLRenderer; quality: Quality; lights: Lights; base: string }
 export type Pose = 'stand' | 'sit' | 'sit_ground' | 'kneel' | 'bow' | 'lie' | 'awe' | 'shield' | 'lean_staff' | 'hold' | 'work';
 export interface Person extends Part {
