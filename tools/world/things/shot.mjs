@@ -14,6 +14,7 @@ await p.evaluate(({ what, kind, dist }) => {
   if (what === 'down') { const n = T.animal(kind, at(0, dist), -1.4); zoo.push(n); setTimeout(() => n.pose('lie'), 100); }
   if (what === 'flock') { window.fl = T.flock(at(0, 7), 26, 6); setTimeout(() => fl.alert(true), 6000); }
   if (what === 'heads') K.forEach((k, i) => { const n = T.animal(k, at((i - 2.5) * .9 * (k === 'camel' ? 1.3 : 1), k === 'lamb' || k === 'sheep' ? 1.5 : 2.6), Math.PI + .7); zoo.push(n); });
+  if (what === 'one') [0, 1, 2].forEach(i => { const n = T.animal(kind, at((i - 1) * dist * .8, dist + (i === 1 ? .2 : 0)), [-1.45, Math.PI + .5, 2.2][i]); n.pose(i === 2 ? 'lie' : 'stand'); zoo.push(n); });
   if (what === 'held') { const h = T.prop('lamb'); h.position.set(.02, -.165, -.56); w.held.add(h); }
   if (what === 'props') T.ids.forEach((k, i) => { const o = T.prop(k); const [x, z] = at((i % 8 - 3.5) * .62, 2.1 + (i >> 3) * .9); o.position.set(x, w.land.height(x, z), z); w.scene.add(o); });
 }, { what, kind, dist });

@@ -4,7 +4,7 @@ Without a mesh it models a plain stand-in from the same joints. Bones are plain 
 import bpy, bmesh, sys, os, json, math
 import numpy as np
 from mathutils import Vector, noise
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); from animals import KINDS, EXTRA, EYE, LOD
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); from animals import KINDS, TRUNK, HEAD, EAR, HORNS, LOD
 R = os.path.dirname(os.path.dirname(os.path.dirname(H))); a = sys.argv[sys.argv.index("--") + 1:]; K = a[0]; src = a[1] if len(a) > 1 else None
 J = dict(KINDS[K]); fit = f"{H}/fit/{K}.json"
 if src and os.path.exists(fit):
@@ -18,59 +18,104 @@ def act(o): bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); C.
 if src:
     bpy.ops.import_scene.gltf(filepath=src); ob = [o for o in bpy.data.objects if o.type == "MESH"][0]; act(ob); bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM"); bpy.ops.object.transform_apply()
 else:
-    balls = []
-    for k, (p, v, r) in B.items():
-        if p is None: continue
-        q, s = B[p][1], B[p][2]
-        if k[:2] in ("f1", "h1", "ea") and "tip" not in k: q, s = v, r
-        n = max(2, int((v - q).length / max(.006, min(r, s) * .35))); balls += [(q.lerp(v, i / n), (s + (r - s) * i / n) * (1 + (1.1 if K != 'donkey' else .5) * math.sin(math.pi * min(1, i / n * .92 + .08)) if "ear" in k else 1), 1 if "ear" in k else 0) for i in range(n + 1)]
-    for ch in EXTRA[K]:
-        for (x, y, z, r), (X, Y, Z, W) in zip(ch, ch[1:]):
-            n = max(2, int(math.dist((x, y, z), (X, Y, Z)) / (min(r, W) * .3))); balls += [(Vector((sx * (x + (X - x) * t), -(z + (Z - z) * t), y + (Y - y) * t)), r + (W - r) * t, 0) for t in np.linspace(0, 1, n) for sx in ((1, -1) if ch[0][0] else (1,))]
-    bm = bmesh.new()
-    for c, r, flat in balls:
-        g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)["verts"]
-        for v in g:
-            if flat: v.co.y *= .34
-            v.co += c
+    # everything below is written in three's axes (x side, y up, z forward)
+    n_ = lambda v: np.array(v, float) / np.linalg.norm(v); T3 = lambda q: Vector((q[0], -q[2], q[1])); jp = lambda k: np.array(J[k][1:4], float); balls = []; Big = K in ("donkey", "ox", "camel")
+    def chain(pts, step=.28):                                                  # (x, y, z, radius, width/depth)
+        pts = [np.array([*p, 1.0][:5] if len(p) == 4 else p, float) for p in pts]
+        for p, q in zip(pts, pts[1:]): n = max(2, int(np.linalg.norm(q[:3] - p[:3]) / (min(p[3], q[3]) * step))); balls.extend([p + (q - p) * i / n for i in range(n + 1)])
+    both = lambda pts: [chain([(sx * p[0], *p[1:]) for p in pts]) for sx in ((1, -1) if any(p[0] for p in pts) else (1,))]
+    for ch in TRUNK[K]: both(ch)
+    chain([(*jp(k), J[k][4]) for k in ("tail1", "tail2", "tailtip")])
+    # legs: muscle high up, then knee, cannon, fetlock, pastern and hoof, each with its own thickness
+    for a1, n1 in (("f", 0), ("h", 1)):
+        p1, p2, p3, p4, toe = [jp(a1 + k) for k in ("1", "2", "3", "4", "toe")]; r1, r2, r3, r4 = [J[a1 + k][4] for k in "1234"]; at = lambda a, b, t: a + (b - a) * t; back = np.array([0, 0, -1.0])
+        both([(*p1, r1, .8), (*at(p1, p2, .6), r1 * .3 + r2 * .72, .8), (*p2, r2, .8)]); both([(*p2, r2, .8), (*at(p2, p3, .35), r2 * .66 + r3 * .22, .84), (*at(p2, p3, .75), r3 * .92, .9), (*at(p2, p3, .93), r3 * 1.02, .98), (*p3, r3 * 1.05, .98), (*at(p3, p4, .14), r3 * .88, .95)])
+        if n1: both([(*(p3 + back * r3 * .55 + np.array([0, r3 * .7, 0])), r3 * .55), (*(at(p3, p4, .12) + back * r3 * .45), r3 * .5)])                                                                             # point of the hock
+        both([(*at(p3, p4, .14), r3 * .82, .9), (*at(p3, p4, .35), r4 * .92, .84), (*at(p3, p4, .75), r4 * .86, .86), (*at(p3, p4, .95), r4 * 1.14, .95), (*p4, r4 * 1.16, .95), (*at(p4, toe, .4), r4 * .94, 1.0), (*at(p4, toe, .7), r4 * 1.08, 1.05)])
+        w = J[a1 + "toe"][4]; both([(toe[0], w * 1.05, at(p4, toe, .62)[2], w * .86, 1.0), (toe[0], w * .5, toe[2], w * .98, 1.02)]) if K != "camel" else both([(toe[0] - .02, w * .42, toe[2] - .03, w * .85, 1.0), (toe[0], w * .36, toe[2] + .02, w * .95, 1.05)])
+    # head, in its own axes
+    SK, NO = jp("head"), jp("nose"); HL = np.linalg.norm(NO - SK); f = n_(NO - SK); sd = np.array([1.0, 0, 0]); u = np.cross(f, sd); hp = lambda t, a, b: SK + (f * t + sd * a + u * b) * HL; HD = HEAD[K]
+    n0 = len(balls)
+    for ch in HD["balls"]:
+        for sx in ((1, -1) if any(p[1] for p in ch) else (1,)): chain([(*hp(p[0], sx * p[1], p[2]), p[3] * HL) for p in ch])
+    et, ea, eb, er = HD["eye"]; EYES = []
+    HB = np.array([[*b[:3], b[3]] for b in balls[n0:]])
+    for sx in (1, -1):                                                          # the eye sits where a line out from the middle of the head leaves the skull
+        o = n_(sd * sx * .88 + f * .36 + u * .22); q = hp(et, sx * .05, eb - .02); w = HB[:, :3] - q; k = w @ o; h2 = HB[:, 3] ** 2 - (np.sum(w * w, 1) - k * k); s_ = np.max(np.where(h2 > 0, k + np.sqrt(np.maximum(h2, 0)), 0)); e = q + o * (s_ - er * HL * .30); EYES.append((e, o, n_(f - o * np.dot(f, o)), er * HL)); print("EYE", K, np.round(e, 3))
+    et, ea, eb = (EYES[0][0] - SK) @ f / HL, EYES[0][0][0] / HL, (EYES[0][0] - SK) @ u / HL
+    bm = bmesh.new(); Mx = __import__("mathutils").Matrix
+    for x, y, z, r, w in balls: bmesh.ops.create_icosphere(bm, subdivisions=3 if r > .05 else 2, radius=1, matrix=Mx.Translation(T3((x, y, z))) @ Mx.Diagonal((r * w, r, r, 1)))
+    for c, o, a1, r in EYES:
+        a2 = np.cross(o, a1)
+        for a_ in np.linspace(0, 2 * math.pi, 32, endpoint=False): bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r * .27, matrix=Mx.Translation(T3(c + o * r * .36 + a1 * math.cos(a_) * r * 1.05 + a2 * math.sin(a_) * r * .80)))
+    ew, bow, look = EAR[K]; EL = np.linalg.norm(jp("eartip") - jp("ear")); EB = {}
+    for sx in (1, -1):                                                          # ears: hollow leaves
+        m1 = np.array([sx, 1, 1]); e0, e1 = jp("ear") * m1, jp("eartip") * m1; d = n_(e1 - e0); lk = np.array(look, float) * m1; hol = n_(lk - d * np.dot(lk, d)); ac = np.cross(d, hol); n, m = 30, 15; G = []; EB[sx] = (e0, e1, hol)
+        for i in range(n):
+            t = i / (n - 1); c = e0 + (e1 - e0) * t * 1.04 - hol * math.sin(math.pi * t) * bow * EL * -1; hw = ew * EL * .5 * (min(1, .42 + t * 2.1) * math.sqrt(max(0, 1 - t ** (3.2 if K == "donkey" else 2.4))) + .03); G.append([bm.verts.new(T3(c + ac * hw * math.sin(q) + hol * hw * .9 * (1 - math.cos(q)) * (1 - .45 * t))) for q in np.linspace(-1.35, 1.35, m)])
+        F = [bm.faces.new((G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1])) for i in range(n - 1) for j in range(m - 1)]; bm.normal_update(); bmesh.ops.solidify(bm, geom=F, thickness=max(.0045, EL * .045))
+    if K in HORNS: n0 = len(balls); both(HORNS[K]); [bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Mx.Translation(T3((x, y, z)))) for x, y, z, r, w in balls[n0:]]
     me = bpy.data.meshes.new(K); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(K, me); col.objects.link(ob); act(ob); L = max(v.y for _, v, _ in B.values()) - min(v.y for _, v, _ in B.values())
-    m = ob.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = L / 190; bpy.ops.object.modifier_apply(modifier="r")
-    m = ob.modifiers.new("s", "CORRECTIVE_SMOOTH"); m.factor = .5; m.iterations = 8; m.use_only_smooth = True; bpy.ops.object.modifier_apply(modifier="s")
-    vg = ob.vertex_groups.new(name="trunk"); lo = J["f2"][2]; hi = J["neck2"][2] if K != "camel" else 9
-    for v in ob.data.vertices:
-        if v.co.z > lo and -v.co.y < J["neck2"][3]: vg.add([v.index], min(1, (v.co.z - lo) / (lo * .25)), "REPLACE")
-    m = ob.modifiers.new("s2", "SMOOTH"); m.factor = .5; m.iterations = 26; m.vertex_group = "trunk"; bpy.ops.object.modifier_apply(modifier="s2"); ob.vertex_groups.clear()
+    def ap(kind, **k): act(ob); m = ob.modifiers.new("m", kind); [setattr(m, a, b) for a, b in k.items()]; bpy.ops.object.modifier_apply(modifier="m")
+    def co(): V = np.empty(len(ob.data.vertices) * 3, np.float32); ob.data.vertices.foreach_get("co", V); V = V.reshape(-1, 3).astype(float); return np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1)
+    def put(V): ob.data.vertices.foreach_set("co", np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).astype(np.float32).ravel()); ob.data.update()
+    def nor(): N = np.empty(len(ob.data.vertices) * 3, np.float32); ob.data.vertex_normals.foreach_get("vector", N); N = N.reshape(-1, 3); return np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
+    def group(w): vg = ob.vertex_groups.get("g") or ob.vertex_groups.new(name="g"); [vg.add([i], float(x), "REPLACE") for i, x in enumerate(w)]
+    ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    def seg(V, a, b): a, b = np.array(a, float), np.array(b, float); d = b - a; t = np.clip((V - a) @ d / (d @ d), 0, 1); return np.linalg.norm(V - a - t[:, None] * d, axis=1)
+    VX = L / 330; ap("REMESH", mode="VOXEL", voxel_size=VX); V = co(); V[:, 1] = np.maximum(V[:, 1], 0); put(V); ap("CORRECTIVE_SMOOTH", factor=.5, iterations=6, use_only_smooth=True)
+    def headish(V): D = (V - SK) / HL; return D @ f, D[:, 0], D @ u, ss(np.minimum(seg(V, SK, NO), 9), HL * .50, HL * .36) * ss(D @ f, -.25, -.05)
+    V = co(); t, a_, b_, hd = headish(V); knee = J["f2"][2]; group((1 - hd) * ss(V[:, 1], knee * .80, knee * 1.15)); ap("SMOOTH", factor=.5, iterations=int(26 * (330 / 190) ** 1.6), vertex_group="g"); V = co(); t, a_, b_, hd = headish(V); group(np.maximum(hd * .7, .5 * (V[:, 1] < knee))); ap("SMOOTH", factor=.5, iterations=5, vertex_group="g")
+    # nostrils, mouth line, eye corners
+    def marks(V):
+        t, a_, b_, hd = headish(V); Q = np.stack([t, np.abs(a_), b_], 1); fr = (t > .5) * hd; no = seg(Q, *HD["nostril"]); mo = np.min([seg(Q, p, q) for p, q in zip(HD["mouth"], HD["mouth"][1:])], 0); w = VX / HL
+        return np.clip(1 - no / .045, 0, 1) ** .6 * fr, np.clip(1 - mo / max(.016, w * 1.3), 0, 1) * fr, np.linalg.norm(Q - np.array([et, ea, eb]), axis=1) / er
+    V = co(); no, mo, ey = marks(V); put(V - nor() * ((no * .045 + mo * .018) * HL)[:, None])
     if K in ("sheep", "lamb"):
-        u = 1 if K == "sheep" else .4; N = [v.normal.copy() for v in ob.data.vertices]
-        for v, m in zip(ob.data.vertices, N):
-            k = min(1, max(0, (v.co.z - J["f3"][2]) / (.1 * u))) * min(1, max(0, (J["head"][3] - .03 * u + v.co.y) / (.08 * u))); v.co += m * k * u * (.012 * noise.noise(v.co * 21 / u) + .016 * abs(noise.noise(v.co * 11 / u)))
-    me = ob.data; V = np.array([v.co for v in me.vertices]); V = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1)               # back to three's axes for painting
+        k0 = 1 if K == "sheep" else .4; V = co(); w = np.clip((V[:, 1] - J["f3"][2]) / (.1 * k0), 0, 1) * np.clip((J["head"][3] - .03 * k0 - V[:, 2]) / (.08 * k0), 0, 1); q = np.array([.012 * noise.noise(Vector(p) * 21 / k0) + .016 * abs(noise.noise(Vector(p) * 11 / k0)) for p in V]); put(V + nor() * (w * q * k0)[:, None])
+    me = ob.data; V = co(); NN = nor(); t, a_, b_, hd = headish(V); no, mo, ey = marks(V)
     P = {k: np.array([v.x, v.z, -v.y]) for k, (p, v, r) in B.items()}; near = lambda k, r: np.clip(1.4 - np.linalg.norm(V - P[k], axis=1) / r, 0, 1)[:, None]
-    base = dict(sheep=(.50,.415,.295), lamb=(.66,.60,.50), goat=(.045,.04,.037), donkey=(.17,.14,.115), ox=(.17,.07,.036), camel=(.36,.24,.135))[K]; dark = dict(sheep=(.085,.045,.027), lamb=(.62,.55,.47), goat=(.03,.027,.025), donkey=(.42,.38,.33), ox=(.12,.055,.035), camel=(.36,.25,.15))[K]
-    S = P["eartipL"][0] * 0 + np.linalg.norm(P["nose"] - P["head"]); w = np.maximum(near("nose", S * 1.0), near("head", S * .5) * (K == "sheep")); w = np.maximum(w, near("eartipL", S * .5) * (K == "sheep")); w = np.maximum(w, near("eartipR", S * .5) * (K == "sheep"))
-    w = np.maximum(w, np.clip((P["f3L"][1] * 1.0 - V[:, 1:2]) / (P["f3L"][1] * .25), 0, 1) * dict(sheep=1, donkey=.6, ox=.7).get(K, .4)); c = np.array(base) * (1 - w) + np.array(dark) * w
-    hoof = np.clip((P["f4L"][1] * .55 - V[:, 1:2]) / (P["f4L"][1] * .15), 0, 1); c = c * (1 - hoof) + np.array((.05, .04, .035)) * hoof; c *= np.clip(.62 + V[:, 1:2] / P["body"][1] * .42, .5, 1.06)
-    if K == "donkey":                                                          # pale belly and eye rings, dark mane, stripe down the back and across the shoulder
-        top = np.clip((V[:, 1:2] - .93) / .08, 0, 1) * np.clip(1.6 - np.abs(V[:, :1]) / .02, 0, 1) * (V[:, 2:3] < P["head"][2] + .02); sh = np.clip(1.6 - np.abs(V[:, 2:3] - .30) / .018, 0, 1) * np.clip((V[:, 1:2] - .78) / .1, 0, 1); k = np.maximum(top, sh) * .8; c = c * (1 - k) + np.array((.03, .024, .02)) * k
-        k = np.clip((.70 - V[:, 1:2]) / .08, 0, 1) * np.clip((V[:, 1:2] - .5) / .05, 0, 1) * .5; c = c * (1 - k) + np.array(dark) * k
-    if K in ("ox", "goat"): h = EXTRA[K][1 if K == "ox" else 0]; k = np.max([np.clip(2 - np.linalg.norm(np.abs(V) * np.array([1, 0, 0]) + V * np.array([0, 1, 1]) - np.array(b[:3]), axis=1) / (b[3] * 1.25), 0, 1) for b in [tuple(np.array(p) + (np.array(q) - np.array(p)) * t) for p, q in zip(h, h[1:]) for t in (0, .34, .67, 1)]], 0)[:, None] * (V[:, 1:2] > h[0][1] + .01); c = c * (1 - k) + np.array((.20, .16, .11) if K == "ox" else (.07, .06, .05)) * k
+    base = dict(sheep=(.50,.415,.295), lamb=(.66,.60,.50), goat=(.045,.04,.037), donkey=(.150,.120,.095), ox=(.092,.053,.032), camel=(.30,.195,.105))[K]; dark = dict(sheep=(.085,.045,.027), lamb=(.62,.55,.47), goat=(.03,.027,.025), donkey=(.40,.35,.28), ox=(.045,.024,.016), camel=(.36,.25,.15))[K]
+    c = np.tile(np.array(base), (len(V), 1)) * np.array([1 + .16 * noise.noise(Vector(p) * 5) + .10 * noise.noise(Vector(p) * 31) for p in V])[:, None]; dark = np.array(dark)
+    def mx(k, d): global c; k = np.clip(k, 0, 1)[:, None]; c = c * (1 - k) + np.array(d) * k
+    top = ss(b_, .10, .24) * ss(t, .35, .1); isear = np.max([ss(seg(V, *EB[q][:2]), EL * ew * .75, EL * ew * .5) * ss((V - EB[q][0]) @ n_(EB[q][1] - EB[q][0]), EL * .06, EL * .2) for q in EB], 0); inner = np.max([isear * ss(NN @ EB[q][2], .1, .5) * (np.sign(V[:, 0]) == q) for q in EB], 0)
+    low = ss(V[:, 1], P["f3L"][1] * 1.35, P["f3L"][1] * .8)
+    if K in ("sheep", "lamb"): k = (hd * (1 - top) * ss(t, -.05, .12) + isear) * (1 if K == "sheep" else .5); mx(k, dark); mx(low * (1 if K == "sheep" else .4), dark)
+    else: mx(low * dict(donkey=.45, ox=.75).get(K, .25), dark)
+    hoof = np.clip((P["f4L"][1] * .55 - V[:, 1:2]) / (P["f4L"][1] * .15), 0, 1); c = c * (1 - hoof) + np.array((.05, .04, .035)) * hoof; c *= np.clip(.66 + V[:, 1:2] / P["body"][1] * .38, .5, 1.05)
+    if K == "donkey":                                                          # the cross on its back, dark mane, pale belly, muzzle and eye rings
+        back = ss(np.abs(V[:, 0]), .030, .014) * ss(NN[:, 1], .1, .5) * (V[:, 2] < .34); cross = ss(np.abs(V[:, 2] - .27 + .10 * (1.0 - V[:, 1])), .030, .013) * ss(V[:, 1], .72, .86) * (V[:, 1] < 1.08); mane = np.min([seg(V, p[:3], q[:3]) for p, q in zip(TRUNK[K][3], TRUNK[K][3][1:])], 0); mx(np.maximum(back, cross) * .82, (.035, .027, .021)); mx(ss(mane, .075, .045) * ss(np.abs(V[:, 0]), .034, .018), (.030, .023, .018))
+        mx(ss(NN[:, 1], -.2, -.75) * ss(V[:, 1], .5, .6) * (1 - hd) * .85, dark); mx(ss(t, .66, .86) * hd, dark); mx(ss(ey, 2.9, 1.7) * hd * .85, dark); mx(ss(np.maximum((V - EB[1][0]) @ n_(EB[1][1] - EB[1][0]), (V - EB[-1][0]) @ n_(EB[-1][1] - EB[-1][0])), EL * .72, EL * .95) * isear, (.04, .03, .025)); mx(inner * .6, (.30, .235, .18))
+    if K == "ox":
+        mx(ss(V[:, 1], .95, .6) * ss(NN[:, 1], .1, -.6) * (1 - hd) * .45, (.24, .15, .09)); mx(ss(V[:, 2], .25, .8) * .35 * (1 - hd), (.05, .025, .015)); mx(ss(t, .56, .86) * hd * .8, (.30, .235, .165)); mx(ss(ey, 2.4, 1.4) * hd * .55, (.24, .16, .10)); mx(inner * .65, (.26, .15, .10)); mx(ss(t + b_ * .55, .90, .97) * hd * ss(b_, -.17, -.10), (.022, .017, .016)); tuft = top * ss(np.abs(a_), .22, .1); mx(tuft * .5, (.05, .025, .014)); mx(ss(np.linalg.norm(V - P["tailtip"], axis=1), .11, .06), (.02, .013, .01))
+    if K == "camel":
+        shag = np.maximum(ss(V[:, 1], 1.50, 1.68) * (V[:, 2] < .5), np.maximum(top, ss(NN[:, 1], .1, -.6) * (V[:, 2] > .55) * (V[:, 2] < 1.3) * (1 - hd))); mx(shag * .7, (.17, .10, .055)); mx(ss(t, .60, .9) * hd * .55, (.46, .36, .25)); mx(ss(ey, 2.2, 1.3) * hd * .5, (.14, .085, .05)); mx(inner * .6, (.26, .17, .11)); mx(ss(np.linalg.norm(V - P["tailtip"], axis=1), .10, .05), (.07, .04, .025)); mx(np.max([ss(np.linalg.norm(V - P[k], axis=1), .10, .06) for k in ("f3L", "f3R", "h3L", "h3R")], 0) * .55, (.15, .10, .065))
+    mx(np.clip(1.25 - ey, 0, 1) * 3 * hd, (.03, .02, .016)); mx(ss(ey, 1.9, 1.25) * hd * .6, (.06, .038, .028)); mx(no * 1.3, (.012, .009, .008)); mx(mo * .75, (.03, .02, .017))
+    if K in ("sheep", "lamb", "goat"): mx(ss(t, .98, 1.10) * hd * ss(b_, -.15, -.08) * .8, (.035, .025, .022) if K != "lamb" else (.27, .15, .13))
+    if K in ("ox", "goat"): h = HORNS[K]; k = np.max([np.clip(2 - np.linalg.norm(np.abs(V) * np.array([1, 0, 0]) + V * np.array([0, 1, 1]) - np.array(b[:3]), axis=1) / (b[3] * 1.25), 0, 1) for b in [tuple(np.array(p) + (np.array(q) - np.array(p)) * t) for p, q in zip(h, h[1:]) for t in (0, .34, .67, 1)]], 0)[:, None] * (V[:, 1:2] > h[0][1] + (.0 if K == 'goat' else -.01)) * (np.abs(V[:, :1]) > .10 * (K == 'ox')); c = c * (1 - k) + np.array((.20, .16, .11) if K == "ox" else (.07, .06, .05)) * k
     if K == "camel":                                                           # a woven cloth over the back, with stripes and a frayed edge, and a darker crown and hump
-        e = noise.noise; j = np.array([e(Vector(v) * 9) for v in V])[:, None] * .02; k = ((V[:, 2:3] > -.47 + j) & (V[:, 2:3] < .30 + j) & (V[:, 1:2] > 1.17 + j)).astype(float); st = (np.floor((V[:, 1:2] - 1.17) / .052) % 4); cl = np.select([st == 0, st == 1, st == 2], [np.array((.17, .035, .022)), np.array((.05, .035, .03)), np.array((.17, .035, .022))], np.array((.34, .24, .12))); cl = cl * (.8 + .3 * np.sin(V[:, 2:3] * 420)); c = c * (1 - k) + cl * k
+        e = noise.noise; j = np.array([e(Vector(v) * 9) for v in V])[:, None] * .02; k = ((V[:, 2:3] > -.47 + j) & (V[:, 2:3] < .30 + j) & (V[:, 1:2] > 1.17 + j)).astype(float); cloth = k; st = (np.floor((V[:, 1:2] - 1.17) / .052) % 4); cl = np.select([st == 0, st == 1, st == 2], [np.array((.17, .035, .022)), np.array((.05, .035, .03)), np.array((.17, .035, .022))], np.array((.34, .24, .12))); cl = cl * (.8 + .3 * np.sin(V[:, 2:3] * 420)); c = c * (1 - k) + cl * k
         nr = np.empty(len(V) * 3, np.float32); me.vertex_normals.foreach_get("vector", nr); nr = nr.reshape(-1, 3); W = np.array([v.co for v in me.vertices]) + nr * k * .022; me.vertices.foreach_set("co", W.astype(np.float32).ravel())
-    q = np.clip(1.3 - np.linalg.norm(V - (P["nose"] + np.array([0, -J["nose"][4] * .1, J["nose"][4]])), axis=1) / (J["nose"][4] * .9), 0, 1)[:, None] * .75; c = c * (1 - q) + np.array((.03, .022, .02)) * q   # dark muzzle
-    ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.concatenate([c, np.ones((len(c), 1))], 1).astype(np.float32).ravel())
-    mt = bpy.data.materials.new(K); mt.use_nodes = True; bs = mt.node_tree.nodes["Principled BSDF"]; bs.inputs["Roughness"].default_value = .95; at = mt.node_tree.nodes.new("ShaderNodeVertexColor"); at.layer_name = "Color"; mt.node_tree.links.new(at.outputs[0], bs.inputs["Base Color"]); me.materials.append(mt)
-    x, y, z, r = EYE[K]; nv = len(me.vertices); ob.vertex_groups.new(name="on_body"); ob.vertex_groups.new(name="on_head"); bm = bmesh.new(); bm.from_mesh(me); cl = bm.verts.layers.float_color["Color"]; dl = bm.verts.layers.deform.verify()
-    for sx in (1, -1):
-        for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=__import__("mathutils").Matrix.Translation((sx * x, -z, y)))["verts"]: v[cl] = (.006, .004, .003, 1)
+    # alpha is how long the coat is there
+    horn = np.min([seg(np.abs(V) * [1, 0, 0] + V * [0, 1, 1], p[:3], q[:3]) - max(p[3], q[3]) for p, q in zip(HORNS[K], HORNS[K][1:])], 0) if K in HORNS else np.ones(len(V))
+    fur = (1 - hd * (1 - top) * ss(t, -.05, .15)) * (1 - .85 * isear) * (1 - ss(V[:, 1], P["f3L"][1] * 1.7, P["f3L"][1] * 1.1) * .9) * ss(horn, .004, .02)
+    if K == "donkey": fur = np.maximum(fur * .45, np.maximum(ss(mane, .06, .03) * ss(np.abs(V[:, 0]), .034, .018), .25 * (1 - hoof[:, 0]) * (1 - hd)))
+    if K == "ox": fur = np.maximum(fur * .35, tuft)
+    if K == "camel": fur = np.maximum(fur * .35, shag * (1 - hd * (1 - top))) * (1 - cloth[:, 0])
+    fur = np.where(fur < .03, 0, fur)
+    ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT"); ca.data.foreach_set("color", np.concatenate([c, fur[:, None]], 1).astype(np.float32).ravel())
+    mt = bpy.data.materials.new(K); mt.use_nodes = True; bs = mt.node_tree.nodes["Principled BSDF"]; bs.inputs["Roughness"].default_value = .95; at = mt.node_tree.nodes.new("ShaderNodeVertexColor"); at.layer_name = "Color"; mt.node_tree.links.new(at.outputs[0], bs.inputs["Base Color"]); mt.node_tree.links.new(at.outputs[1], bs.inputs["Alpha"]); me.materials.append(mt)
+    ob.vertex_groups.clear(); ob.vertex_groups.new(name="on_body"); ob.vertex_groups.new(name="on_head"); ob.vertex_groups.new(name="eye"); bm = bmesh.new(); bm.from_mesh(me); cl = bm.verts.layers.float_color["Color"]; dl = bm.verts.layers.deform.verify()
+    for q, o, a1, r in EYES:
+        for v in bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r * 1.02, matrix=Mx.Translation(T3(q - o * r * .36)))["verts"]: v[cl] = (.006, .004, .003, 0); v[dl][2] = 1.0
     if K == "camel":
         start = len(bm.verts)
         def add(vs, fn, col):
-            for v in vs: v.co = fn(v.co); k = .75 + .5 * noise.noise(v.co * 40); v[cl] = (col[0] * k, col[1] * k, col[2] * k, 1)
+            for v in vs: v.co = fn(v.co); k = .75 + .5 * noise.noise(v.co * 40); v[cl] = (col[0] * k, col[1] * k, col[2] * k, 0)
         def rope(pts, r, col, closed=True):
             n = len(pts); R = []
             for i, q in enumerate(pts):
-                q = Vector(q); d = (Vector(pts[(i + 1) % n if closed else min(n - 1, i + 1)]) - Vector(pts[i - 1 if closed else max(0, i - 1)])).normalized(); u = d.cross(Vector((0, 0, 1)) if abs(d.z) < .9 else Vector((1, 0, 0))).normalized(); w = d.cross(u); R.append([bm.verts.new(q + (u * math.cos(t) + w * math.sin(t)) * r) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]); [v.__setitem__(cl, (*[x * (.8 + .4 * (i % 2)) for x in col], 1)) for v in R[-1]]
+                q = Vector(q); d = (Vector(pts[(i + 1) % n if closed else min(n - 1, i + 1)]) - Vector(pts[i - 1 if closed else max(0, i - 1)])).normalized(); u = d.cross(Vector((0, 0, 1)) if abs(d.z) < .9 else Vector((1, 0, 0))).normalized(); w = d.cross(u); R.append([bm.verts.new(q + (u * math.cos(t) + w * math.sin(t)) * r) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]); [v.__setitem__(cl, (*[x * (.8 + .4 * (i % 2)) for x in col], 0)) for v in R[-1]]
             for a, b in zip(R, R[1:] + (R[:1] if closed else [])):
                 for i in range(6): bm.faces.new((a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i]))
         T3 = lambda x, y, z: (x, -z, y); hd, no = np.array(J["head"][1:4]), np.array(J["nose"][1:4]); d = (no - hd) / np.linalg.norm(no - hd); up = np.array([0, d[2], -d[1]])

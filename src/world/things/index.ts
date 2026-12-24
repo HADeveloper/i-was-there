@@ -15,24 +15,24 @@ export interface Things extends Part { flock(at: [number, number], n: number, ra
 const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   sheep: { speed: .8, run: 1.5, stride: .85, turn: 1.7, lift: .055, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.92, 1.06], side: 1, wool: 1, curl: 3.4 },
   lamb: { speed: .6, run: 1.1, stride: .8, turn: 2.6, lift: .08, neck: [.95, .45, -.42], earsUp: 1, chew: .3, size: [.96, 1.04], side: 1, wool: .8, curl: 5.2 },
-  goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .4, curl: 5 },
-  donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .35, curl: 9 },
-  ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .28, curl: 8 },
-  camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .4, curl: 5 },
+  goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .45, curl: 11 },
+  donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .45, curl: 11 },
+  ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .4, curl: 11 },
+  camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 11 },
 };
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x - s.x, dz = z - s.z; if (s.r !== undefined) return Math.hypot(dx, dz) < s.r + pad; const c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = dx * c - dz * n, b = dx * n + dz * c; return Math.abs(a) < s.w / 2 + pad && Math.abs(b) < s.d / 2 + pad; };
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
-  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, { sheep: .066, lamb: .032 }[k as string] ?? 0, ctx.quality === 'high' ? { sheep: .026, lamb: .009 }[k as string] ?? 0 : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
+  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .030 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
     new GLTFLoader().loadAsync(`${url}props.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn('props missing', e)), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   const f0 = layout.anchors.fold, y0 = f0.yaw * Math.PI / 180, ANGEL = new THREE.Vector3(f0.x + Math.sin(y0) * 21, f0.y + 8.5, f0.z + Math.cos(y0) * 21); ANGEL.y = land.height(ANGEL.x, ANGEL.z) + 8.5;
   const solids = land.solids, clear = (x: number, z: number, pad: number) => !solids.some(s => Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16 && inside(s, x, z, pad));
   const add = (k: Kind, x: number, z: number, yaw: number) => { const h = herds.get(k)!, rows = free.get(k)!; const b = new Beast(h, N[k], land.height.bind(land)); b.row = rows.shift() ?? 63; b.group.position.set(x, land.height(x, z), z); b.group.rotation.y = yaw; const t = R(.82, 1.06); b.tint.setRGB(t, t * R(.96, 1.01), t * R(.9, 1)); all.push(b); return b; };
   const face = (b: Beast): Animal => ({ group: b.group, pose: p => b.pose(p), walkTo: (p, s) => b.walkTo(p, s), look: t => b.look(t) });
   // a soft dark patch where each body meets the ground: the lamps and the moon cast shadows, but nothing else tells the eye that they weigh something
-  const PATCH = 96, cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${(1 - t) ** 1.6 * (1 + .6 * t)})`); } c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+  const PATCH = 96, cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${.62 * (1 - t) ** 1.4})`); } c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   const patch = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, color: 0 }), PATCH); patch.frustumCulled = false; patch.count = 0; patch.renderOrder = 1; group.add(patch);
   const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pn = new THREE.Vector3(), ps = new THREE.Vector3(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), yq = new THREE.Quaternion();
   const ground = (b: Beast) => { if (patch.count >= PATCH - 1) return; const p = b.group.position, S = b.herd.shape.rest, len = (S[2].z - S[1].z) * b.size, wide = S[11].x * 2 * b.size, y = b.group.rotation.y, lie = b.lying, H = (x: number, z: number) => b.indoor ? p.y : land.height(x, z), e = .35; pn.set(H(p.x - e, p.z) - H(p.x + e, p.z), e * 2, H(p.x, p.z - e) - H(p.x, p.z + e)).normalize(); pq.setFromUnitVectors(up, pn).multiply(yq.setFromAxisAngle(up, y));
@@ -58,15 +58,15 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
       frame++; cam.getWorldPosition(eye); feet.copy(eye); feet.y -= 1.4; frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); herds.forEach(h => h.begin()); patch.count = 0;
       for (const F of flocks) if (F.on) { F.on += dt; if (F.on > 5.5 && !F.fled) { F.fled = true; for (const b of F.list) if (Math.random() < .4) setTimeout(() => { if (F.on) { b.pose('stand'); flee(b, F.to, R(.7, 2), R(.7, 1.6), F); } }, R(0, 5000)); } }
       for (let i = all.length - 1; i >= 0; i--) {
-        const b = all[i], root = b.mode === 'held' ? (b.group.updateWorldMatrix(true, false), true) : false, p = root ? eye : b.group.position, d = p.distanceTo(eye), k = b.herd.kind as Kind;
+        const b = all[i], root = b.mode === 'held' ? (b.group.updateWorldMatrix(true, false), true) : false, p = root ? eye : b.group.position, d = p.distanceTo(eye), k = b.herd.kind as Kind, big = k === 'camel' || k === 'ox' || k === 'donkey' ? 1.8 : 1;
         if (d > 170) { if (!b.walking && b.group.parent) continue; }
         const near = d < 34; ball.center.copy(p); ball.center.y += .7; ball.radius = k === 'camel' ? 2 : 1.2; const seen = root || frustum.intersectsSphere(ball);
         // manners: make room for the child who walks up to them
         if (!root && near && b.meet && !b.indoor && !b.walking) { const q = Math.hypot(p.x - eye.x, p.z - eye.z), room = k === 'sheep' || k === 'lamb' || k === 'goat' ? .95 : 1.25; if (q < room && Math.abs(p.y - feet.y) < 1.2) flee(b, feet, R(.9, 1.5), N[k].speed * 1.15); }
         if (b.walking || b.mode === 'held' || seen && (near || (frame + i) % (d < 70 ? 2 : 5) === 0) || near && (frame + i) % 3 === 0 || !b.group.userData.on) { const gap = b.group.userData.gap ?? 0; b.update(Math.min(.1, dt + gap), feetEye, near); b.group.userData.gap = 0; b.group.userData.on = true; } else b.group.userData.gap = (b.group.userData.gap ?? 0) + dt;
         if (b.dead) { all.splice(i, 1); free.get(k)!.push(b.row); continue; }
-        if (!b.group.parent || !(seen || d < 26)) continue; if (!root) b.group.updateWorldMatrix(true, false); const big = k === 'camel' || k === 'ox' || k === 'donkey' ? 1.8 : 1, lod = root ? 0 : d < (high ? 3.4 : 2) * big ? 0 : d < (high ? 13 : 8) * big ? 1 : 2;
-        W.copy(b.group.matrixWorld); b.herd.put(b.row, lod, W, b.tint); if (d < 40) ground(b); if (d < 3.8 && seen) b.herd.fluff(b.row, W, b.tint);
+        if (!b.group.parent || !(seen || d < 26)) continue; if (!root) b.group.updateWorldMatrix(true, false); const lod = root ? 0 : d < (high ? 3.4 : 2) * big ? 0 : d < (high ? 13 : 8) * big ? 1 : 2;
+        W.copy(b.group.matrixWorld); b.herd.put(b.row, lod, W, b.tint); if (d < 40) ground(b); if (d < 3.8 * big && seen) b.herd.fluff(b.row, W, b.tint);
       }
       herds.forEach(h => h.end()); patch.visible = patch.count > 0; patch.instanceMatrix.needsUpdate = true;
     },
