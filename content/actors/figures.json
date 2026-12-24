@@ -373,6 +373,103 @@
     896
    ],
    "plain": true
+  },
+  "babe_face": {
+   "prompt": "a sharp close-up photograph of a sleeping newborn baby boy's face seen straight on from directly above, warm olive-brown skin, a little soft dark hair, eyes gently closed, mouth closed, the head wrapped snugly in plain undyed linen bands with only the face showing. Upright and symmetrical in the frame, face fills most of the picture. Soft even light, no hard shadows, plain mid-grey background, natural skin texture, photorealistic",
+   "cast": [],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "angel_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a tall solemn young man with long dark hair and a calm face, a plain floor-length white linen robe with wide sleeves, bare feet, no wings. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "angel"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "man_a_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Judean villager of about forty-five, lean brown face, short greying black beard, a long undyed wool tunic to the shins, a brown striped cloak, a cloth wound round his head. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "man_a"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "woman_a_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Judean village woman of about thirty-five, kind tired brown face, long madder-brown wool dress to the ankles, an undyed linen head covering. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "woman_a"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "man_b_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a young Judean man of about twenty, thin dark beard, short dark curly hair, a knee-length undyed wool tunic belted with cord, a rough grey cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "man_b"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "woman_b_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an old Judean woman of about seventy, small and bent, wrinkled brown face, a long dark blue-grey wool dress and a black wool shawl over her head. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "woman_b"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "guard_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a soldier of King Herod's guard of about thirty, short dark beard, plain bronze cap helmet, a leather cuirass over a knee-length dark red wool tunic, sandals. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "guard"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "traveller_a_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an eastern traveller of about thirty, brown face, short black beard, a soft pointed felt cap, a knee-length ochre wool coat over loose trousers tucked into soft boots. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "traveller_a"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "traveller_b_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an eastern traveller of about fifty, brown face, grey moustache and beard, a green-brown wool coat to the shins, a wrapped dark turban. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "traveller_b"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
   }
  }
 }
