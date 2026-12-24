@@ -50,6 +50,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }
     return rig;
   }
+  let warmT = 0;
   return {
     group, list,
     async add(id, at, yaw, y) {
@@ -70,7 +71,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) { grounds.get(r)?.dispose(); grounds.delete(r); return; } if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
       group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; for (const r of all) { grounds.get(r)?.dispose(); grounds.delete(r); } g.removeFromParent(); } };
     },
-    update(dt, t, cam) { host.update(dt, t, cam); for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
+    update(dt, t, cam) { host.update(dt, t, cam); if ((warmT -= dt) < 0) { warmT = .8; const ls = (ctx.lights as unknown as { group?: THREE.Object3D }).group?.children ?? []; for (const r of list) { const p = r.group.position; let best: THREE.PointLight | null = null, v = 0; for (const o of ls) { const l = o as THREE.PointLight; if (!l.isPointLight || l.intensity < 3 || l.position.y - p.y > 1.1) continue; const d = l.position.distanceTo(p); if (d < 4.2 && l.intensity / (1 + d * d) > v) { v = l.intensity / (1 + d * d); best = l; } } if (best) (r.fire ??= new THREE.Vector3()).copy(best.position); else r.fire = null; } } for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
     dispose() { group.removeFromParent(); },
   };
 }
