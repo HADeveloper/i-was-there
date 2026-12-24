@@ -3,6 +3,7 @@ import { Controls } from './controls';
 import { LightPool } from './lights';
 import * as stand from './standins';
 import type { Ctx, Land, Part, Person, Quality, Time, Town } from './types';
+import { Lens } from './lens';
 import { Ground } from './walk';
 import layout from '../../content/world/judea.json';
 
@@ -26,7 +27,7 @@ export class World {
     this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); this.veil.position.z = -.1; this.veil.renderOrder = 990; this.veil.frustumCulled = false; this.camera.add(this.veil);
   }
   static async create(r: THREE.WebGLRenderer, el: HTMLElement, quality: Quality, tell: (f: number, what: string) => void = () => {}, only?: Set<string>) {
-    const w = new World(r, el, quality); w.setup(); const ctx: Ctx = { renderer: r, quality, lights: w.lights, base: './' };
+    const w = new World(r, el, quality); w.setup(); w.lens = new Lens(r, quality); const ctx: Ctx = { renderer: r, quality, lights: w.lights, base: './' };
     const make = async <T>(k: string, fn: string, fall: () => Promise<T>, ...a: unknown[]): Promise<T> => { const m = mods[`./${k}/index.ts`]; if (!m || (only && !only.has(k))) return fall(); try { return await (await m())[fn](ctx, ...a) as T; } catch (e) { console.error(`${k} failed, using a stand-in`, e); return fall(); } };
     tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); tell(.4, 'town');
     const [town, people, things] = await Promise.all([make('town', 'createTown', stand.town, w.land), make<People>('people', 'createPeople', async () => { const group = new THREE.Group(), all = new Set<Person>(); return { group, update(dt, t, c) { all.forEach(p => p.update(dt, t, c)); }, async add(id, at, yaw, y) { const p = stand.person(id, w.land); p.group.position.set(at[0], y ?? w.land.height(...at), at[1]); p.face(yaw); group.add(p.group); all.add(p); return p; }, remove(p) { all.delete(p); p.group.removeFromParent(); } }; }, w.land), make<Things | null>('things', 'createThings', async () => null, w.land)]);
@@ -78,5 +79,7 @@ export class World {
     const h = this.camera; h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
   }
   crouch(v: number) { this.eye = EYE - v; }
-  draw() { this.r.render(this.scene, this.camera); }
+  /** What it draws through: shade in corners, glow round flames, night eyes. Null draws straight to the screen, as headsets do. */
+  lens: Lens | null = null;
+  draw() { const l = this.lens; if (!l || this.r.xr.isPresenting) return this.r.render(this.scene, this.camera); const on = this.veil.visible; this.veil.visible = false; l.night += ((this.time === 'night' ? 1 : 0) - l.night) * .05; l.draw(this.scene, this.camera, this.t, on ? this.veilAt : 0, this.veil.material.color); this.veil.visible = on; }
 }
