@@ -39,7 +39,7 @@ export class Director {
     else if (who && this.base === 1) { const p = who.group.position.clone(); p.y += 1.3; const d = p.sub(w.head), far = d.length(); if (far > 1.7 && d.normalize().dot(w.gaze) > .82) this.lean = 1.6; }
     this.lean = Math.max(0, this.lean - dt); w.zoom = this.lean > 0 ? Math.max(this.base, 1.32) : this.base;
     // Left alone for a moment, your eyes find whoever is speaking.
-    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (this.tilt && this.still > .6 && w.motion >= .5 && !w.r.xr.isPresenting) { const a = w.cast.get('angel')?.group.position, d = a ? Math.atan2(w.head.x - a.x, w.head.z - a.z) - w.yaw : 0, k = Math.min(1, dt * .9); w.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; w.pitch += (this.tilt - w.pitch) * k; return; } if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
+    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (this.tilt && this.still > (this.aim.on ? 2.2 : .6) && w.motion >= .5 && !w.r.xr.isPresenting) { const a = w.cast.get('angel')?.group.position, d = a ? Math.atan2(w.head.x - a.x, w.head.z - a.z) - w.yaw : 0, k = Math.min(1, dt * .9); w.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; w.pitch += (this.tilt - w.pitch) * k; return; } if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
     const p = who.group.position, h = w.head, far = Math.hypot(p.x - h.x, p.z - h.z); if (far > 14 || far < .5) return; let dy = Math.atan2(h.x - p.x, h.z - p.z) - w.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = Math.atan2(p.y + this.tall(who) - h.y, far) - w.pitch;
     if (Math.hypot(dy, dp) < (this.turn ? .06 : .38)) { this.turn = 0; return; } this.turn = Math.min(1, this.turn + dt * 1.5); const k = this.turn * Math.min(1, dt * 1.8); w.yaw += dy * k; w.pitch += dp * k;
   }
@@ -131,7 +131,7 @@ export class Director {
   private point(sp: { at: At; h?: number; front?: boolean }) { if (sp.front) return this.w.head.add(this.w.gaze.multiplyScalar(.8)).add(new THREE.Vector3(0, -.15, 0)); const p = this.pt(sp.at); p.y += sp.h ?? (typeof sp.at === 'string' && sp.at[0] === '@' ? 1.35 : typeof sp.at === 'string' && sp.at[0] === '~' ? .4 : typeof sp.at !== 'string' && sp.at.length > (typeof sp.at[0] === 'string' ? 3 : 2) ? 0 : .9); return p; }
 
   /** Waits for you to walk somewhere. A ring of light floats over it. */
-  private async goto(to: At, ask: string, r = 2.2, quiet = false) {
+  private async goto(to: At, ask: string, r = 2.2, quiet = false) { this.w.crouch(0);
     if (this.w.dist(this.pt(to)) < r) return; if (!quiet) this.hud.say(ask, this.w.ctl.touch ? 'Slide your left thumb to walk' : 'W A S D to walk, mouse to look, Shift to run'); let n = 0; this.marker.kind = 'go'; this.marker.on = true;
     await this.until(dt => { const p = this.pt(to); this.marker.pos.copy(p).y += 1.9; n += dt; if (n > 7 && !quiet) this.hud.say(ask); return this.w.dist(p) < r ? undefined : wait; }).finally(() => { this.marker.on = false; this.hud.say(); });
   }
