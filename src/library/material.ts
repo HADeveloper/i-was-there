@@ -77,7 +77,12 @@ vec3 env(vec3 r, float rough) {
 }
 float ggx(float a, float nh) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (PI * d * d); }
 void main() {
-  vec3 alb = texture2D(tMap, vUv).rgb * vT * uTint; vec4 nr = texture2D(tNR, vUv * uNrUv);
+  #ifdef WAX
+  vec3 alb = texture2D(tMap, vUv).rgb * uTint;   // the tint holds height below the flame here
+  #else
+  vec3 alb = texture2D(tMap, vUv).rgb * vT * uTint;
+  #endif
+  vec4 nr = texture2D(tNR, vUv * uNrUv);
   #ifdef PIC
     vec2 pu = (vUv - uPicR.xy) / uPicR.zw; vec2 pe = min(pu, 1. - pu); float pw = texture2D(tNR, vUv * 3.).z * .02; float pm = smoothstep(.0, .012, min(pe.x, pe.y * 1.0) - pw * .3) * uPicOn;
     float br = .5 + .5 * sin(uTime * .35); vec2 pz = (pu - .5) * (.955 - .025 * br) + .5 + vec2(.010 * sin(uTime * .21), .006 * cos(uTime * .17)); pz = mix(pz, pu, uPicFlat); vec3 pc = texture2D(tPic, clamp(pz, .002, .998)).rgb; alb = mix(alb, pc, pm);

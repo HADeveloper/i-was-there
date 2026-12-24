@@ -123,17 +123,22 @@ export class Library {
       if (this.route.length) { let rem = d; for (let i = 1; i < this.route.length; i++) rem += Math.hypot(this.route[i][0] - this.route[i - 1][0], this.route[i][1] - this.route[i - 1][1]); tx = dx / d; tz = dz / d; sp = Math.min(2.5, .25 + rem * 2.6);
         if (this.face && rem < 1.7) this.aim(this.face); else if (!I.dragging && performance.now() - I.touched > 600) this.lookTo = { yaw: Math.atan2(-dx, -dz), pitch: -.06 }; }
       else { if (this.face) this.aim(this.face); else this.lookTo = null; this.face = null; } }
-    if (this.lookTo) { const e = wrapA(this.lookTo.yaw - this.yaw), g = 1 - Math.exp(-3.2 * dt); this.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, e * g)); this.pitch += (this.lookTo.pitch - this.pitch) * g; if (Math.abs(e) < .004 && Math.abs(this.lookTo.pitch - this.pitch) < .004 && !this.route.length) this.lookTo = null; }
+    if (this.near && this.lookTo && !this.route.length && !f && !s && this.vel.lengthSq() > 1e-5) this.aim(this.near); // still gliding to a stop
+    if (this.lookTo) { const e = wrapA(this.lookTo.yaw - this.yaw), g = 1 - Math.exp(-3.2 * dt); this.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, e * g)); this.pitch += (this.lookTo.pitch - this.pitch) * g; if (Math.abs(e) < .004 && Math.abs(this.lookTo.pitch - this.pitch) < .004 && !this.route.length && this.vel.lengthSq() < 1e-5) this.lookTo = null; }
     this.vel.x = damp(this.vel.x, tx * sp, tx || tz ? 7 : 9, dt); this.vel.z = damp(this.vel.z, tz * sp, tx || tz ? 7 : 9, dt); const px = this.pos.x, pz = this.pos.z; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.floor.solve(this.pos); const moved = Math.hypot(this.pos.x - px, this.pos.z - pz) / Math.max(dt, 1e-4); this.vel.x = (this.pos.x - px) / Math.max(dt, 1e-4); this.vel.z = (this.pos.z - pz) / Math.max(dt, 1e-4);
     if (this.route.length && moved < .04) { this.idle += dt; if (this.idle > .5) { this.route = []; this.idle = 0; } } else this.idle = 0;
+    { const n = this.near, w = n?.ready ? .47 : .25, need = n ? w / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * this.camera.aspect) : 0, have = n ? n.centre().distanceTo(new THREE.Vector3(this.pos.x, EYE, this.pos.z)) : 0; this.back = damp(this.back, Math.min(.8, Math.max(0, need - have)), 3, dt); }
     this.bobK = damp(this.bobK, Math.min(1, moved / 2), 6, dt); this.bob += moved * dt * 4.1;
     // which book are we standing at?
     let b: StoryBook | null = null, bs = 1e9; this.stories.forEach((q, i) => { const d = Math.hypot(this.pos.x - this.stands[i].x, this.pos.z - this.stands[i].z), a = Math.abs(wrapA(this.yaws[i] - this.yaw)), lim = q === this.near ? 1.15 : .78; if (d < lim && a < (q === this.near ? 1.75 : 1.25) && d < bs) { bs = d; b = q; } });
     if (b !== this.near) { this.setNear(b); if (b && !I.dragging && !this.route.length && !f && !s) this.aim(b); } else if (b && !this.lookTo && moved < .05 && this.near!.ready && this.near!.o < 1 && performance.now() - I.touched > 900 && !turn) this.aim(b);
   }
+  private back = 0;
   private place() {
     const c = this.camera, k = this.reduced ? 0 : this.bobK, t = this.time, br = this.reduced ? 0 : 1; const sx = Math.sin(this.bob * .5 * Math.PI) * .012 * k, sy = -Math.abs(Math.sin(this.bob * .5 * Math.PI)) * .020 * k + .010 * k;
     c.position.set(this.pos.x + Math.cos(this.yaw) * sx, EYE + sy + Math.sin(t * .9) * .003 * br, this.pos.z - Math.sin(this.yaw) * sx); c.rotation.set(this.pitch + Math.sin(t * .53) * .0022 * br, this.yaw + Math.sin(t * .37) * .003 * br, Math.sin(this.bob * .5 * Math.PI) * .0022 * k, 'YXZ');
+    // a tall screen can't hold an open book from here: ease back until it fits
+    if (this.back > .001) c.position.addScaledVector(c.getWorldDirection(new THREE.Vector3()), -this.back);
   }
 
   private leaning(dt: number) {
