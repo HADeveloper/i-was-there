@@ -9,7 +9,7 @@ C.fog_vertex = '#ifdef USE_FOG\n vFogDepth = length(mvPosition.xyz); vFogW = tra
 C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogW;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n #else\n uniform float fogNear; uniform float fogFar;\n #endif\n#endif';
 C.fog_fragment = `#ifdef USE_FOG
  #ifdef FOG_EXP2
-  float fk = .032, fy = vFogW.y * fk; float fogA = fogDensity * exp(-(cameraPosition.y - 12.) * fk) * vFogDepth * (abs(fy) > .001 ? (1. - exp(-fy)) / fy : 1.) + fogDensity * .16 * vFogDepth; float fogFactor = 1. - exp(-fogA);
+  float fk = .032, fy = vFogW.y * fk; float fogA = fogDensity * exp(-(cameraPosition.y - 12.) * fk) * vFogDepth * (abs(fy) > .001 ? (1. - exp(-fy)) / fy : 1.) + fogDensity * (.16 + .00020 * vFogDepth) * vFogDepth; float fogFactor = 1. - exp(-fogA);
  #else
   float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
  #endif

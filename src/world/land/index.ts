@@ -9,7 +9,7 @@ export interface LandPlus extends Land { /** the wise men's star: a world positi
 
 export async function createLand(ctx: Ctx): Promise<LandPlus> {
   const { renderer: r, quality: q } = ctx, base = ctx.base.replace(/\/?$/, '/') + 'world/land/', group = new THREE.Group(); group.name = 'land'; const solids: Solid[] = [], aniso = Math.min(q === 'low' ? 2 : 8, r.capabilities.getMaxAnisotropy()), L = ['soil', 'grass', 'rock', 'gravel', 'grit', 'bark', 'drystone', 'dirt'];
-  shared.uNoise.value ??= noiseTexture();
+  shared.uNoise.value ??= noiseTexture(256, aniso);
   const gz = async (u: string) => { const s = (await fetch(u)).body!; const b = new Uint8Array(await new Response(s).arrayBuffer()); return b[0] === 31 && b[1] === 139 ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : b; };
   const [meta, raw, sb, leaves, cave, tc, tn] = await Promise.all([fetch(base + 'land.json').then(x => x.json()) as Promise<Meta>, gz(base + 'height.bin.gz'), img(base + 'splat.webp'), loadLeaves(base + 'tex/leaves.webp', aniso), fetch(base + 'cave.bin').then(x => x.arrayBuffer()), layers(L.map(k => `${base}tex/${k}_c.webp`), q === 'low' ? 512 : 1024, true, aniso), layers(L.map(k => `${base}tex/${k}_n.webp`), q === 'low' ? 512 : 1024, false, aniso)]);
   const f = new Field(meta, raw); f.sn = sb.width; f.splat = pixels(sb); const st = new THREE.DataTexture(new Uint8Array(f.splat.buffer), f.sn, f.sn, THREE.RGBAFormat); st.magFilter = THREE.LinearFilter; st.minFilter = THREE.LinearMipmapLinearFilter; st.generateMipmaps = true; st.needsUpdate = true; shared.tS.value = st; shared.tC.value = tc; shared.tN.value = tn; shared.tG.value = groundMap(f);
