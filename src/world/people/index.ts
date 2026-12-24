@@ -1,0 +1,53 @@
+/** People: rigged bodies in robes that stand, sit, kneel, walk, talk and look at you. */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { Ctx, Land, Light, Part, Person, Pose } from '../types';
+import { Rig } from './rig';
+
+export interface CrowdSpot { id?: string; at: [number, number]; yaw: number; y?: number; pose?: Pose; tint?: number }
+export type Body = Rig;
+export interface People extends Part {
+  add(id: string, at: [number, number], yaw: number, y?: number): Promise<Rig>;
+  remove(p: Person): void;
+  /** Simple villagers standing about: `spots`, or `n` of them scattered round a place. */
+  crowd(spots: CrowdSpot[] | { at: [number, number]; r: number; n: number; seed?: number }): Part;
+  list: Rig[];
+}
+const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
+
+export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
+  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>();
+  const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
+  const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
+  const get = (id: string) => { const f = have.has(id) ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene); return g.scene as unknown as THREE.Group; })); return p; };
+  const height = (x: number, z: number) => land.height(x, z);
+  function prepare(o: THREE.Object3D) { o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = true; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } }); }
+
+  async function make(id: string, at: [number, number], yaw: number, y?: number, tint?: number) {
+    const src = await get(id), o = cloneSkinned(src); let root!: THREE.Bone; o.traverse(b => { if (b.name === 'hips') root = b as THREE.Bone; });
+    const u = root.userData as { hem?: number; rad?: [number, number] };
+    const rig = new Rig(id, root, at, yaw, height, y, null, v => { const l = lights.get(rig); if (l) l.set(v); }, u.rad ?? [.19, .29]);
+    rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
+    o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    return rig;
+  }
+  return {
+    group, list,
+    async add(id, at, yaw, y) {
+      const r = await make(id, at, yaw, y); list.push(r); group.add(r.group);
+      if (id === 'angel') { const l = ctx.lights.add(new THREE.Vector3(0, 1.9, 0), 0xffe2b0, 60, 0, 40); lights.set(r, l); l.set(0); }
+      return r;
+    },
+    remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); p.group.removeFromParent(); },
+    crowd(where) {
+      const g = new THREE.Group(), all: Rig[] = []; let spots: CrowdSpot[], gone = false;
+      if (Array.isArray(where)) spots = where; else { let s = (where.seed ?? 1) * 9301 + 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; spots = Array.from({ length: where.n }, () => { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * where.r; return { at: [where.at[0] + Math.cos(a) * r, where.at[1] + Math.sin(a) * r] as [number, number], yaw: rnd() * 6.283 }; }); }
+      const cloth = [0xffffff, 0xd9c7ae, 0xb9b2a6, 0xc9a58c, 0xa9b0b8, 0xe6dcc8, 0x9c8f80];
+      spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) return; if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
+      group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; g.removeFromParent(); } };
+    },
+    update(dt, t, cam) { for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); } },
+    dispose() { group.removeFromParent(); },
+  };
+}
