@@ -40,6 +40,13 @@ def torso(f, L, K, ease=0., k=.05):
     for s in (1, -1): f.cap([.03 * s, .845 * h, -.022], [K['sh'] * s, .826 * h, -.012], .05 + e * .4, .052 + e * .4, .04)
 
 
+def solid_wrap(L, K, hem, flare, arms=(1,), arm_to=.95):
+    """The room inside a long woollen wrap: all round the body, over the chosen arms (+1 left, -1 right) as far as arm_to of the way to the elbow."""
+    h = K['h']; f = Field([-.75, min(-.05, hem - .55), -.46], [.75, h + .1, .46], .012); torso(f, L, K, .046, .06); hy = L['hip'][1]; r = K['hip'] + .046; f.cap([0, hy, 0], [0, hem - .10, 0], r, r + flare, .05, (1.04, 1, .88)); m = np.array([-1, 1, 1])
+    for s in arms: S, E = [np.array(L[n]) * (m if s < 0 else 1) for n in ('shoulder', 'elbow')]; f.cap(S, S + (E - S) * (arm_to + .25), .090, .112, .07)
+    f.cap([0, .845 * h, -.02], [0, .875 * h, -.012], .085, .078, .05); return f.mesh()
+
+
 def body(kind):
     L = marks(kind); K = KIND[kind]; h = K['h']; f = Field([-.75, -.02, -.3], [.75, h + .05, .3], .006); torso(f, L, K); l = K['limb']; f.cap([0, .83 * h, -.022], [0, .90 * h, -.002], .056 * l ** .5, .052 * l ** .5, .03); f.cap([0, .925 * h, .012], [0, .952 * h, -.012], .068, .085, .03, (.92, 1.05, 1.08)); m = np.array([-1, 1, 1])
     for s in (1, -1):

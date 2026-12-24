@@ -10,16 +10,19 @@ G = mk('cloth', Z['GV'], Z['GF']); bpy.context.view_layer.objects.active = G; r 
 print('N remeshed', len(G.data.vertices), co(G.data).min(0), co(G.data).max(0), flush=True)
 import bmesh
 bm = bmesh.new(); bm.from_mesh(G.data); bm.verts.ensure_lookup_table(); V = co(G.data); J = {k: np.array(v) for k, v in P['J'].items()}; kill = np.zeros(len(V), bool); x, y, z = V.T
-kill |= y < P['hem'] + (.012 * np.sin(np.arctan2(x, z) * 3 + 1) if P['hem'] > .02 else 0)
+kill |= y < P['hem'] + (.012 * np.sin(np.arctan2(x, z) * 3 + 1) if P['hem'] > .02 else 0) + (0 if not P.get('uneven') else np.where(z > 0, np.interp(x, [-.24, .24], P['uneven'][:2]), np.interp(x, [-.24, .24], P['uneven'][2:])) * 1. + .014 * np.sin(np.arctan2(x, z) * 5) )
 nk = J['neck']; kill |= (np.hypot(x / 1.1, z - nk[2] - P.get('neckz', .012)) < P['neck']) & (y > nk[1] - .10)
 if P.get('open'): kill |= (np.abs(x - .02) < P['open'] * np.clip((J['neck'][1] - y) / .2, .15, 1)) & (z > 0)
 if P.get('one'): kill |= np.where(z > 0, x < P['one'][0] + (nk[1] - y) * P['one'][1], x < -.15) & (y < nk[1] + .3)
+if P.get('wrap'):                                      # under the right arm, over the left shoulder: [height at the right side, at the breastbone] below the neck, front then back
+    a_, b_, c_, d_ = P['wrap']; kill |= np.where(z > nk[2], y > nk[1] - np.interp(x, [-.24, -.02, .075], [a_, b_, -.3]), y > nk[1] - np.interp(x, [-.24, -.05, .06], [c_, d_, -.3]))
+if P.get('swag'): kill |= (z > .0) & (y < nk[1] - np.interp(x, [-.20, -.13, -.02, .10, .20], P['swag'])) & (x < .20); kill |= (x < -.165) & (y < J['armR'][1] + .03) & (z > -.06)
 if P.get('cape'): kill |= (z > P['cape'] + .02) & (y < J['armL'][1] - .02)
 par = {}
 for s_ in 'LR':
     S, E, W = J['arm' + s_], J['fore' + s_], J['hand' + s_]; T = E + (W - E) * P.get('sleeve', 1.); d = (T - E) / np.linalg.norm(T - E); k = 1 if s_ == 'L' else -1; outer = x * k > S[0] * k
     if P.get('sleeve') is not None: kill |= outer & ((V - T) @ d > 0) & (np.linalg.norm((V - T) - ((V - T) @ d)[:, None] * d, axis=1) < .19)
-    elif P.get('armcut') is not None: d1 = (E - S) / np.linalg.norm(E - S); kill |= (x * k > abs(S[0]) - .02) & ((V - S) @ d1 > P['armcut'] * np.linalg.norm(E - S))
+    elif P.get('armcut') is not None: d1 = (E - S) / np.linalg.norm(E - S); side = x * k > (abs(S[0]) + (S[1] - y) * abs(d1[0] / d1[1]) - .10 if P.get('sides') else abs(S[0]) - .02); kill |= side & (x * k > abs(S[0]) - .02) & ((V - S) @ d1 > P['armcut'] * np.linalg.norm(E - S))
 bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(kill)], context='VERTS'); 
 seen, parts = set(), []
 for v in bm.verts:
