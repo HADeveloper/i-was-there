@@ -8,6 +8,7 @@ import { Host } from './host';
 import { glow } from './glow';
 import { faceDrive } from './face';
 import { fleece, wear } from './cloth';
+import { Ground } from './ground';
 
 export interface CrowdSpot { id?: string; at: [number, number]; yaw: number; y?: number; pose?: Pose; tint?: number }
 export type Body = Rig;
@@ -26,7 +27,7 @@ export interface People extends Part {
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
 
 export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
-  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>();
+  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
   const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
   const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene); return g.scene as unknown as THREE.Group; })); return p; };
@@ -42,6 +43,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
     const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
     if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); } }; }
+    if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }
     return rig;
   }
   return {
@@ -52,15 +54,15 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       return r;
     },
     host(level) { host.set(level); }, setGround(f) { ground = f; },
-    remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); p.group.removeFromParent(); },
+    remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
     crowd(where) {
       const g = new THREE.Group(), all: Rig[] = []; let spots: CrowdSpot[], gone = false;
       if (Array.isArray(where)) spots = where; else { let s = (where.seed ?? 1) * 9301 + 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; spots = Array.from({ length: where.n }, () => { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * where.r; return { at: [where.at[0] + Math.cos(a) * r, where.at[1] + Math.sin(a) * r] as [number, number], yaw: rnd() * 6.283 }; }); }
       const cloth = [0xffffff, 0xd9c7ae, 0xb9b2a6, 0xc9a58c, 0xa9b0b8, 0xe6dcc8, 0x9c8f80];
-      spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) return; if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
-      group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; g.removeFromParent(); } };
+      spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) { grounds.get(r)?.dispose(); grounds.delete(r); return; } if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
+      group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; for (const r of all) { grounds.get(r)?.dispose(); grounds.delete(r); } g.removeFromParent(); } };
     },
-    update(dt, t, cam) { host.update(dt, t, cam); for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); } },
+    update(dt, t, cam) { host.update(dt, t, cam); for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); } for (const g of grounds.values()) g.update(); },
     dispose() { group.removeFromParent(); },
   };
 }

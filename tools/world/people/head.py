@@ -24,7 +24,10 @@ def landmarks(img):
     from mediapipe.tasks.python import vision, BaseOptions
     if _det is None: _det = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions(f'{TOOLS}/face_landmarker.task'), num_faces=1, min_face_detection_confidence=.2))
     a = np.array(img.convert('RGB')); r = _det.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=a))
-    if not r.face_landmarks: return None
+    if not r.face_landmarks:                                    # a whole figure: the face is small, so look at the top part, larger
+        h, w = a.shape[:2]
+        if h < w * 1.2: return None
+        q = landmarks(img.crop((w // 5, 0, w * 4 // 5, w * 3 // 5)).resize((960, 960), Image.LANCZOS)); return None if q is None else q * (w * .6 / 960) + [w // 5, 0, 0]
     h, w = a.shape[:2]; return np.array([[p.x * w, p.y * h, p.z * w] for p in r.face_landmarks[0]])
 
 

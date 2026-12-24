@@ -28,11 +28,13 @@ export function shape(p: Pose, d: Dims, t: number, seed: number): Shape {
   switch (p) {
     case 'sit': {
       s.plant = false; s.hips = [0, seat + d.robeHip * .55, -.04]; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, sh * .02]; s.chest = [.1, 0, 0]; s.head = [-.12, 0, 0];
-      const z = thighs + d.hipZ - .02; s.footL = [.13 * k, a, z, 0, .2]; s.footR = [-.12 * k, a, z - .07, 0, -.16]; s.kneeL = [.25, .6, 1]; s.kneeR = [-.25, .6, 1];
+      const z = thighs + d.hipZ - .02; s.footL = [.13 * k, a, z, 0, .2]; s.footR = [-.12 * k, a, z - .07, 0, -.16]; s.kneeL = [.32, .6, 1]; s.kneeR = [-.32, .6, 1];
+      // turned a little on the seat, as people sit when they talk: the knees go one way, the shoulders come back to you
+      { const y = (seed * 7.3 % 1 > .5 ? 1 : -1) * .17, c = Math.cos(y), n = Math.sin(y); s.hipR[1] = y; s.spine[1] = -y * .4; s.chest[1] = -y * .4; for (const f of [s.footL, s.footR, s.kneeL, s.kneeR]) { const x = f[0]!, q = f[2]!; f[0] = x * c + q * n; f[2] = q * c - x * n; } s.footL[4]! += y; s.footR[4]! += y; }
       s.L = hand(1, [.0, .085, -.07], [1, -.3, -.6], [.25, -.1, .1], .35); s.R = hand(1, [.0, .085, -.05], [1, -.3, -.6], [.25, .1, 0], .35); break;
     }
     case 'sit_ground': {
-      s.plant = false; s.hips = [0, .14 * k, -.1]; s.hipR = [-.12, 0, 0]; s.spine = [.26, 0, sh * .02]; s.chest = [.2, 0, 0]; s.head = [-.22, 0, 0];
+      s.plant = false; s.hips = [0, .10 * k, -.1]; s.hipR = [-.12, 0, 0]; s.spine = [.26, 0, sh * .02]; s.chest = [.2, 0, 0]; s.head = [-.22, 0, 0];
       s.footL = [-.05 * k, a, .36 * k, .25, -.5]; s.footR = [.1 * k, a, .24 * k, .3, .7]; s.kneeL = [1, .75, .3]; s.kneeR = [-1, .6, .3];
       s.L = hand(1, [-.05, .07, .03], [1, -.4, -.5], [.4, -.3, .1], .4); s.R = hand(1, [-.06, .07, .0], [1, -.4, -.5], [.4, .3, 0], .4); break;
     }

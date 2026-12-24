@@ -16,8 +16,9 @@ LOOKS = {   # clothes set, tunic, second cloth, belt; colours as the eye sees th
  'joseph': dict(headpic=True, set='man', T=(.47, .39, .30), S=(.30, .235, .175), belt=(.40, .32, .23), h=1.72),
  'mary': dict(set='woman', T=(.50, .455, .39), S=(.37, .43, .47), belt=(.42, .35, .26), h=1.6, hood=True),
  'angel': dict(set='angel', T=(.86, .82, .74), belt=(.80, .74, .62), h=1.9, long_hair=True, bare=True),
- 'elizabeth': dict(split=(.36, 'dark'), set='woman', T=(.55, .48, .38), S=(.42, .20, .15), belt=None, h=1.57, hood=True),
- 'zechariah': dict(split=(.27, 'dark'), set='old', T=(.55, .49, .40), S=(.14, .16, .24), belt=(.45, .38, .28), h=1.7)}
+ 'elizabeth': dict(own=True, set='woman', T=(.55, .48, .38), S=(.33, .17, .14), belt=None, h=1.57, hood=True),
+ 'zechariah': dict(own=True, set='old', T=(.55, .49, .40), S=(.12, .13, .17), belt=(.45, .38, .28), h=1.7),
+ 'tirzah': dict(set='heavy', hood=True, T=(.50, .44, .36), split=('T', ''), belt=(.45, .38, .28), h=1.56)}
 np.seterr(invalid="ignore"); _seg = None
 
 
@@ -89,16 +90,16 @@ def head_of(portrait, L, look):
     a, b, c_, d_ = k[:-1, :-1], k[:-1, 1:], k[1:, :-1], k[1:, 1:]; full = (a >= 0) & (b >= 0) & (c_ >= 0) & (d_ >= 0); F += [np.c_[a[full], c_[full], b[full]], np.c_[b[full], c_[full], d_[full]]]; F = np.vstack(F); e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); de = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); un, inv, cnt = np.unique(e, axis=0, return_inverse=True, return_counts=True); bd = de[cnt[inv.ravel()] == 1]
     rimF = np.vstack([np.c_[bd[:, 1], bd[:, 0], bd[:, 0] + nV], np.c_[bd[:, 1], bd[:, 0] + nV, bd[:, 1] + nV]]); V = np.vstack([Vf, Vb]); Fa = np.vstack([F, F[:, ::-1] + nV, rimF]); col2 = np.vstack([col[M8], back[M8]]); m3 = trimesh.Trimesh(V, Fa, process=False)
     # the outline runs through the soft edge of the mask, not along the grid
-    Bf = gaussian_filter(cv2.resize(gaussian_filter(m.astype(np.float32), st * .5), (gw, gh), interpolation=cv2.INTER_AREA), 1.1); gyy, gxx = np.gradient(Bf); g2 = gxx ** 2 + gyy ** 2 + 1e-5; stp = np.clip((.5 - Bf) / g2, -8, 8); on = np.zeros(nV, bool); on[np.unique(bd)] = True; mvx, mvy = np.clip(stp * gxx, -1.6, 1.6)[M8], np.clip(stp * gyy, -1.6, 1.6)[M8]
+    Bf = gaussian_filter(cv2.resize(gaussian_filter(m.astype(np.float32), st * .5), (gw, gh), interpolation=cv2.INTER_AREA), 1.1); gyy, gxx = np.gradient(Bf); g2 = gxx ** 2 + gyy ** 2 + 1e-5; stp = np.clip((.5 - Bf) / g2, -8, 8); on = np.zeros(nV, bool); on[np.unique(bd)] = True; mvx, mvy = np.clip(stp * gxx, -1., 1.)[M8], np.clip(stp * gyy, -1., 1.)[M8]
     for o_ in (0, nV): V[o_:o_ + nV, 0] += np.where(on, mvx * d, 0); V[o_:o_ + nV, 1] -= np.where(on, mvy * d, 0)
     # one light smoothing where front meets back
     z = V.copy(); A = m3.edges_unique; deg = np.bincount(A.ravel(), minlength=len(V)); rim = np.r_[edge[M8] < 2.6, edge[M8] < 2.6]
-    for _ in range(9): acc = np.zeros_like(V); np.add.at(acc, A[:, 0], z[A[:, 1]]); np.add.at(acc, A[:, 1], z[A[:, 0]]); z = np.where(rim[:, None], z * .4 + acc / np.maximum(deg, 1)[:, None] * .6, z)
+    for _ in range(14): acc = np.zeros_like(V); np.add.at(acc, A[:, 0], z[A[:, 1]]); np.add.at(acc, A[:, 1], z[A[:, 0]]); z = np.where(rim[:, None], z * .4 + acc / np.maximum(deg, 1)[:, None] * .6, z)
     V = z; N0 = head.normals(V, Fa); cc = np.where(cat == 5, 1, np.where((cat == 4) & ((yy < brow) | bool(look.get('hood'))), 1, 0)) * (fg > .95) * (np.abs(xx - cx) < hw * 2) * (yy < chin); cc = cv2.erode(cc.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool); hh = cv2.erode(((cat == 1) & (fg > .9)).astype(np.uint8), np.ones((2, 2), np.uint8)).astype(bool)
     cp = crop.reshape(-1, 3)[cc.ravel()] / 255.; ck, hi_ = (np.median(cp, 0), np.percentile(cp, 88, axis=0)) if len(cp) > 50 else ((.4, .3, .22), (.5, .4, .3)); hk = np.median(crop[hh], 0) / 255. if hh.sum() > 30 else np.array([.09, .07, .06]); hk = np.minimum(hk, .4); ck, hi_ = np.array(ck), np.array(hi_)
     ph = np.arctan2(V[:, 0], V[:, 2] - zs); nz = noise3(V + 5, .035, 11); ny = V[:, 1] - ey; hair_ = bool(look.get('long_hair') or look.get('hair'))
     if hair_: t = ph * 14 + nz * 1.6; prof = np.abs(np.sin(np.pi * t)); amp, base_, hi_ = .0016, hk * .75, hk * 1.5; low_ = np.zeros(len(V))
-    elif look.get('hood'): t = ph * 1.9 + nz * .9 + ny * 2.2 * np.sign(ph); prof = np.abs(np.sin(np.pi * t)) ** .7; amp, base_ = .0045, ck * .74; low_ = np.zeros(len(V))
+    elif look.get('hood'): t = ph * 1.6 + nz * .5 + ny * 1.8 * np.sign(ph); prof = gaussian_free(np.abs(np.sin(np.pi * t)), m3.edges_unique, 4); amp, base_ = .0040, ck * .86; low_ = np.zeros(len(V))
     else: t = (ny + .030 * np.sin(ph * 1. + .6) + .012 * np.sin(ph * 2.3)) / .040 + nz * 1.5 + .5 * np.sin(ph * 1.7 + ny * 30); prof = gaussian_free(np.abs(np.sin(np.pi * t)) ** .7, m3.edges_unique, 2); amp, base_ = .0034, ck * .82; low_ = sm(-.022, -.030, ny + .012 * np.abs(np.cos(ph / 2))) * (0 if look.get('nape') == 'cloth' else 1)
     rule = np.where(low_[:, None] > .5, hk * (.7 + .7 * np.abs(np.sin(np.pi * (ph * 16 + nz * 3))))[:, None], base_ + (hi_ * 1.04 - base_) * prof[:, None]) * (1 + .16 * noise3(V, .004, 12))[:, None]; unseen = sm(.52, .26, gaussian_free(N0[:, 2], m3.edges_unique, 14)) * (V[:, 1] > ey - (.115 if not (look.get('hood') or hair_) else 1)); unseen[nV:] = np.maximum(unseen[nV:], sm(.0, .006, zs - V[nV:, 2])) if len(V) > nV else unseen[nV:]
     if not look.get('hood') and not hair_: tp = (.35 * sm(-.02, -.045, ny) + .65 * sm(-.03, -.12, ny)) * sm(-.02, .02, zs - V[:, 2] + .012); V[:, 0] *= 1 - .30 * tp; V[:, 2] = zs - .03 + (V[:, 2] - zs + .03) * (1 - .42 * tp)
@@ -119,11 +120,13 @@ def near_fill(im, mask):
 
 class Photo:
     """One portrait lined up with the body, cut into what is head, neck, tunic and outer cloth."""
-    def __init__(p, path, look, eyey, headmask=None):
+    def __init__(p, path, look, eyey, headmask=None, full=False):
         im = shot(path); a = np.array(im); p.P = P = head.landmarks(im); fh = P[152, 1] - P[10, 1]; p.s = .176 * (look['h'] / 1.72) ** .6 / fh; p.cx, p.ey, p.y0 = P[4, 0], (P[33, 1] + P[263, 1]) / 2, eyey; H, W = a.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; chin = P[152, 1]
-        C = cv2.resize(segment(a), (W, H)).argmax(-1); f = a.astype(np.float32) / 255; l = gaussian_filter(f.mean(-1), fh / 60); th, side = look.get('split', (None, None)); outer = np.ones((H, W), bool) if th is None else (l < th if side == 'dark' else l > th); garm = ((C == 4) | ((C == 3) & (np.abs(xx - p.cx) > fh * .3) & outer) | ((C == 5) & (yy > chin + fh * .4))) & (yy > chin - fh * .1)
+        C = cv2.resize(segment(a), (W, H)).argmax(-1); f = a.astype(np.float32) / 255; l = gaussian_filter(f.mean(-1), fh / 60); th, side = look.get('split', (None, None)); outer = np.ones((H, W), bool) if th is None else np.zeros((H, W), bool) if th == 'T' else (l < th if side == 'dark' else l > th); garm = ((C == 4) | ((C == 3) & (np.abs(xx - p.cx) > fh * .3) & outer) | ((C == 5) & (yy > chin + fh * .4))) & (yy > chin - fh * .1)
         if headmask is not None and headmask.shape == garm.shape and not look.get('hood') and not look.get('tail'): garm &= ~headmask
-        er = lambda m: cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, int(fh / 60))).astype(bool); p.lay = {}
+        p.full = full
+        if full: fgp = np.nonzero((C != 0) & (np.abs(xx - p.cx) < fh * 1.6))[0]; p.s = eyey / (np.percentile(fgp, 99.95) - p.ey) * 1.025; garm &= yy > chin - fh * .1
+        er = lambda m: cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, int(fh / (60 if not full else 18)))).astype(bool); p.lay = {}; bs = er((C == 2) & (yy > chin + fh * .3)); p.body = np.median(f[bs], 0) if bs.sum() > 400 else None
         for nm, m in dict(head=headmask, neck=(C == 2) & (yy > chin) & (np.abs(xx - p.cx) < fh * .55), tunic=garm & ~outer, cloak=garm & outer, shawl=garm & outer).items():
             if m is None: continue
             m = er(m)
@@ -188,12 +191,14 @@ def noise3(P, sc, seed):
 def make(id_):
     look = LOOKS[id_]; Z = np.load(f"{TMP}/w_{look['set']}.npz"); L = json.loads(str(Z['L'])); kind = str(Z['kind']); k = look['h'] / MQ.KIND[kind]['h']; h0 = MQ.KIND[kind]['h']
     por = next(p for p in (f'{R}/art/raw/figures/{id_}_face.png', f'{R}/art/cast/figures/{id_}.png', f'{R}/art/cast/shepherd/{id_}.png') if os.path.exists(p)); portrait = shot(por); portrait.save(f'{TMP}/{id_}.flat.png'); L['eyey'] = .938 * h0
-    HV, HF, HC, M, skin, hmask, HK = head_of(shot(f'{R}/art/cast/figures/{id_}.png') if look.get('headpic') else portrait, L, look); zc = L['head'][2] + .012 - np.median(M[[234, 454], 2]) + .0; HV += [0, .034, zc]; M += [0, .034, zc]; L['eyey'] += .034; figp = f'{R}/art/cast/figures/{id_}.png'; two = os.path.exists(figp) and figp != por; hp = bool(look.get('headpic')); shots = [Photo(por, look, L['eyey'], None if hp else hmask)] + ([Photo(figp, look, L['eyey'], hmask if hp else None)] if two else [])
+    HV, HF, HC, M, skin, hmask, HK = head_of(shot(f'{R}/art/cast/figures/{id_}.png') if look.get('headpic') else portrait, L, look); zc = L['head'][2] + .012 - np.median(M[[234, 454], 2]) + .0; HV += [0, .034, zc]; M += [0, .034, zc]; L['eyey'] += .034; figp = f'{R}/art/cast/figures/{id_}.png'; two = os.path.exists(figp) and figp != por; hp = bool(look.get('headpic')); fullp = f'{R}/art/raw/figures/{id_}.png'; shots = [Photo(por, look, L['eyey'], None if hp else hmask)] + ([Photo(figp, look, L['eyey'], hmask if hp else None)] if two else [])
+    limb = None
+    if os.path.exists(fullp): shots.append(Photo(fullp, look, L['eyey'], None, True)); limb = shots[-1].body
     for q, nm in (('T', 'tunic'), ('S', 'shawl'), ('C', 'cloak')):
         got = [p.lay[nm][2] for p in shots[::-1] if nm in p.lay]
         if look.get(q) and got and nm + 'V' != '' and not look.get('own', ''): look[q] = tuple(np.array(got[0]) * .96)
     print(id_, {q: np.round(look[q], 2).tolist() for q in 'TSC' if look.get(q)}); layers = []
-    skin = np.array(skin) * .92; N3 = lambda V, amp, sc=.03, sd=1: 1 + amp * (noise3(V, sc, sd) + .5 * noise3(V, sc / 3, sd + 1))[:, None]
+    skin = np.array(skin) * .92; limb_ = skin if limb is None else np.array(limb) * .6 + skin * .4; N3 = lambda V, amp, sc=.03, sd=1: 1 + amp * (noise3(V, sc, sd) + .5 * noise3(V, sc / 3, sd + 1))[:, None]
     BV, BF = Z['BV'], Z['BF']; keepb = (BV[:, 1] > L['neck'][1] - .09) & (BV[:, 1] < M[152, 1] + .012) & (np.abs(BV[:, 0]) < .12)
     if look.get('hood'): keepb &= BV[:, 1] < M[152, 1]
     def sub(V, F, keep): f = F[keep[F].all(1)]; u = np.unique(f); re = -np.ones(len(V), int); re[u] = np.arange(len(u)); return V[u], re[f]
@@ -202,11 +207,11 @@ def make(id_):
     lim = np.array(L['elbow']); arms_bare = look['set'] == 'shimon'; Zs = MQ.KIND[kind]['limb']
     for V, F, C in MQ.hands(L, Zs, 1.13 * (h0 / 1.72) * (.93 if kind == 'woman' else 1)):
         if not arms_bare: s = np.sign(V[:, 0].mean()); W = np.array(L['wrist']) * [s, 1, 1]; E = np.array(L['elbow']) * [s, 1, 1]; V, F = sub(V, F, (V - (E + (W - E) * .45)) @ (W - E) > 0) if True else (V, F); C = np.tile([.5, .5, .5], (len(V), 1))
-        C = skin * N3(V, .16, .02); layers.append(['hand', V, F, C, 1500, 0])
-    if arms_bare: k2 = (np.abs(BV[:, 0]) > .15) & (BV[:, 1] > .7) & ((BV - np.array(L['wrist'])) @ (np.array(L['wrist']) - L['elbow']) < 0) if False else (np.abs(BV[:, 0]) > .175) & (BV[:, 1] > np.array(L['wrist'])[1] + .03); V, F = sub(BV, BF, k2); Nk = head.normals(V, F); V = slope(V, L); sh_ = np.array(L['shoulder']); sg = np.sign(V[:, :1]); t_ = np.sum((V * np.c_[sg, sg * 0 + 1, sg * 0 + 1] - sh_) * ((np.array(L['elbow']) - sh_) / np.linalg.norm(np.array(L['elbow']) - sh_)), 1); V = V - Nk * (.020 * sm(.13, .06, t_))[:, None]; layers.append(['arms', V, F, np.tile(skin, (len(V), 1)) * N3(V, .16), 1300, 0])
+        C = limb_ * N3(V, .16, .02); layers.append(['hand', V, F, C, 1500, 0])
+    if arms_bare: k2 = (np.abs(BV[:, 0]) > .15) & (BV[:, 1] > .7) & ((BV - np.array(L['wrist'])) @ (np.array(L['wrist']) - L['elbow']) < 0) if False else (np.abs(BV[:, 0]) > .175) & (BV[:, 1] > np.array(L['wrist'])[1] + .03); V, F = sub(BV, BF, k2); Nk = head.normals(V, F); V = slope(V, L); sh_ = np.array(L['shoulder']); sg = np.sign(V[:, :1]); t_ = np.sum((V * np.c_[sg, sg * 0 + 1, sg * 0 + 1] - sh_) * ((np.array(L['elbow']) - sh_) / np.linalg.norm(np.array(L['elbow']) - sh_)), 1); V = V - Nk * (.020 * sm(.13, .06, t_))[:, None]; layers.append(['arms', V, F, np.tile(limb_, (len(V), 1)) * N3(V, .16), 1300, 0])
     ftop = min(MQ.foot(L, s, h0 / 1.72 * (.92 if kind == 'woman' else 1))[0][:, 1].max() for s in (1, -1))
-    if short: k3 = (BV[:, 1] < hem + .05) & (BV[:, 1] > .125); V, F = sub(BV, BF, k3); V = V + head.normals(V, F) * .0022; layers.append(['legs', V, F, np.tile(skin * .95, (len(V), 1)) * N3(V, .16), 900, 0])
-    for s in (1, -1): V, F, le = MQ.foot(L, s, h0 / 1.72 * (.92 if kind == 'woman' else 1)); C = np.where(le[:, None] & (not look.get('bare')), np.array([.20, .125, .075]), skin * .88) * N3(V, .2, .015); C = C * (1 - .25 * sm(.05, .0, V[:, 1]))[:, None]; layers.append(['foot', *((V, F, C) if not short else (lambda k_: (*sub(V, F, k_), C[np.unique(F[k_[F].all(1)])]))(V[:, 1] < .155)), 900, 0])
+    if short: k3 = (BV[:, 1] < hem + .05) & (BV[:, 1] > .125); V, F = sub(BV, BF, k3); V = V + head.normals(V, F) * .0022; layers.append(['legs', V, F, np.tile(limb_ * .95, (len(V), 1)) * N3(V, .16), 900, 0])
+    for s in (1, -1): V, F, le = MQ.foot(L, s, h0 / 1.72 * (.92 if kind == 'woman' else 1)); C = np.where(le[:, None] & (not look.get('bare')), np.array([.20, .125, .075]), limb_ * .92) * N3(V, .2, .015); C = C * (1 - .25 * sm(.05, .0, V[:, 1]))[:, None]; layers.append(['foot', *((V, F, C) if False else (lambda k_: (*sub(V, F, k_), C[np.unique(F[k_[F].all(1)])]))(V[:, 1] < (.155 if short else hem + .09))), 900, 0])
     for q, nm in (('T', 'tunic'), ('S', 'shawl'), ('C', 'cloak')):
         if q + 'V' in Z and look.get(q):
             V, F = Z[q + 'V'].astype(float), Z[q + 'F'].astype(int)
@@ -237,7 +242,8 @@ def make(id_):
             g = p.at(nm, q, n)
             if g is None: continue
             pc, w, med = g
-            if nm in ('tunic', 'shawl', 'cloak'): pc = pc * np.clip(np.array(base_) / (med + 1e-3), .6, 1.6); w = w * sm(belt + .04, belt + .12, q[:, 1]) * sm(.30, .22, np.abs(q[:, 0]))
+            if p.full and nm in ('head', 'neck'): continue
+            if nm in ('tunic', 'shawl', 'cloak'): pc = pc * (1 if look.get('own') else np.clip(np.array(base_) / (med + 1e-3), .6, 1.6)); w = w * (np.where(q[:, 1] > belt, sm(.03, .06, q[:, 1] - belt), sm(.15, .20, belt - q[:, 1])) if p.full else sm(belt + .04, belt + .12, q[:, 1])) * sm(.30, .22, np.abs(q[:, 0]))
             if nm == 'head': w = w * (q[:, 2] > zc - .03 + np.median(HV[:, 2]) - np.median(HV[:, 2]))
             c = c * (1 - w[:, None]) + pc * w[:, None]
         return c
