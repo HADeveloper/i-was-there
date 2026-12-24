@@ -75,7 +75,8 @@ def shot(k):
     for w in s.get("cast", []):
         if S["cast"][w].get("look"):
             refs.append(cast_path(w)); parts.append(f"The person in image {len(refs)} appears in the scene with the same face: {S['cast'][w]['look']}.")
-    parts.append(ACTOR if s.get("actor") else STYLE if s.get("cast") or s.get("from") or PEOPLE.search(s.get("prompt", "")) else PLACE)
+    if s.get("plain"): pass  # textures and other pictures that bring their whole prompt
+    else: parts.append(ACTOR if s.get("actor") else STYLE if s.get("cast") or s.get("from") or PEOPLE.search(s.get("prompt", "")) else PLACE)
     if only and k not in only: return
     make(f"{sid}/{k}", f"{ROOT}/art/raw/{sid}/{k}.png", " ".join(parts), refs, *s.get("size", (W, H)))
 for k in S["shots"]: shot(k)

@@ -1,0 +1,204 @@
+{
+ "id": "things",
+ "cast": {},
+ "shots": {
+  "sheep": {
+   "prompt": "a fat-tailed Awassi sheep, cream wool, brown face, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "lamb": {
+   "prompt": "a two-day-old lamb, white curly wool, long thin legs, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "goat": {
+   "prompt": "a black long-haired goat with curved horns and long ears, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "donkey": {
+   "prompt": "a small grey-brown donkey with no harness, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "ox": {
+   "prompt": "a lean reddish-brown ox with short horns, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "camel": {
+   "prompt": "a one-humped dromedary camel, sandy brown, plain rope halter, a woven saddle cloth and wooden pack saddle, the whole animal standing still on four straight, clearly separated legs, seen from the front three-quarter side, head up, tail visible, alone",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "jar": {
+   "prompt": "a tall rough brown clay water jar with two handles, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "lamp": {
+   "prompt": "a small ancient clay oil lamp, a palm-sized shallow pinched bowl with one wick spout, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "trough": {
+   "prompt": "a carved rough limestone feeding trough, rectangular, hollowed out, filled with straw, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "quern": {
+   "prompt": "an ancient saddle quern, a long flat stone with a smooth rubbing stone on it, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "bowl": {
+   "prompt": "a hand-carved wooden bowl, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "basket": {
+   "prompt": "a round woven palm-leaf basket, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "chest": {
+   "prompt": "a small plain wooden chest with bronze corners, lid open, full of dark amber myrrh resin, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "loaf": {
+   "prompt": "a round flat loaf of barley bread, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "staff": {
+   "prompt": "a plain long wooden shepherd's staff standing upright, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "stool": {
+   "prompt": "a low rough three-legged wooden stool, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "tablet": {
+   "prompt": "a flat pale wooden writing tablet with a thin raised edge, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "babe": {
+   "prompt": "a newborn baby tightly wrapped from the shoulders to the feet in strips of plain undyed linen, peaceful sleeping face, dark hair, lying straight on its back, seen from above, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "child": {
+   "prompt": "a sleepy calm small boy of about one year, dark curly hair, brown eyes, a simple undyed wool tunic to the knees, sitting upright, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "sack": {
+   "prompt": "a tied rough goat-hair sack, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "waterskin": {
+   "prompt": "a goatskin water bag tied with cord, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  },
+  "table": {
+   "prompt": "a low round rough wooden table, one single object alone, whole, seen slightly from above at a three-quarter angle",
+   "cast": [],
+   "size": [
+    1024,
+    1024
+   ],
+   "actor": true
+  }
+ }
+}

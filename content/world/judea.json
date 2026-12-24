@@ -1,0 +1,37 @@
+{
+ "size": 960,
+ "anchors": {
+  "town":      {"x": 0,    "z": 0,    "y": 40, "yaw": 0,   "note": "Bethlehem on a ridge running east-west, about 120 x 80 m, 26 to 32 houses, lanes stepping down to the terraces"},
+  "fold":      {"x": 215,  "z": 185,  "y": 12, "yaw": 55,  "note": "the shepherds' hillside: campfire at the anchor, drystone sheepfold 18 m to the north-east, a shallow limestone cave behind, open view up to the town and a huge open sky to the south-east"},
+  "camp":      {"x": -150, "z": -235, "y": 30, "yaw": 150, "note": "Joseph and Mary's roadside camp beside the north road, small fire, one thorn tree, stars; the town is out of sight behind a rise"},
+  "hills":     {"x": -335, "z": 150,  "y": 48, "yaw": 90,  "note": "Zacharias and Elisabeth's walled house and courtyard on its own hill, with terraces, a cistern and an olive tree; the town is hidden by the hill between"},
+  "desert":    {"x": 385,  "z": -300, "y": 6,  "yaw": 100, "note": "wide stony track from the east for the wise men and camels: bare, open, big sky, the star low above the hills to the west"},
+  "magicamp":  {"x": 120,  "z": 290,  "y": 10, "yaw": 0,   "note": "the travellers' camp below the town, a stony slope, a fork in the track"},
+  "egypt":     {"x": -95,  "z": 420,  "y": 14, "yaw": 200, "note": "the south road running down out of the hills towards open desert"}
+ },
+ "roads": [
+  {"id": "shepherds", "w": 2.2, "pts": [[215,178],[190,150],[176,118],[148,102],[126,74],[98,58],[74,34],[56,22]], "note": "a goat path up to the east gate; the run to Bethlehem is about 260 m of it"},
+  {"id": "north", "w": 3.5, "pts": [[-210,-480],[-190,-330],[-140,-225],[-80,-150],[-40,-90],[-12,-46]]},
+  {"id": "east", "w": 4, "pts": [[480,-330],[385,-300],[270,-230],[170,-140],[100,-60],[58,-10]]},
+  {"id": "south", "w": 3, "pts": [[-20,44],[-40,110],[-30,200],[-60,300],[-95,420],[-120,480]]},
+  {"id": "fork", "w": 2.4, "pts": [[-30,200],[40,250],[120,282],[200,300],[330,250],[480,240]]},
+  {"id": "west", "w": 2.4, "pts": [[-60,4],[-130,30],[-200,90],[-262,120],[-318,146]]}
+ ],
+ "gates": {"east": [56,20], "north": [-12,-44], "south": [-20,42], "west": [-60,4]},
+ "marks": {
+  "note": "the town must provide these named marks (Town.places); yaw is the way a visitor would face",
+  "lane_start": "just inside the east gate, looking up the steep lane; the guest house door glows at its end about 35 m away",
+  "guest_door": "outside the low door of the lower room (the house Tirzah keeps)",
+  "guest_upper": "on the outside step at the crowded upper door",
+  "manger_in": "just inside the lower room, facing the manger",
+  "manger": "the carved stone feeding trough itself (top of the straw)",
+  "manger_mary": "a seat on the straw beside the trough", "manger_joseph": "standing on the trough's other side", "manger_ox": "a stall space", "manger_donkey": "a stall space",
+  "jar": "the big water jar in the lower room", "town_edge": "a corner by a low wall with a clear view over the hills to the shepherds' fire at fold",
+  "square": "a small open space with a well", "door_left": "a doorway on the lane, left going down", "door_right": "a doorway on the lane, right going down",
+  "star_lane": "a lane on the west side ending at the family's later house", "star_door": "its low door", "star_in": "just inside its single room", "star_mary": "a low stool where Mary sits", "star_sleep": "a mat where Joseph sleeps",
+  "hills_court": "in Elisabeth's courtyard at the grinding stone, facing the gate", "hills_gate": "the courtyard gate", "hills_table": "inside, at the low table", "hills_oven": "the clay oven",
+  "court_floor": "Herod's hall: where the travellers stand", "court_seat": "Herod's raised seat", "court_priest": "beside it", "private_seat": "the small private room, your side of the table", "private_herod": "Herod's side", "private_lamp": "the lamp on the table",
+  "naz_mary": "Mary's place in the one-room house in Nazareth, by a spilled basket of wool", "naz_angel": "where the angel stands", "naz_you": "where you see it from", "naz_joseph": "Joseph's mat in his workroom", "naz_dream": "where the angel stands there"
+ },
+ "plots": []
+}
