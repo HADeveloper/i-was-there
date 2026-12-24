@@ -20,7 +20,7 @@ const ROOM_DOOR: Record<string, string> = { r_guest: 'guest_door', r_upper: 'gue
 /** Plaster that has come away in patches, mud splashed at the foot of walls, soot over lamps, rain streaks. */
 const WEAR_MAP = (wall: boolean, map: boolean, room: boolean) => map ? `vec4 tx = texture2D(map, vMapUv); vec3 base = tx.rgb;
   ${wall ? `{ vec4 p = texture2D(uPl, vMapUv * 1.92); float h = dot(tx.rgb, vec3(.33)), g = dot(p.rgb, vec3(.33)); float k = vWear.x + (.42 - h) * .55 + (g - .45) * .5; plas = smoothstep(.47, .53, k); float under = smoothstep(.36, .49, k) * (1. - plas); lip = (smoothstep(.44, .50, k) - smoothstep(.50, .56, k)) * .5; base = mix(base * (1. - .38 * under), p.rgb * 1.04, plas); }` : ''}
-  base = mix(base, ${room ? `base * ${wall ? 'vec3(.34, .30, .26)' : 'vec3(.62, .57, .51)'}` : 'base * vec3(.40, .36, .31) + vec3(.105, .090, .071)'}, vWear.y * .88); base *= 1. - ${room ? '.93' : '.82'} * vWear.z; diffuseColor.rgb *= base;` : '';
+  base = mix(base, ${room ? `base * ${wall ? 'vec3(.34, .30, .26)' : 'vec3(.62, .57, .51)'}` : 'base * vec3(.40, .36, .31) + vec3(.105, .090, .071)'}, vWear.y * .88); base *= ${room ? 'mix(vec3(1.), vec3(.40, .355, .31), smoothstep(.0, 1.15, vWear.z * (1.25 - .75 * dot(tx.rgb, vec3(.33)))))' : '1. - .82 * vWear.z'}; diffuseColor.rgb *= base;` : '';
 
 /** the hillside's own trodden earth (EARTH, the land's path), with flat worn stones showing through where vWear.x says */
 const SOIL = 'varying vec3 vWp; vec3 eN = vec3(0., 1., 0.); float eCav = 1.;\n' + EARTH;
@@ -81,7 +81,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
           #endif${soil ? '\nreflectedLight.directDiffuse *= mix(1., eCav, .35); material.specularColor *= .6;' : ''}
           #include <lights_fragment_end>`);
     };
-    m.customProgramCacheKey = () => 'town11' + soil + wall + !!m.map + room + (r.mat === 'dark') + (r.mat === 'bronze' || r.mat === 'marble' || r.mat === 'mosaic'); mats.set(key, m); return m;
+    m.customProgramCacheKey = () => 'town13' + soil + wall + !!m.map + room + (r.mat === 'dark') + (r.mat === 'bronze' || r.mat === 'marble' || r.mat === 'mosaic'); mats.set(key, m); return m;
   }
   // ---- geometry. Streets are one batch per material with three levels of detail per house; rooms, doors and whatever a lamp shines on are meshes of their own.
   type Item = { box: THREE.Box3; at: number; set(l: number, near: boolean): void }; const items: Item[] = [], chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {}, batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>();

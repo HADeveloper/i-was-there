@@ -48,8 +48,12 @@ def run(fast):
     print("bounce", round(time.time() - t0, 1), "ind p50/p99", np.percentile(ind[room], [50, 99]).round(4))
     # soot: a black tongue on the wall over every lamp
     wear = np.concatenate([c["X"] for c in ch])
+    wallv = np.concatenate([np.full(len(c["P"]), c["m"] in ("rubble", "plaster", "fresco")) for c in ch]) & isroom
     for k in names:
-        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip((3.2 if k == "manger" else 1.8) * np.exp(-(h / ((.42 if k == "manger" else .15) + .19 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.5), 0, 1))
+        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; w = wallv & (up > .1) & (up < 1.2) & (h < 1); gap = float(h[w].min()) if w.any() else 9.      # how far the flame stands from its wall
+        if gap > .8: continue
+        u = np.clip(up, 0, 3); t = np.sqrt(np.maximum(h * h - gap * gap, 0)) * (1 + .22 * np.sin(up * 7.3 + p[0] * 5)); wide = .10 + .35 * gap + .13 * np.sqrt(u) + .10 * u      # across the wall, not from the lamp
+        wear[:, 2] = np.maximum(wear[:, 2], isroom * (h < gap + 1.2) * np.clip(1.25 * np.exp(-(t / wide) ** 2) * np.clip((up - .02) / .22, 0, 1) * np.exp(-np.maximum(u - .5, 0) / 1.1), 0, 1))
     # ---- drop what nobody can see: buried faces, undersides of stones
     seen = (ao > .004) | (ind > .0004) | isroom
     for k in names: seen[vis[k][0]] |= vis[k][1] > .02
