@@ -50,7 +50,9 @@ def floor(x, z, w, d, y, yaw=0, slope=0):
     if slope: f["slope"] = slope
     FLOORS.append(f)
 def place(id, x, y, z, yaw): PLACES[id] = dict(pos=W(x, y, z), yaw=yawW(yaw))
-def lamp(id, x, y, z, watts=10, range=7, room=None): LAMPS[id] = dict(pos=W(x, y, z), watts=watts, range=range)
+def lamp(id, x, y, z, watts=10, range=7, fill=None):
+    """fill: where the light thrown back by the walls seems to come from, for people and animals (the walls themselves have it baked)"""
+    LAMPS[id] = dict(pos=W(x, y, z), watts=watts, range=range); fill and LAMPS[id].update(fill=[*W(*fill[:3]), fill[3]])
 
 def add(mat, P, F, UV, N=None, tint=1., keepN=.0):
     P = np.asarray(P, float).reshape(-1, 3); F = np.asarray(F, int).reshape(-1, 3); UV = np.asarray(UV, float).reshape(-1, 2)

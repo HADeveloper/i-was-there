@@ -42,6 +42,7 @@ def masonry(seed, n=N, rows=10, wmin=.07, wmax=.21, base=(188, 172, 146), mortar
         S, Z = [], []
         for i in range(rows): c = R.random((24, 2)); d = [min([np.hypot((a - s[0] + .5) % 1 - .5, (b - s[1] + .5) % 1 - .5) for s in S] or [1]) for a, b in c]; S.append(tuple(c[int(np.argmax(d))])); w = R.uniform(wmin, wmax); Z.append((w, w * R.uniform(.7, 1.3)))
     F1, F2, I = cells(px, py, S, Z, n=n, k=3.0 if kind == "wall" else 2.4); m = len(S); sz = np.array([min(z) for z in Z]); e = (F2 - F1) / 2 * np.clip(sz / np.median(sz), .75, 1.4)[I]
+    cnt = np.maximum(np.bincount(I.ravel(), None, m), 1); bad = np.bincount(I.ravel(), (e > joint * .4).ravel(), m) / cnt < .35; e = np.where(bad[I], np.maximum(e, (1 - F1) * .45), e)      # a stone squeezed out by its neighbours still gets a face
     s2 = R.random((chips, 2)); z2 = k0 * R.uniform(.010, .022, (chips, 1)) * R.uniform(.7, 1.5, (chips, 2)); G1, G2, J = cells((xx + .006 * k0 * f_(6, 2)) % 1, (yy + .006 * k0 * f_(6, 2)) % 1, s2, z2, n=n, k=2.4)
     wide = 1 + .5 * f_(90, 2); stone = sm(e, joint * .22 * wide, joint * .50 * wide); chink = (1 - sm(e, joint * .15, joint * .45)) * sm(G2 - G1, .10, .32) * (G1 < .95) * (R.random(chips) < (.7 if kind == "wall" else .35))[J]
     W_ = np.array(Z); C_ = np.array(S); X = ((px - C_[I, 0] + .5) % 1 - .5) / W_[I, 0]; Y = ((py - C_[I, 1] + .5) % 1 - .5) / W_[I, 1]

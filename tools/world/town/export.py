@@ -34,28 +34,41 @@ def run(fast):
     for w in kit.WINDOWS:       # small glowing openings on the streets
         p = np.array(w["p"]) + np.array(w["n"]) * .06; idx = np.where((((P - p) ** 2).sum(1) < 36) & ~isroom)[0]; d = p - O[idx]; l = np.linalg.norm(d, axis=1); cw = np.clip(-(d @ np.array(w["n"])) / l, 0, 1); cs = np.clip((d * N[idx]).sum(1) / l, 0, 1); ok = np.where(cw * cs > .004)[0]
         if len(ok): h = scene.run(O[idx][ok], (d[ok] / l[ok, None]).astype(np.float32), dists=(l[ok] - .05).astype(np.float32)); ind[idx[ok]] += (h < 0) * cw[ok] * cs[ok] / (l[ok] ** 2 + .1) * w["a"] * 2.2
-    room = np.where(isroom)[0]; nb = 24 if fast else 128; D2 = fib(nb); src = E.copy(); tri = F
+    room = np.where(isroom)[0]; nb = 24 if fast else 128; D2 = fib(nb); src = E.copy(); tri = F; E0 = E.copy()
     for bounce in range(3):
         g = np.zeros(len(room), np.float32); val = (src * albedo)[tri].mean(1)
         for d in D2: w = T[room] * d[0] + B[room] * d[1] + N[room] * d[2]; h = scene.run(O[room], w.astype(np.float32), dists=np.full(len(room), 30, np.float32)); g += np.where(h >= 0, val[np.maximum(h, 0)], 0)
         src = np.zeros_like(src); src[room] = g / nb; ind[room] += g / nb
+    # warm light that spills out of open doors and rakes over the ground and jambs outside
+    for dn, d in kit.DOORS.items():
+        o = np.array(d["pos"]); s2 = np.where((((P - o) ** 2).sum(1) < 49) & ~isroom)[0]; val = ((E0 + ind) * albedo * isroom)[tri].mean(1); g = np.zeros(len(s2), np.float32); q = np.random.default_rng(5); W_, H_ = d["solid"]["w"], d["solid"]["y1"] - d["solid"]["y0"]; c, z = np.cos(d["yaw"]), np.sin(d["yaw"]); ns = 40 if fast else 160
+        for k in range(ns):     # aim at the opening, weight by its solid angle
+            u, v = q.uniform(-.5, .5) * W_, q.uniform(-.5, .5) * H_; t = o + [u * c, v, -u * z]; w = t - O[s2]; l = np.linalg.norm(w, axis=1); w /= l[:, None]; cs = np.clip((w * N[s2]).sum(1), 0, 1); cd = np.abs(w @ np.array([z, 0, c])); h = scene.run(O[s2], w.astype(np.float32), dists=np.full(len(s2), 14, np.float32)); g += np.where(h >= 0, val[np.maximum(h, 0)], 0) * np.minimum(cs * cd / np.pi / np.maximum(l * l, .15) * W_ * H_, 1)
+        ind[s2] += g / ns * 1.6
     print("bounce", round(time.time() - t0, 1), "ind p50/p99", np.percentile(ind[room], [50, 99]).round(4))
     # soot: a black tongue on the wall over every lamp
     wear = np.concatenate([c["X"] for c in ch])
     for k in names:
         p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip(1.15 * np.exp(-(h / (.13 + .16 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.1), 0, 1))
+    # ---- drop what nobody can see: buried faces, undersides of stones
+    seen = (ao > .004) | (ind > .0004) | isroom
+    for k in names: seen[vis[k][0]] |= vis[k][1] > .02
+    for i, c in enumerate(ch):
+        if c["c"][:2] in ("r_", "d_") or c["m"] in ("glow", "dark"): continue
+        c["F"] = c["F"][seen[off[i]:off[i + 1]][c["F"]].any(1)]
+    ch2 = [c for c in ch if len(c["F"])]; keepi = [i for i, c in enumerate(ch) if len(c["F"])]
     # ---- pack
     buf = []; rec = []; pos = 0
     def put(a): nonlocal pos; b = a.tobytes(); b += b"\0" * (-len(b) % 4); buf.append(b); o = pos; pos += len(b); return o
-    for i, c in enumerate(ch):
-        a, b = off[i], off[i + 1]; p = P[a:b]; door = c["c"][:2] == "d_"; org = np.array(kit.DOORS[c["c"][2:]]["hinge"]) if door else (p.min(0) + p.max(0)) / 2; q = c["P"] - org; sc = float(np.abs(q).max()) + 1e-6
-        near = sorted(names, key=lambda k: -vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum()); near = [k for k in near if vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum() > 2][:3 if c["c"] != "r_hall" else 3]; lv = np.zeros((b - a, 4), np.float32)
+    for i in keepi:
+        c = ch[i]; a, b = off[i], off[i + 1]; p = P[a:b]; door = c["c"][:2] == "d_"; org = np.array(kit.DOORS[c["c"][2:]]["hinge"]) if door else (p.min(0) + p.max(0)) / 2; q = c["P"] - org; sc = float(np.abs(q).max()) + 1e-6
+        near = sorted(names, key=lambda k: -vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum()); near = [k for k in near if vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum() > (2 if c['c'][:2] == 'r_' else 14)][:3 if c["c"] != "r_hall" else 3]; lv = np.zeros((b - a, 4), np.float32)
         for j, k in enumerate(near): idx, v = vis[k]; m = (idx >= a) & (idx < b); lv[idx[m] - a, j] = v[m]
         lv[:, 3] = np.sqrt(np.clip(ind[a:b] / INDMAX, 0, 1)); A = np.sqrt(np.clip(ao[a:b], 0, 1)) if not door else np.full(b - a, .8)
         if door: lv[:, :3] = 0; near = []
-        us = float(np.abs(c["U"]).max()) + 1e-6; col = np.concatenate([np.clip(c["T"] / 1.6, 0, 1), A[:, None]], 1); f = c["F"]; g = b - a > 65535; pq = np.zeros((b - a, 4), np.int16); pq[:, :3] = np.round(q / sc * 32767); nq = np.zeros((b - a, 4), np.int8); nq[:, :3] = np.round(N[a:b] * 127)
+        us = float(np.abs(c["U"]).max()) + 1e-6; col = np.concatenate([np.clip(c["T"] / 1.6, 0, 1), A[:, None]], 1); f = c["F"]; g = b - a > 65535; pq = np.zeros((b - a, 4), np.int16); pq[:, :3] = np.round(q / sc * (4095 if c['c'][:2] != 'r_' else 8191)) * (8 if c['c'][:2] != 'r_' else 4); nq = np.zeros((b - a, 4), np.int8); nq[:, :3] = np.round(N[a:b] * 31) * 4
         rec.append(dict(chunk=c["c"], mat=c["m"], n=int(b - a), i=int(f.size), big=bool(g), org=[round(float(x), 5) for x in org], scale=sc, uv=us, lamps=near, box=[[round(float(x), 2) for x in p.min(0)], [round(float(x), 2) for x in p.max(0)]],
-            o=[put(pq), put(nq), put(np.round(c["U"] / us * 65535).astype(np.uint16)), put(np.round(col * 255).astype(np.uint8)), put(np.round(lv * 255).astype(np.uint8)), put(np.round(np.clip(wear[a:b], 0, 1) * 255).astype(np.uint8)), put(f.astype(np.uint32 if g else np.uint16))]))
+            o=[put(pq), put(nq), put((np.round(c["U"] / us * 16383) * 4).astype(np.uint16)), put((np.round(col * 63) * 4).astype(np.uint8)), put(np.minimum(np.round(lv * 85) * 3, 255).astype(np.uint8)), put((np.round(np.clip(wear[a:b], 0, 1) * 63) * 4).astype(np.uint8)), put(f.astype(np.uint32 if g else np.uint16))]))
     (kit.WORK / "town.raw.bin").write_bytes(b"".join(buf)); R = lambda o: round(o, 4) if isinstance(o, float) else {k: R(v) for k, v in o.items()} if isinstance(o, dict) else [R(v) for v in o] if isinstance(o, (list, tuple)) else (R(float(o)) if isinstance(o, np.floating) else o)
     (kit.WORK / "town.raw.json").write_text(json.dumps(R(dict(indmax=INDMAX, parts=rec, solids=kit.SOLIDS, floors=kit.FLOORS, places=kit.PLACES, doors=kit.DOORS, lamps=kit.LAMPS)), separators=(",", ":")))
     print("wrote", round(pos / 1e6, 2), "MB", len(rec), "parts; tris by chunk:", {k: sum(len(c["F"]) for c in ch if c["c"] == k) // 1000 for k in sorted({c["c"] for c in ch})}, "solids", len(kit.SOLIDS), "floors", len(kit.FLOORS), round(time.time() - t0, 1), "s")
