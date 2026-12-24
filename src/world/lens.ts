@@ -7,7 +7,7 @@ const vert = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.x
 const depthy = `uniform highp sampler2D tD; uniform vec2 px, nf; uniform mat4 ip; varying vec2 v;
 float lin(float d){ return nf.x*nf.y/(nf.y - d*(nf.y - nf.x)); }
 float zAt(vec2 u){ return lin(texture2D(tD, u).x); }
-vec3 posAt(vec2 u){ float z = zAt(u); vec4 q = ip*vec4(u*2.-1., 1., 1.); vec3 r = q.xyz/q.w; return r*(z/-r.z); }`;
+vec3 posAt(vec2 u){ u = (floor(u/px + .25) + .5)*px; float z = zAt(u); vec4 q = ip*vec4(u*2.-1., 1., 1.); vec3 r = q.xyz/q.w; return r*(z/-r.z); }`;
 const occl = `${depthy} uniform float t; uniform vec2 proj; const float G = 2.39996;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056, .00583715)))); }
 void main(){ vec3 p = posAt(v); float z = -p.z; if (z > 120.) { gl_FragColor = vec4(1., z, 0., 1.); return; }
