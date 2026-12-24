@@ -2,7 +2,7 @@
 import math, pathlib
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; WORK = HERE / "work"; WORK.mkdir(exist_ok=True)
-TILE = dict(rubble=4.8, plaster=2.5, cobble=2.6, strawfloor=2.0, straw=1.0, mudroof=2.6, dark=1.0, glow=1.0, planks=1.1, basalt=2.5, floor=2.2, weave=.6, fresco=3.2, marble=3.0, terracotta=.6, ashlar=3.0, bronze=.6, limestone=1.1)
+TILE = dict(rubble=4.8, plaster=2.5, ground=4.0, strawfloor=2.0, straw=1.0, mudroof=2.6, dark=1.0, glow=1.0, planks=1.1, basalt=2.5, floor=2.2, weave=.6, fresco=3.2, marble=1.2, mosaic=1.2, terracotta=.6, ashlar=3.0, bronze=.6, limestone=1.1)
 _G = np.random.default_rng(99).random((64, 64, 64)).astype(np.float32)
 def noise3(p):
     p = np.asarray(p, float); i = np.floor(p).astype(int); f = p - i; f = f * f * (3 - 2 * f); r = 0.
@@ -28,6 +28,25 @@ def height(mat, u, v):
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fy) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fy
 
 WEAR = dict(plaster=-1., y0=0., top=99., soot=None); BAG = {}; SOLIDS = []; FLOORS = []; PLACES = {}; DOORS = {}; LAMPS = {}; WINDOWS = []; ROOMS = {}
+GROUND = []; SKIRTS = []; SPOTS = []; _L = {}
+def land(x, z):
+    """height of the hillside itself, as the game reads it"""
+    if not _L:
+        import gzip, json; d = HERE.parents[2] / "public/world/land"; m = json.loads((d / "land.json").read_text()); n = m["n"]; b = np.frombuffer(gzip.decompress((d / "height.bin.gz").read_bytes()), np.uint8).astype(np.int64); D = (b[:n * n] | b[n * n:2 * n * n] << 8).reshape(n, n); D[1:, 0] = np.cumsum(np.r_[D[0, 0], D[1:, 0]])[1:]; _L.update(n=n, c=m["cell"], h=(np.cumsum(D, 1) & 65535) * m["k"] + m["lo"])
+    n, h = _L["n"], _L["h"]; u, v = np.clip((np.asarray(x, float) + 480) / _L["c"], 0, n - 1.001), np.clip((np.asarray(z, float) + 480) / _L["c"], 0, n - 1.001); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; q, r, s, t = h[j, i], h[j, i + 1], h[j + 1, i + 1], h[j + 1, i]
+    return np.where(a > b, q + (r - q) * a + (s - r) * b, q + (t - q) * b + (s - t) * a)
+def ground_at(x, z, near):
+    """what lies under a point out of doors: hillside, lane or yard, whichever is higher; near = about how high that should be"""
+    x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); best = land(x, z)
+    for f in FLOORS:
+        if f["w"] < 1.4 or abs(f["y"] - near) > 1.6: continue
+        c, s = math.cos(f["yaw"]), math.sin(f["yaw"]); dx, dz = x - f["x"], z - f["z"]; u, v = dx * c - dz * s, dx * s + dz * c; y = f["y"] + f.get("slope", 0) * (.5 - v / f["d"]); m = (abs(u) < f["w"] / 2 - .35) & (abs(v) < f["d"] / 2) & (abs(y - near) < .5); best = np.where(m, np.maximum(best, y), best)
+    return best
+def gy(x, z): p = W(x, 0, z); return float(ground_at(p[0], p[2], p[1])[0]) - p[1]
+def lift(x, z):
+    """a frame whose y=0 is the ground at this spot"""
+    return Frame(None, 0, float(np.clip(gy(x, z), -.6, .25)), 0)
+def spot(x, z, r, k=1.): p = W(x, 0, z); SPOTS.append((p[0], p[2], r, k))
 class Frame:
     """where things are being built: chunk name, position, yaw (three.js rotation.y)"""
     stack = [("none", 0., 0., 0., 0.)]; dyn = None
@@ -61,8 +80,8 @@ def add(mat, P, F, UV, N=None, tint=1., keepN=.0):
         for k in range(3): np.add.at(N, F[:, k], fn)
         N = unit(N)
     T = np.broadcast_to(np.asarray(tint, float).reshape(-1, 1) if np.ndim(tint) == 1 and len(tint) != 3 else np.asarray(tint, float), (len(P), 3))
-    WP = toworld(P); T = T * (1 + .16 * fbm(WP * .37)[:, None])   # large soft stains so no two walls match
-    if mat == "fresco": T = T * (1 + .30 * fbm(WP * .9 + 3, 3)[:, None])      # smoke and fading, different on every panel
+    WP = toworld(P); T = T if mat == "ground" else T * (1 + .16 * fbm(WP * .37)[:, None])   # large soft stains so no two walls match
+    if mat == "fresco": T = T * (1 + .16 * fbm(WP * .9 + 3, 3)[:, None])      # smoke and fading, different on every panel
     ly = P[:, 1] - WEAR["y0"]; n1 = fbm(WP * .8 + 40, 3); n2 = fbm(WP * 2.3 + 9, 2); w = np.zeros((len(P), 4))
     if mat == "rubble": w[:, 0] = np.clip(WEAR["plaster"] + 1.1 * n1 + .35 * n2 + .35 * np.clip((ly - 1.2) / 2, -.5, .6), 0, 1)          # plaster survives high up, falls off low down
     if mat in ("rubble", "limestone", "plaster", "basalt", "planks"): w[:, 1] = np.clip(np.exp(-np.maximum(ly, 0) / .34) * (.85 + .9 * n2) , 0, 1)       # splashed and damp at the foot
@@ -72,6 +91,33 @@ def quads(r, c, flip=False):
     i = np.arange((r - 1) * (c - 1)).reshape(r - 1, c - 1); i = i + np.arange(r - 1)[:, None]; a, b, d, e = i, i + 1, i + c, i + c + 1
     F = np.stack([a, b, e, a, e, d], -1).reshape(-1, 3); return F[:, ::-1] if flip else F
 def grid(mat, P, UV, flip=False, **k): r, c = P.shape[:2]; add(mat, P, quads(r, c, flip), UV, **k)
+def earth(P, flip=False, tint=1., stones=1., relief=1.):
+    """a sheet of trodden earth (P in the local frame); flat stones show through it near doors and wells, see finish_ground"""
+    WP = toworld(P); GROUND.append((Frame.stack[-1][0], WP, flip, np.broadcast_to(np.asarray(tint, float), WP.shape[:2] + (3,)) if np.ndim(tint) != 2 else np.asarray(tint)[..., None] * np.ones(3), stones, relief))
+def skirt(a, b, n, cuts=()):
+    """dirt banked against the foot of a wall from a to b (x,z), n pointing away from it; cuts: stretches (metres from a) left clear"""
+    SKIRTS.append((Frame.stack[-1], np.asarray(a, float), np.asarray(b, float), np.asarray(n, float), cuts))
+def stoniness(x, z):
+    p = np.stack([x, x * 0, z], -1); q = .17 + .20 * fbm(p * .45, 3); wx = .45 * fbm(p * .9 + 5, 3)
+    for sx, sz, r, k in SPOTS: d = np.hypot(x - sx, z - sz) / r + wx; q = np.maximum(q, k * (1 - np.clip((d - .55) / .6, 0, 1) ** 1.3))
+    return np.clip(q, 0, 1)
+def finish_ground():
+    for fr, a, b, n, cuts in SKIRTS:
+        L = np.linalg.norm(b - a); d = (b - a) / L; e = 0.; segs = []
+        for c0, c1 in sorted(cuts): segs.append((e, c0)); e = c1
+        segs.append((e, L)); Frame.stack.append(fr)
+        for s0, s1 in segs:
+            if s1 - s0 < .25: continue
+            U = lines(s0, s1, .30); o = np.array([-.10, .03, .11, .24, .42]); r = np.array([.20, .13, .075, .022, -.05]); UU, OO = np.meshgrid(U, o); q = np.stack([a[0] + d[0] * UU + n[0] * OO, 0 * UU, a[1] + d[1] * UU + n[1] * OO], -1); w = toworld(q); g = ground_at(w[..., 0].ravel(), w[..., 2].ravel(), fr[2]).reshape(UU.shape)
+            if abs(np.median(g) - fr[2]) > .9: continue
+            k = np.clip(.75 + 1.5 * fbm(np.stack([w[0, :, 0], w[0, :, 0] * 0, w[0, :, 2]], -1) * .9 + 21, 3), .15, 1.7) * np.clip(np.minimum(U - s0, s1 - U) / .25 + .25, 0, 1) if cuts else np.clip(.75 + 1.5 * fbm(np.stack([w[0, :, 0], w[0, :, 0] * 0, w[0, :, 2]], -1) * .9 + 21, 3), .15, 1.7)
+            q[..., 1] = g - fr[2] + np.where(r > 0, r, 0)[:, None] * k[None] + np.minimum(r, 0)[:, None]; up = np.cross(q[0, 1] - q[0, 0], q[1, 0] - q[0, 0])[1] > 0; earth(q, flip=not up, stones=0., relief=0.)
+        Frame.stack.pop()
+    Frame.stack.append(("none", 0., 0., 0., 0.))
+    for ch, P, flip, tint, stones, relief in GROUND:
+        P = P.copy(); k = stoniness(P[..., 0], P[..., 2]) * stones; u, v = P[..., 0] / TILE["ground"], -P[..., 2] / TILE["ground"]; h = np.clip((height("ground", u, v) - (1 - k)) / .25, 0, 1); P[..., 1] += relief * (.030 * h * np.clip(k * 2, 0, 1) + .012 * fbm(np.stack([P[..., 0], P[..., 0] * 0, P[..., 2]], -1) * 2.2, 2))
+        r, c = P.shape[:2]; Frame.stack[-1] = (ch, 0., 0., 0., 0.); add("ground", P, quads(r, c, flip), np.stack([u, v], -1), tint=tint.reshape(-1, 3)); BAG[(ch, "ground")][-1][5][:, 0] = k.ravel()
+    Frame.stack.pop()
 def lines(a, b, step, cuts=()):
     e = sorted({round(a, 4), round(b, 4), *[round(c, 4) for c in cuts if a < c < b]}); o = []
     for p, q in zip(e, e[1:]): n = max(1, int(round((q - p) / step))); o += list(np.linspace(p, q, n, endpoint=False))
@@ -149,7 +195,7 @@ def rbox(mat, c, s, yaw=0, r=.12, n=3, amp=.02, tilt=(0, 0), tint=1., uvo=None, 
             ny = N[..., 1] * math.cos(tx) - N[..., 2] * math.sin(tx); nz = N[..., 1] * math.sin(tx) + N[..., 2] * math.cos(tx); nx = N[..., 0] * math.cos(tz) - ny * math.sin(tz); ny = N[..., 0] * math.sin(tz) + ny * math.cos(tz)
             P = np.stack([c[0] + x * cy + z * sy, c[1] + y, c[2] - x * sy + z * cy], -1); NN = np.stack([nx * cy + nz * sy, ny, -nx * sy + nz * cy], -1)
             grid(mat, P, uv, flip=sg < 0, N=NN, tint=tint)
-def tube(mat, path, r, n=8, amp=.0, tint=1., caps_=True, vs=None):
+def tube(mat, path, r, n=8, amp=.0, tint=1., caps_=True, vs=None, captint=None):
     path = np.asarray(path, float); m = len(path); r = np.broadcast_to(np.asarray(r, float), (m,)); t = unit(np.gradient(path, axis=0)); ref = np.array([0, 1., 0]) if abs(t[0][1]) < .9 else np.array([1., 0, 0]); s = unit(np.cross(t, ref)); q = np.cross(s, t)
     a = np.linspace(0, 2 * np.pi, n + 1); al = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); T = TILE[mat]
     dn = np.cos(a)[None, :, None] * s[:, None] + np.sin(a)[None, :, None] * q[:, None]; rr = r[:, None] * np.ones(n + 1)
@@ -158,7 +204,7 @@ def tube(mat, path, r, n=8, amp=.0, tint=1., caps_=True, vs=None):
     grid(mat, P, uv, flip=True, N=dn, tint=tint)
     if caps_:
         for e, k, f in ((0, -1, True), (m - 1, 1, False)):
-            c = np.vstack([path[e], P[e][:-1]]); F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]; add(mat, c, np.array(F)[:, ::-1] if not f else F, np.vstack([[.5, .5], .5 + .5 * np.stack([np.cos(a[:-1]), np.sin(a[:-1])], 1)]) * r[e] * 2 / T + .3, np.tile(t[e] * k, (n + 1, 1)), np.asarray(tint) * .8)
+            c = np.vstack([path[e], P[e][:-1]]); F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]; add(mat, c, np.array(F)[:, ::-1] if not f else F, np.vstack([[.5, .5], .5 + .5 * np.stack([np.cos(a[:-1]), np.sin(a[:-1])], 1)]) * r[e] * 2 / T + .3, np.tile(t[e] * k, (n + 1, 1)), np.asarray(tint) * .8 if captint is None else captint)
 def lathe(mat, c, prof, n=20, amp=.0, tint=1., tilt=(0, 0), yaw=0, sx=1., wall=True):
     """prof: (r, y) from the bottom outside up and, for vessels, back down inside"""
     p = np.asarray(prof, float); a = np.linspace(0, 2 * np.pi, n + 1); R, A = np.meshgrid(p[:, 0], a, indexing="ij"); Y = p[:, 1][:, None] + 0 * A; T = TILE[mat]

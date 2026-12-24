@@ -25,6 +25,7 @@ def cloth(a, b, drop, col=(1, 1, 1), sag=.12, seed=0, mat="weave"):
 def drystone(a, b, h, t=.42, base=-.9, mat="rubble", cell=.16, y=0., sol=True):
     a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); yaw = math.atan2(-(b - a)[1], (b - a)[0])
     with Frame(None, *((a + b) / 2)[[0]], y, ((a + b) / 2)[1], yaw):
+        if base < -.5 and L > .8: skirt((-L / 2, t / 2), (L / 2, t / 2), (0, 1)); skirt((L / 2, -t / 2), (-L / 2, -t / 2), (0, -1))
         tp = ring(mat, [(-L / 2, t / 2), (L / 2, t / 2), (L / 2, -t / 2), (-L / 2, -t / 2)], base, h, cell=cell, depth=.09, wob=.05, topwob=.10); caps(mat, tp, t * .5, wob=.06)
         for k in range(int(L / .42)): rbox("limestone", (-L / 2 + .25 + k * .42 + .05 * noise3(np.array([a[0] + k, 1.3, a[1]])), h + .03, .02), (.36, .15 + .04 * (k % 3), t * .9), yaw=.2 * ((k * 7 % 5) / 5 - .4), r=.3, amp=.03, tint=.9)
         if sol: solid(0, 0, L, t + .04, base, h + .1)
@@ -56,7 +57,9 @@ def window(side_pts, i, u, v, w=.34, h=.42, lit=False, depth=.30):
     a, b = np.array(side_pts[i], float), np.array(side_pts[(i + 1) % 4], float); d = (b - a) / np.linalg.norm(b - a); yaw = math.atan2(-d[1], d[0]); c = a + d * u
     with Frame(None, c[0], 0, c[1], yaw):
         rbox("planks", (0, v + h + .055, -.12), (w + .3, .10, .30), r=.18, amp=.008, grain=0, tint=.6); rbox("limestone", (0, v - .04, -.10), (w + .16, .07, .30), r=.2, amp=.01, tint=.95)
-        for s in (-.33, 0, .33): tube("planks", [(s * w, v - .01, -.13), (s * w, v + h + .02, -.13)], .015, 6, tint=.55, caps_=False)
+        q = np.random.default_rng(int(abs(c[0] * 41 + c[1] * 97 + v * 13)) + 7)
+        if lit: k = q.choice([-1, 1]); g = q.uniform(.50, .72); rbox("planks", (k * (w / 2 - g * w / 2), v + h / 2, -.17), (g * w, h - .01, .028), yaw=k * q.uniform(.03, .16), r=.12, n=3, amp=.004, grain=1, tint=q.uniform(.62, .85)); rbox("planks", (k * (w / 2 - g * w / 2), v + h * .72, -.150), (g * w * .9, .05, .02), r=.12, amp=.003, grain=0, tint=.6)
+        else: [tube("planks", [(t * w + q.uniform(-.02, .02), v - .01, -.13), (t * w + q.uniform(-.01, .01), v + h * .5, -.128), (t * w + q.uniform(-.02, .02), v + h + .02, -.13)], q.uniform(.010, .016), 6, amp=.1, tint=q.uniform(.6, .85), caps_=False) for t in (-.18, .2)]
         q = np.array([[(-w / 2 - .03, v - .03, -depth), (w / 2 + .03, v - .03, -depth)], [(-w / 2 - .03, v + h + .03, -depth), (w / 2 + .03, v + h + .03, -depth)]]); grid("glow" if lit else "dark", q, np.array([[[0, 0], [1, 0]], [[0, 1], [1, 1]]], float))
         if lit: p = W(0, v + h / 2, -.02); n = dirworld(np.array([0, 0, 1.])); WINDOWS.append(dict(p=p, n=n.tolist(), a=w * h, ch=Frame.stack[-1][0])); WINDOWS.append(dict(p=W(0, v + h / 2, .02 - depth), n=n.tolist(), a=w * h * .5, ch=Frame.stack[-1][0]))
 def block(x0, x1, z0, z1, h, par=.45, doors=(), wins=(), mat="rubble", base=-1.6, cell=None, roof=True, tint=1., sol=True, beams=(0,), skip=(), extra=(), depth=.075, gaps=()):
@@ -67,13 +70,17 @@ def block(x0, x1, z0, z1, h, par=.45, doors=(), wins=(), mat="rubble", base=-1.6
         for sx, xx in ((-1, x0), (1, x1)):
             y, k = -.12, int(abs(x0 * 7 + z1 * 3)) % 2; q = np.random.default_rng(int(abs(x0 * 31 + z1 * 17 + xx * 5)) + 3)
             while y < h + par - .30:
-                hh = q.uniform(.22, .33); L, D = (q.uniform(.40, .56), q.uniform(.24, .30)) if k % 2 else (q.uniform(.24, .30), q.uniform(.40, .56)); o = .030 - .012 * y; rbox("limestone", (xx + sx * (o - L / 2), y + hh / 2, z1 + o - D / 2), (L, hh - .012, D), r=.09, amp=.016, tint=np.asarray(tint) * q.uniform(.86, 1.0), drop={(0, -sx), (2, -1), (1, -1)}); y += hh; k += 1
+                hh = q.uniform(.22, .33); L, D = (q.uniform(.40, .56), q.uniform(.24, .30)) if k % 2 else (q.uniform(.24, .30), q.uniform(.40, .56)); o = .030 - .012 * y; rbox('plaster', (xx + sx * (o - .022 - .09), y + hh / 2, z1 + o - .022 - .09), (.18, hh + .05, .18), n=2, amp=0, tint=.70, drop={(1, 1), (1, -1), (0, -sx), (2, -1)}); rbox("limestone", (xx + sx * (o - L / 2), y + hh / 2, z1 + o - D / 2), (L, hh + .004, D), r=.07, amp=.014, tint=np.asarray(tint) * q.uniform(.86, 1.0), drop={(0, -sx), (2, -1), (1, -1)}); y += hh; k += 1
+    if mat == "rubble" and base == -1.6:
+        for i in range(4): a, b = np.array(pts[i], float), np.array(pts[(i + 1) % 4], float); d = (b - a) / np.linalg.norm(b - a); skirt(a, b, (-d[1], d[0]), [(u - w / 2 - .12, u + w / 2 + .12) for q, u, w, hh, y in doors if q == i and y < .1])
+        [spot(x0 + u, z1 + .55, 1.35, .95) for q, u, w, hh, y in doors if q == 0 and y < .1]
     if roof: slab("mudroof", x0 + .26, x1 - .26, z0 + .26, z1 - .26, h, .45, .05, .02)
     for s, u, v, w, hh, lit in wins: window(pts, s, u, v, w, hh, lit)
     for s in beams:                      # roof beams poke through the wall
         a, b = np.array(pts[s], float), np.array(pts[(s + 1) % 4], float); L = np.linalg.norm(b - a); d = (b - a) / L; yaw = math.atan2(-d[1], d[0])
         with Frame(None, a[0], 0, a[1], yaw):
-            for k in range(int(L / .75)): u = .5 + k * .75 + .1 * math.sin(k * 5 + x0); (u < L - .3) and tube("planks", [(u, h - .22, -.2), (u + .01, h - .225, .20 + .07 * math.sin(k * 3.1))], .062 + .012 * math.sin(k * 7), 7, amp=.08, tint=.55)
+            q = np.random.default_rng(int(abs(a[0] * 31 + a[1] * 17 + h * 7)) + 5); u = .45
+            while u < L - .3: r = q.uniform(.045, .072); e = q.uniform(.02, .15) - .012 * h; y = h - .22 + q.uniform(-.02, .02); (q.random() < .88) and (tube("planks", [(u, y, -.25), (u + q.uniform(-.01, .01), y - .004, e)], r, 8, amp=.12, tint=np.array([1.12, .98, .82]) * q.uniform(.8, 1.1), captint=np.array([1.25, 1.05, .82]) * q.uniform(.7, .95)), tube("plaster", [(u, y, -.10), (u, y, -.012 * h + .012)], [r * 1.5, r * 1.25], 9, amp=.14, tint=.80)); u += q.uniform(.62, .84)
     if sol:
         solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + .08, z1 - z0 + .08, base, h - .02)
         roof_walk(x0, x1, z0, z1, h, par)
@@ -98,24 +105,26 @@ def parapet_solids():
 def lane(l):
     pts = np.array(l["pts"], float); w = l["w"] + .9; seg = np.linalg.norm(np.diff(pts[:, [0, 2]], axis=0), axis=1); s = np.concatenate([[0], np.cumsum(seg)]); L = s[-1]; rng = np.random.default_rng(len(l["id"]) * 7 + 1)
     at = lambda t: np.stack([np.interp(t, s, pts[:, k]) for k in range(3)], -1); sm = lambda t: at(np.clip(t, 0, L))[..., [0, 2]] * .4 + (at(np.clip(t - .9, 0, L)) + at(np.clip(t + .9, 0, L)))[..., [0, 2]] * .3
-    st = [0.]
-    while st[-1] < L - .3:      # treads: about 13 cm of rise each, or 2.4 m if flat
-        t = st[-1]; g = abs(at(min(t + .5, L))[1] - at(t)[1]) / .5; n = min(2.4, max(.75, .135 / max(g, 1e-3))) * rng.uniform(.88, 1.12); st.append(min(L, t + n))
+    st = [0.]; g0 = lambda t: (at(min(t + .5, L))[1] - at(max(t - .5, 0))[1])      # a sloping earth path, held here and there by a row of field stones
+    while st[-1] < L - 1.6: st.append(min(L, st[-1] + rng.uniform(2.5, 3.9)))
     if L - st[-1] > 1e-6: st[-1] = L
+    drop = [0.] + [float(np.clip(g0(t) * rng.uniform(.7, 1.05), -.13, .13)) if abs(g0(t)) > .06 and rng.random() < .85 else 0. for t in st[1:-1]] + [0.]      # + the path climbs here
+    side = lambda X, Z, near: land(X, Z); rut = .58 if l["id"] in ("east", "star", "west", "outside") else 0
     for kk, (a, b) in enumerate(zip(st, st[1:])):
-        with Frame(f"lane_{l['id']}_{kk // 7}"):
-            ya, yb = at(a)[1], at(b)[1]; y = max(ya, yb) + .05; S = lines(a, b, .19); U = lines(-w / 2, w / 2, .19); m = sm(S); d = unit(np.gradient(m, axis=0)) if len(S) > 1 else None; nn = np.stack([-d[:, 1], d[:, 0]], 1); UU, SS = np.meshgrid(U, S); edge = np.abs(UU) / (w / 2); UU = UU * (1 + (edge > .99) * .06 * noise3(np.stack([SS * 1.7, UU, UU * 0], -1)))
-            X = m[:, 0][:, None] + nn[:, 0][:, None] * UU; Z = m[:, 1][:, None] + nn[:, 1][:, None] * UU; u, v = X / TILE["cobble"], -Z / TILE["cobble"]; Y = y + .075 * (height("cobble", u, v) - .5) - .05 * edge ** 6 + .012 * noise3(np.stack([X, X * 0, Z], -1) * 1.1); P = np.stack([X, Y, Z], -1); path = np.exp(-((UU + .25 * np.sin(SS * .5)) / .75) ** 2); P[..., 1] -= .022 * path; worn = (.86 + .24 * path)[..., None] * [1, .985, .96]
-            # walk direction x across: make the top face up
-            up = np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0])[1] > 0; grid("cobble", P, np.stack([u, v], -1), flip=not up, tint=worn.reshape(-1, 3))
-            for k in (0, -1): e = P[:, k]; Q = np.stack([e, e - [0, .45, 0]]); grid("cobble", Q, np.stack([SS[:, k][None].repeat(2, 0) / 2.6, np.array([[0], [.17]]).repeat(len(S), 1)], -1), flip=(k == 0) == up)
-            lo = 0 if ya < yb else -1; e = P[lo]; hd = -d[lo] if lo == 0 else d[lo]
-            if abs(ya - yb) > .05:   # worn kerb stones hold the front of each step
-                Q = np.stack([e, e - [0, .4, 0]]) + np.array([hd[0], 0, hd[1]]) * .022; [grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=f, tint=.55) for f in (True, False)]
-                q = -w / 2 + .1; yaw = math.atan2(-nn[lo][1], nn[lo][0]); back = 1 if -hd @ [math.sin(yaw), math.cos(yaw)] > 0 else -1; hid = {(1, -1), (2, back), (0, 1), (0, -1)}
-                while q < w / 2 - .15: g = min(rng.uniform(.28, .62), w / 2 - q); c = m[lo] + nn[lo] * (q + g / 2) - hd * .09; dip = .035 * math.exp(-((q + g / 2) / .7) ** 2); rbox("limestone", (c[0], y - .10 - dip, c[1]), (g - .004, .25, .27), yaw=yaw + rng.uniform(-.05, .05), r=.13, amp=.022, tint=rng.uniform(.86, 1.02), drop=hid); q += g
-            else: Q = np.stack([e, e - [0, .4, 0]]); grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=(lo == 0) != up)
-            c = sm((a + b) / 2); dd = sm(b) - sm(a); FLOORS.append(dict(x=c[0], z=c[1], w=w, d=float(np.linalg.norm(dd)) + .16, yaw=math.atan2(-dd[0], -dd[1]), y=y))
+        with Frame(f"lane_{l['id']}_{kk // 3}"):
+            ya, yb = at(a)[1] + .05 - max(0, -drop[kk]), at(b)[1] + .05 - max(0, drop[kk + 1]); S = lines(a, b, .22); U = np.array(sorted({*np.round(lines(-w / 2, w / 2, .22, [q * r + e for r in (-1, 1) for q in ([rut] if rut else []) for e in (-.10, 0, .10)]), 3)})); m = sm(S); d = unit(sm(S + .35) - sm(S - .35)); nn = np.stack([-d[:, 1], d[:, 0]], 1); UU, SS = np.meshgrid(U, S)
+            X = m[:, 0][:, None] + nn[:, 0][:, None] * UU; Z = m[:, 1][:, None] + nn[:, 1][:, None] * UU; q3 = np.stack([X, X * 0, Z], -1); ends = np.clip(np.minimum(SS, L - SS) / 1.0, 0, 1); f = np.clip((SS - a) / (b - a), 0, 1); Y = ya + (yb - ya) * f - .03 * (1 - ends) + ends * (.030 * fbm(q3 * .8, 3) - .022 * np.exp(-((UU + .25 * np.sin(SS * .5)) / .75) ** 2))
+            ru = sum(np.exp(-((UU - r * rut) / .085) ** 2) for r in (-1, 1)) * np.clip(.5 + 1.6 * fbm(q3 * .5 + 8, 2), 0, 1) * ends if rut else 0 * UU; Y = Y - .034 * ru; e = np.clip((np.abs(UU) / (w / 2) + .22 * fbm(q3 * 1.1 + 31, 2) - .48) / .50, 0, 1); e[:, [0, -1]] = 1; e = e * e * (3 - 2 * e); Y = Y * (1 - e) + (np.minimum(land(X, Z), Y + .25) - .04) * e
+            P = np.stack([X, Y, Z], -1); up = np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0])[1] > 0; earth(P, flip=not up, tint=1 - .22 * ru * ends)
+            c = sm((a + b) / 2); dd = sm(b) - sm(a); FLOORS.append(dict(x=c[0], z=c[1], w=w, d=float(np.linalg.norm(dd)) + .06, yaw=math.atan2(-dd[0], -dd[1]), y=ya, slope=yb - ya))
+            dr = drop[kk + 1]
+            if dr:      # the row of stones at b: earth spills over and between them
+                t = m[-1]; h = d[-1] * (-1 if dr > 0 else 1); n1 = nn[-1]; top = at(b)[1] + .05; O = np.array([.10, 0, -.07, -.17, -.30]); R_ = np.array([-.02, .0, -.035, -abs(dr) - .005, -abs(dr) - .045]); UU, OO = np.meshgrid(U, -O); jag = .05 * noise3(np.stack([U * 1.9, U * 0 + b, U * 0], -1)); XX = t[0] + n1[0] * UU + h[0] * (OO + jag); ZZ = t[1] + n1[1] * UU + h[1] * (OO + jag); e = np.clip((np.abs(UU) / (w / 2) - .72) / .28, 0, 1); YY = (top + R_[:, None] + 0 * UU) * (1 - e) + (land(XX, ZZ) - .05) * e
+                P = np.stack([XX, YY, ZZ], -1); up = np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0])[1] > 0; earth(P, flip=not up, stones=0., relief=0.); q = -w / 2 + rng.uniform(.25, .6); yaw = math.atan2(-n1[1], n1[0])
+                while q < w / 2 - .35:
+                    g = rng.uniform(.20, .56)
+                    if rng.random() < .84: c = t + n1 * (q + g / 2) - h * rng.uniform(.00, .07); hh = rng.uniform(.20, .28); rbox("limestone", (c[0], top - hh / 2 + rng.uniform(-.015, .03) - .03 * math.exp(-((q + g / 2) / .7) ** 2), c[1]), (g, hh, rng.uniform(.22, .34)), yaw=yaw + rng.uniform(-.16, .16), r=.24, n=4, amp=.05, tint=rng.uniform(.74, .96), drop={(1, -1)})
+                    q += g + rng.uniform(.0, .07)
 
 # ------------------------------------------------------------------ ordinary houses
 def roof_things(x0, x1, z0, z1, h, rng):
@@ -136,9 +145,10 @@ def roof_things(x0, x1, z0, z1, h, rng):
         rbox("weave", (cx, h + .02, cz), (1.7, .02, 1.1), yaw=.2, n=2, amp=0, tint=.9)
 def lathe_roller(x, y, z, rng): tube("limestone", [(x - .4, y, z), (x + .4, y, z)], .13, 14, amp=.03, tint=.95)
 def woodpile(x, z, y, w, rng, yaw=0):
+    with Frame(None, x, 0, z, yaw): y = min(gy(a, b) for a in (-w / 2, 0, w / 2) for b in (-.25, .25)) - .03      # it stands on the ground that is there
     with Frame(None, x, y, z, yaw):
         for r in range(5):
-            for k in range(int(w / .12)): beam((k * .12 - w / 2 + (r % 2) * .06, .06 + r * .1, -.25 + rng.uniform(-.06, .06)), (k * .12 - w / 2 + (r % 2) * .06 + rng.uniform(-.03, .03), .06 + r * .1, .25 + rng.uniform(-.06, .06)), rng.uniform(.035, .055), 6, tint=rng.uniform(.6, 1))
+            for k in range(int(w / .115) - r % 2): x0 = k * .115 - w / 2 + .05 + (r % 2) * .058; rr = rng.uniform(.034, .058); l = rng.uniform(.19, .31); yy = .045 + r * .092; c = np.array([1.25, 1.08, .9]) * rng.uniform(.62, 1.1); tube("planks", [(x0 + rng.uniform(-.02, .02), yy + rng.uniform(-.01, .01), -l), (x0 + rng.uniform(-.012, .012), yy, 0), (x0 + rng.uniform(-.02, .02), yy + rng.uniform(-.01, .01), l)], [rr, rr * rng.uniform(.9, 1.1), rr * rng.uniform(.8, 1.05)], 8, amp=.16, tint=c, captint=np.array([1.55, 1.32, 1.0]) * rng.uniform(.75, 1.0))
         solid(0, 0, w, .6, 0, .55)
 def recess(x, z1, w=2.0, d=1.5, h=1.95, y=0.):
     """a small dark front room behind an opening door"""
@@ -207,14 +217,14 @@ def life(dx, zf, x0, x1, D2, rng, p):
     w, h = DOOR["w"], DOOR["h"]; opened = p["id"] in OPEN; hero = p["lane"] in ("east", "wrap", "star"); free = [s for s in (-1, 1) if (x1 - dx if s > 0 else dx - x0) > w / 2 + .75 and zf == D2]
     if not opened and rng.random() < .4: curtain(dx, zf, w, h, rng)
     for s in free:
-        room = (x1 - dx if s > 0 else dx - x0) - w / 2 - .4; e = dx + s * (w / 2 + .42); k = rng.integers(0, 6)
+        room = (x1 - dx if s > 0 else dx - x0) - w / 2 - .4; e = dx + s * (w / 2 + .42); k = rng.integers(0, 6); Frame.stack.append(lift(e + s * .4, zf + .28).__enter__().stack.pop())
         if k == 0 and room > 1.3: bench(e + s * .62, zf + .22, 1.15, stone=rng.random() < .6); jar(e + s * 1.45, 0, zf + .22, .42, .14, .95, n=14)
         elif k == 1 and room > 1.0: woodpile(e + s * .5, zf + .32, 0, .8, rng)
         elif k == 2: jar(e + s * .05, 0, zf + .24, .58, .18, 1.05, n=16); jar(e + s * .42, 0, zf + .20, .40, .13, .85, n=14); broom(e + s * .85, zf + .08, rng) if room > 1 else None
         elif k == 3 and room > 1: [lathe("floor", (e + s * (.1 + .24 * (i % 4)) , .72 + .23 * (i // 4), zf + .035), [(0, 0), (.095, .0), (.10, .012), (.06, .026), (0, .03)], n=11, amp=.08, tint=(.62, .52, .40), tilt=(pi / 2, 0)) for i in range(11)]; basket(e + s * .3, 0, zf + .3, .22, .22)
         elif k == 4 and room > 1.0: rbox("limestone", (e + s * .3, .16, zf + .26), (.62, .38, .42), r=.14, n=5, amp=.02); bowl(e + s * .3, .35, zf + .26); basket(e + s * .82, 0, zf + .26, .19, .26)
         else: broom(e, zf + .06, rng); basket(e + s * .5, 0, zf + .27, .23, .2)
-        solid(e + s * min(room, 1.6) / 2, zf + .2, min(room, 1.6), .42, -.2, .6)
+        solid(e + s * min(room, 1.6) / 2, zf + .2, min(room, 1.6), .42, -.2, .6); Frame.stack.pop()
     for i in range(30 if hero else 12): x = rng.uniform(x0, x1); (abs(x - dx) > w / 2 + .1) and tuft(x, -.06, zf + rng.uniform(.02, .14), rng.uniform(.05, .10) * (1 + 1.3 * (rng.random() < .25)), 12, rng, (.62, .60, .36) if rng.random() < .5 else (.48, .58, .32))
 OPEN = dict(h03="door_left", h06="door_right"); STYLE = dict(h03="tall", h06="tall", h02="step", h05="low", h01="low", h04="step", h07="step", h08="tall", h09="low")
 exec((HERE / "special.py").read_text())
@@ -225,5 +235,5 @@ if __name__ == "__main__":
     for i, p in enumerate(PL["plots"]):
         if p["id"][0] == "h" and p["id"] != "hills":
             with Frame("h_" + p["id"], p["x"], p["y"], p["z"], p["yaw"]): house(p, i)
-    special(); parapet_solids(); print("built", round(time.time() - T0, 1), "s")
+    special(); parapet_solids(); finish_ground(); print("built", round(time.time() - T0, 1), "s")
     import export; export.run(FAST)

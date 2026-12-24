@@ -65,7 +65,12 @@ def quern(x, y, z, yaw=0):
     with Frame(None, x, y, z, yaw):
         U, V = np.meshgrid(np.linspace(-1, 1, 15), np.linspace(1, -1, 25)); rr = (np.abs(U) ** 4 + np.abs(V) ** 4) ** .25; X, Z = U * .20 / np.maximum(rr, 1) * 1, V * .36; k = np.clip(1 - np.maximum(np.abs(U), np.abs(V)) ** 6, 0, 1); Y = .20 + .07 * np.abs(V) ** 2 - .02 * (1 - U ** 2) ; Y = Y * np.where(np.maximum(np.abs(U), np.abs(V)) > .99, 0, 1) + .01 * noise3(np.stack([X * 11, X * 0, Z * 11], -1)); X = X * (1 + .15 * (Y < .05)); Z = Z * (1 + .08 * (Y < .05)); grid("basalt", np.stack([X, Y, Z], -1), np.stack([X, -Z], -1) / .9, tint=1.35)
         rbox("basalt", (0, .275, -.02), (.42, .085, .115), r=.42, n=5, amp=.01, tint=1.5); strands("straw", 60, (-.18, .18, -.3, .3), .215, RNG, (.01, .02), .004, .1, (1.5, 1.45, 1.25)); solid(0, 0, .5, .8, 0, .3)
-def outer(x0, x1, z0, z1, h, par, doors=(), wins=(), gaps=(), beams=(0,), mat="rubble", tint=1., cell=.15, base=-1.6, skip=(), roof=True): block(x0, x1, z0, z1, h, par, doors, wins, mat, base, cell=cell, tint=tint, sol=False, skip=skip, beams=beams, gaps=gaps, depth=.09, roof=roof); roof_walk(x0, x1, z0, z1, h, par, gaps)
+def yard(x0, x1, z0, z1, y, cell, rim=False):
+    """trodden earth; with rim its edge sinks into the hillside"""
+    X, Z = np.meshgrid(lines(x0, x1, cell), lines(z0, z1, cell)[::-1]); P = np.stack([X, 0 * X, Z], -1); w = toworld(P); q = np.stack([w[..., 0], 0 * X, w[..., 2]], -1); Y = y + .045 * fbm(q * .55, 3)
+    if rim: e = np.clip((.75 - np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Z - z0, z1 - Z)) + .5 * fbm(q * 1.1, 2)) / .7, 0, 1); e[[0, -1]] = 1; e[:, [0, -1]] = 1; Y = Y * (1 - e) + (np.minimum(land(w[..., 0], w[..., 2]) - w[..., 1], Y + .2) - .04) * e
+    P[..., 1] = Y; earth(P)
+def outer(x0, x1, z0, z1, h, par, doors=(), wins=(), gaps=(), beams=(0,), mat="rubble", tint=1., cell=.15, base=-1.6, skip=(), roof=True, extra=()): block(x0, x1, z0, z1, h, par, doors, wins, mat, base, extra=extra, cell=cell, tint=tint, sol=False, skip=skip, beams=beams, gaps=gaps, depth=.09, roof=roof); roof_walk(x0, x1, z0, z1, h, par, gaps)
 def wallsolid(x0, x1, z0, z1, y0, y1): solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y0, y1)
 def face(x, z, tx, tz): return math.atan2(-(tx - x), -(tz - z))
 
@@ -73,16 +78,16 @@ def guest():
     p = PLOT["guest"]
     with Frame("h_guest", p["x"], p["y"], p["z"], p["yaw"]):
         X0, X1, Z0, Z1 = -4.1, 3.5, -3.7, 2.7; DX, DW, DH = -2.0, 1.0, 2.05; UX, UW, UH, UY = -.05, .95, 1.72, 2.5; H = 5.05     # outer box, low door, upper door
-        outer(X0, X1, Z0, Z1, H, .5, [(0, DX - X0, DW, DH, 0), (0, UX - X0, UW, UH, UY)], [(0, 2.1 - X0, UY + .95, .42, .5, True), (0, -3.25 - X0, UY + 1.0, .36, .44, True), (0, -3.13 - X0, 1.25, .26, .28, True), (1, 3.2, UY + .9, .4, .46, True), (3, 3.0, UY + .9, .36, .44, False)], tint=np.array([1.04, 1.0, .94]))
+        outer(X0, X1, Z0, Z1, H, .5, [(0, DX - X0, DW, DH, 0), (0, UX - X0, UW, UH, UY)], [(0, 2.1 - X0, UY + .95, .42, .5, True), (0, -3.25 - X0, UY + 1.0, .36, .44, True), (0, -3.13 - X0, 1.25, .26, .28, True), (1, 3.2, UY + .9, .4, .46, True), (3, 3.0, UY + .9, .36, .44, False)], tint=np.array([1.04, 1.0, .94]), extra=[(0, DX - X0 + .94, DX - X0 + 1.20, 1.42, 1.76)])
         frame_stones(DX, Z1, DW, DH, 0, wood=True, seed=2); rbox("limestone", (DX, -.10, Z1 + .06), (DW + .5, .26, .62), r=.14, amp=.015, tint=1.0); frame_stones(UX, Z1, UW, UH, UY, wood=False, seed=1)
         moving_door("guest_door", DX - DW / 2 + .02, .02, Z1 - .27, DW - .04, DH - .04, swing=1.7, start=.0, tint=.85); moving_door("guest_upper", UX - UW / 2 + .02, UY + .02, Z1 - .27, UW - .04, UH - .04, swing=1.6, start=.0)
         # stairs across the front, up to a landing before the crowded room
         n = 10; stairs("rubble", 3.45, Z1 + .52, pi / 2, n, UY / n, .285, 1.0, base=-1.2); lx = 3.45 - n * .285; rbox("rubble", ((lx - .72) / 2, UY / 2 - .6, Z1 + .52), (lx + .72, UY + 1.2, 1.0), r=.04, n=6, amp=.012); solid((lx - .72) / 2, Z1 + .52, lx + .72, 1.0, -1.2, UY - .1); floor((lx - .72) / 2, Z1 + .4, lx + .72, 1.3, UY)
         for k in range(3): rbox("limestone", (-.55 + .5 * k, UY - .02, Z1 + .95), (.48, .12, .16), r=.2, amp=.01)
         place("guest_door", DX, .02, Z1 + 1.35, 0); place("guest_upper", UX + .1, UY, Z1 + .74, 0)
-        # a lamp hung on a bracket beside the door, clear of the wall so its light falls all round
-        bx, bz = DX + 1.0, Z1 + .36; beam((bx, 2.02, Z1 - .1), (bx, 2.06, bz + .05), .026, 8, tint=.7); beam((bx, 1.72, Z1 - .02), (bx, 2.03, Z1 + .24), .018, 7, tint=.7); [tube('straw', [(bx, 2.04, bz), (bx + .05 * math.cos(a), 1.72, bz + .05 * math.sin(a))], .0035, 5, tint=.5, caps_=False) for a in (.3, 2.4, 4.5)]; oil_lamp('guest_out', bx, 1.70, bz, -.9, 5, 9)
-        jar(-3.45, -.05, Z1 + .32, .62, .2, 1.0); woodpile(-3.4, Z1 + 1.0, -.1, .9, RNG, .1)
+        # a clay lamp in a hollow of the wall beside the door, on a sill that stands out a little so its light rakes the stones
+        bx = DX + 1.07; Q = np.stack([(q := np.meshgrid(np.linspace(-.16, .16, 7), np.linspace(1.38, 1.80, 8)))[0] + bx, q[1], 0 * q[0] + Z1 - .24], -1); grid("plaster", Q, Q[..., :2] / 2.5, tint=.8); rbox("limestone", (bx, 1.395, Z1 - .04), (.36, .065, .36), r=.2, n=5, amp=.012, tint=.95); rbox("limestone", (bx, 1.80, Z1 - .13), (.42, .10, .28), r=.16, n=5, amp=.014, tint=.92); oil_lamp('guest_out', bx, 1.43, Z1 + .0, -pi / 2, 5, 9)
+        jar(-3.45, -.05, Z1 + .32, .62, .2, 1.0); woodpile(-3.4, Z1 + .55, 0, .9, RNG, .1)
     # --- the lower room
     x0, x1, z0, z1, h = -3.5, 1.5, -2.35, 2.15, 2.28; y = 0.
     with Frame("r_guest", p["x"], p["y"], p["z"], p["yaw"]):
@@ -154,7 +159,7 @@ def hills():
     with Frame("h_hills", p["x"], p["y"], p["z"], p["yaw"]):
         # court: x -9..9, z -2.3..8 ; the house along the back
         X0, X1, Z0, Z1 = -6.6, 1.2, -8.2, -2.4; DX, DW, DH, H = -2.2, .95, 1.72, 3.0
-        slab("cobble", -8.9, 8.9, Z1 - .1, 8.0,   .03, .26, .05, .05); slab("floor", -9, 9, -8.4, Z1, .0, .8, .02); floor(0, 2.8, 17.8, 10.6, .03)
+        yard(-9.0, 9.0, -3.7, 8.1, .03, .24); [spot(*q) for q in ((DX, Z1 + .7, 1.9), (0, 7.4, 1.5), (2.0, 2.7, 1.35, .8), (4.4, -2.9, 1.2, .9), (-1.6, 7.3, .8))]; slab("floor", -9, 9, -8.4, -3.6, .0, .8, .02); floor(0, 2.8, 17.8, 10.6, .03)
         outer(X0, X1, Z0, Z1, H, .45, [(0, DX - X0, DW, DH, 0)], [(0, -4.7 - X0, 1.7, .36, .4, True), (0, .1 - X0, 1.7, .36, .4, False), (3, 3, 1.75, .3, .34, False)], [(1, .1, 1.3)], tint=np.array([1.08, 1.04, .98])); frame_stones(DX, Z1, DW, DH, wood=False, seed=3); rbox("limestone", (DX, -.06, Z1 + .12), (DW + .6, .2, .6), r=.14, amp=.015)
         moving_door("hills_house", DX - DW / 2 + .02, .03, Z1 - .27, DW - .04, DH - .04, swing=1.6, start=1)
         outer(1.2, 7.0, -8.0, -3.4, 4.7, .5, [(0, 3.2, .9, 1.6, 0), (3, 3.7, .8, 1.65, H)], [(0, 1.3, 3.3, .36, .44, False), (0, 4.4, 3.3, .36, .44, False), (1, 2.3, 3.3, .34, .4, False)], tint=np.array([1.02, .99, .94]), skip=()); frame_stones(4.4, -3.4, .9, 1.6, wood=True, seed=5); wallsolid(1.2, 7.0, -8.0, -3.4, -1.5, 4.65)
@@ -211,7 +216,16 @@ def bunch(x, y, z, L=.3, tint=(.75, .8, .55)):
 def shelf(x, y, z, w):
     rbox("planks", (x, y, z), (w, .045, .28), r=.12, amp=.004, grain=0, tint=.8)
     for s in (-1, 1): beam((x + s * w * .4, y - .05, z - .18), (x + s * w * .4, y - .05, z + .14), .025, 6)
-    for k, (d, h) in enumerate(((-.7, .26), (-.42, .2), (-.1, .3), (.25, .18), (.6, .24))): jar(x + d * w * .6, y + .025, z, h, h * .36, .85 + .06 * k, n=14)
+    q = np.random.default_rng(int(abs(x * 13 + w * 101)) + 3); t = -w * .43
+    for kind in q.permutation(["jar", "jug", "bowls", "jar", "small", "basket", "gap"]):
+        if t > w * .40: break
+        zz = z + q.uniform(-.05, .05); c = q.uniform(.68, 1.12)
+        if kind == "jar": h = q.uniform(.20, .33); r = h * q.uniform(.30, .42); jar(x + t + r, y + .024, zz, h, r, c, n=16); t += 2 * r + q.uniform(.02, .07)
+        elif kind == "jug": h = q.uniform(.16, .22); r = h * .30; jar(x + t + r, y + .024, zz, h, r, c, (0, q.uniform(-.06, .06)), n=14); t += 2 * r + q.uniform(.03, .16)
+        elif kind == "bowls": r = q.uniform(.09, .12); [bowl(x + t + r + .006 * k, y + .024 + .028 * k, zz, r * (1 - .05 * k), .055, "terracotta" if k % 2 else "planks", c) for k in range(3)]; t += 2 * r + q.uniform(.03, .08)
+        elif kind == "small": [jar(x + t + .05 + .10 * k, y + .024, zz + .05 * (k % 2), .10 + .03 * k, .042, c * (1 - .1 * k), n=12) for k in range(2)]; t += .22 + q.uniform(0, .05)
+        elif kind == "basket": basket(x + t + .11, y + .024, zz, .10, .10); t += .24
+        else: t += q.uniform(.08, .16)
 def leaves(x0, x1, z0, z1, y, n):
     x, z = RNG.uniform(x0, x1, n), RNG.uniform(z0, z1, n); a = RNG.uniform(0, 2 * pi, n); s = RNG.uniform(.05, .10, n); t = RNG.normal(0, .5, (n, 2)); Y = y + RNG.uniform(-.14, .10, n); L = np.array([(0, 0), (.9, -.6), (1.0, .1), (.55, .95), (-.2, .75), (-.55, .1), (-.2, -.7)]) * 1.0; m = len(L)
     X = L[None, :, 0] * np.cos(a)[:, None] - L[None, :, 1] * np.sin(a)[:, None]; Z = L[None, :, 0] * np.sin(a)[:, None] + L[None, :, 1] * np.cos(a)[:, None]; P = np.stack([x[:, None] + X * s[:, None], Y[:, None] + (X * t[:, :1] + Z * t[:, 1:]) * s[:, None], z[:, None] + Z * s[:, None]], -1).reshape(-1, 3); f = np.array([(0, i, i + 1) for i in range(1, m - 1)]); F = (f[None] + np.arange(n)[:, None, None] * m).reshape(-1, 3)
@@ -219,8 +233,7 @@ def leaves(x0, x1, z0, z1, y, n):
 
 def square():
     with Frame("lane_square", 0, 41.8, 0):
-        slab("cobble", -7.2, 7.2, -5.6, 6.1, .07, .17, .04, .07); floor(0, .25, 14.2, 11.6, .07)
-        for a, b in (((-7.2, 6.1), (7.2, 6.1)), ((7.2, 6.1), (7.2, -5.6)), ((7.2, -5.6), (-7.2, -5.6)), ((-7.2, -5.6), (-7.2, 6.1))): Q = np.array([[(a[0], .05, a[1]), (b[0], .05, b[1])], [(a[0], -.5, a[1]), (b[0], -.5, b[1])]]); grid("cobble", Q, np.array([[[0, 0], [5, 0]], [[0, .2], [5, .2]]], float), flip=True)
+        yard(-7.2, 7.2, -5.6, 6.1, .07, .20, rim=True); floor(0, .25, 14.2, 11.6, .07); spot(0, 0, 2.7)
         for r in range(3):
             for k in range(13): a = (k + .5 * (r % 2)) * 2 * pi / 13; rbox("limestone", (math.cos(a) * .82, .18 + r * .24, math.sin(a) * .82), (.40, .235, .30), yaw=-a + pi / 2, r=.16, amp=.018, tint=.85 + .06 * ((k * 5 + r) % 4))
         lathe("dark", (0, .3, 0), [(0, 0), (.7, 0), (.7, .001)], n=20); solidr(0, 0, .98, -.5, .85); beam((-1.05, 0, 0), (-1.0, 1.95, 0), .07, 9); beam((1.05, 0, 0), (1.0, 1.95, 0), .07, 9); beam((-1.25, 1.95, 0), (1.25, 1.93, 0), .075, 10); tube("straw", [(.1, 1.88, .05), (.12, 1.2, .07), (.1, .55, .05)], .012, 6, tint=.7); a = np.linspace(0, 4 * pi, 30); tube("straw", [(-.2 + .4 * t / 13, 1.94 + .09 * math.sin(t), .09 * math.cos(t)) for t in a], .012, 6, tint=.7)
@@ -242,7 +255,7 @@ def extras():
     p = PLOT
     a = LANE["edge"]["pts"][-1]; dx, dz = .76, .65
     with Frame("lane_edge", a[0], a[1], a[2]):      # the look-out: a low wall across the view to the shepherds' fire
-        drystone((3.2, -1.5), (.6, 2.0), .72, .45, -1.2, cell=.13); drystone((.6, 2.0), (-2.4, 2.2), .85, .45, -1.2, cell=.13); drystone((3.2, -1.5), (2.8, -4.6), .95, .45, -1.2, cell=.15); place("town_edge", .7, .05, -.2, math.atan2(-dx, -dz)); woodpile(-1.6, 1.4, .05, 1.0, RNG, .05); slab("cobble", -2.4, 3.2, -1.5, 2.2, .02, .2, .05, .05); floor(.4, .3, 5.4, 3.6, .02)
+        drystone((3.2, -1.5), (.6, 2.0), .72, .45, -1.2, cell=.13); drystone((.6, 2.0), (-2.4, 2.2), .85, .45, -1.2, cell=.13); drystone((3.2, -1.5), (2.8, -4.6), .95, .45, -1.2, cell=.15); place("town_edge", .7, .05, -.2, math.atan2(-dx, -dz)); woodpile(-1.6, 1.4, .05, 1.0, RNG, .05); yard(-2.4, 3.2, -1.5, 2.2, .02, .2); spot(.5, -.2, 1.2, .75); floor(.4, .3, 5.4, 3.6, .02)
     e = LANE["east"]["pts"]; g, t = e[0], e[-1]; ux, uz = (t[0] - g[0]), (t[2] - g[2]); L = math.hypot(ux, uz); ux /= L; uz /= L; PLACES["lane_start"] = dict(pos=[g[0] + ux * 2.2, g[1] + .35, g[2] + uz * 2.2], yaw=math.atan2(-ux, -uz)); s = LANE["star"]["pts"]; PLACES["star_lane"] = dict(pos=[s[1][0], s[1][1] + .05, s[1][2]], yaw=math.atan2(-(s[2][0] - s[1][0]), -(s[2][2] - s[1][2])))
     # yard walls close the gaps between neighbours along each lane
     by = {}
@@ -262,23 +275,21 @@ def extras():
 def sets():
     # Herod's hall: 14 x 26 m, tall columns, a raised seat at the far end
     with Frame("r_hall", 0, -200, 0):
-        x0, x1, z0, z1, h = -7.5, 7.5, -15, 11, 9.2; slab("marble", x0, x1, z0, z1, 0, .8, 0, 0); FW(x0, x1, z0, z1, h)
+        x0, x1, z0, z1, h = -7.5, 7.5, -15, 11, 9.2; cut_floor(x0, x1, z0, z1, (3.1, 3.7)); zs = [7.5 - k * 3.9 for k in range(6)]
+        palace([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [[-7.3, -5.55, -2.0, 2.0, 5.55, 7.3], None, [-7.3, -5.55, -2.0, 2.0, 5.55, 7.3], None], h, 1.0, 3.2, .42, .34, .42, .10, door=(2, 1.85), side=zs); FW(x0, x1, z0, z1, h)
         for s in (-1, 1):
             for k in range(6): z = 7.5 - k * 3.9; column(s * 4.4, 0, z, .52, 7.7)
             rbox("limestone", (s * 4.4, 8.05, (z0 + z1) / 2), (1.15, .7, z1 - z0), r=.04, n=6, amp=.0, tint=1.0)
         for k in range(12): rbox("planks", (0, h - .25, z0 + 1.1 + k * 2.15), (15.2, .5, .42), r=.06, n=3, amp=.004, grain=0, tint=.42)
         slab("planks", x0, x1, z0, z1, h, 1.0, 0, 0, down=True, tint=.32)
         for i, (w, d) in enumerate(((7.0, 4.2), (6.2, 3.6), (5.4, 3.0))): rbox("limestone", (0, .09 + i * .18, z0 + d / 2), (w, .18, d), r=.06, n=6, amp=0, tint=1.05); floor(0, z0 + d / 2, w, d, .18 * (i + 1)); 
-        # the seat
-        sz = z0 + 1.25; rbox("limestone", (0, .54 + .24, sz), (1.15, .48, .8), r=.06, n=5, amp=.002); rbox("limestone", (0, .54 + .85, sz - .42), (1.35, 1.7, .22), r=.08, n=5, amp=.002)
-        for s in (-1, 1): rbox("limestone", (s * .64, .54 + .42, sz), (.2, .84, .84), r=.1, n=5, amp=.002)
-        mat_(0, 1.02, sz, .92, .74, 0, .07, (1.1, .42, .34)); mat_(0, .545, sz + 1.0, 1.2, 1.2, 0, .02, (1.1, .45, .36)); solid(0, sz, 1.5, 1.05, .3, 2.2)
+        sz = z0 + 1.25; throne(0, .54, sz, 1.09, 1.0, True); mat_(0, .545, sz + 1.15, 1.5, 1.5, 0, .02, (1.0, .45, .36)); solid(0, sz, 1.5, 1.05, .3, 2.2)
         for i, (x, z) in enumerate(((-2.3, z0 + 3.0), (2.3, z0 + 3.0), (-3.2, -3.2), (3.2, -3.2), (-3.2, 4.6), (3.2, 4.6))): stand("hall%d" % (i + 1), x, .36 if i < 2 else 0, z, 1.75, 20 if i < 2 else 10)
         LAMPS["hall"] = dict(group=["hall%d" % (i + 1) for i in range(6)]); floor(0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0); place("court_floor", 0, 0, z0 + 7.4, 0); place("court_seat", 0, 1.06, sz + .1, pi); place("court_priest", 1.65, .54, z0 + 2.1, pi + .35)
         for q in ((x0 - .5, x0, z0, z1), (x1, x1 + .5, z0, z1), (x0, x1, z0 - .5, z0), (x0, x1, z1, z1 + .5)): wallsolid(*q, -1, 6)
     with Frame("r_priv", 200, -200, 0):
-        x0, x1, z0, z1, h = -2.2, 2.2, -2.4, 2.2, 2.9; slab("marble", x0, x1, z0, z1, 0, .4, 0, 0, tint=.7); ring("fresco", [(x0, z1), (x1, z1), (x1, z0), (x0, z0)], 0, h, inward=True, cell=.25, depth=.006, wob=.01, topwob=0, thick=0, tint=.62); ceiling(x0, x1, z0, z1, h, "x", .5, .08, tint=.4)
-        table(0, 0, -.25, 1.15, .7, .74); stool(0, 0, .75, .45, .2); rbox("planks", (0, .23, -1.15), (.62, .46, .55), r=.08, n=4, amp=.003, grain=1, tint=.6); rbox("planks", (0, .8, -1.42), (.66, .8, .07), r=.1, n=4, amp=.003, grain=1, tint=.6); oil_lamp("private", .16, .745, -.25, pi * .6, 9, 7, (-.8, 1.5, -.2, 1.0)); place("private_lamp", .16, .8, -.25, 0); bowl(-.32, .74, -.35, .10, .05, "bronze"); place("private_seat", 0, 0, .8, 0); place("private_herod", 0, .46, -1.12, pi)
+        x0, x1, z0, z1, h = -2.2, 2.2, -2.4, 2.2, 2.9; cut_floor(x0, x1, z0, z1, None, .8); palace([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [[-2.1, -1.3, 1.3, 2.1], [-2.2, -1.35, 1.25, 2.2], [-2.1, -1.3, 1.3, 2.1], [-2.2, -1.25, 1.35, 2.2]], h, .72, 2.26, .24, .17, .24, .065, tint=.72, centre=(0, 2, 0), other=(1, 0, 1)); ceiling(x0, x1, z0, z1, h, "x", .5, .08, tint=.4)
+        table(0, 0, -.25, 1.15, .7, .74); stool(0, 0, .75, .45, .2); throne(0, 0, -1.15, .475, .74, False); oil_lamp("private", .16, .745, -.25, pi * .6, 9, 7, (-.8, 1.5, -.2, 1.0)); place("private_lamp", .16, .8, -.25, 0); bowl(-.32, .74, -.35, .10, .05, "bronze"); place("private_seat", 0, 0, .8, 0); place("private_herod", 0, .46, -1.12, pi)
         floor(0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0)
         for q in ((x0 - .5, x0, z0, z1), (x1, x1 + .5, z0, z1), (x0, x1, z0 - .5, z0), (x0, x1, z1, z1 + .5)): wallsolid(*q, -1, 3)
     T = np.array([1.0, .98, .95])
@@ -295,14 +306,72 @@ def sets():
                 bedroll(.7, 0, -.55, 1.45, (.75, .62, .5)); table(-1.75, 0, -1.75, 1.6, .6, .72); rbox("planks", (-1.7, .79, -1.75), (.9, .06, .1), yaw=.2, r=.1, amp=.004, grain=0); beam((-2.0, .82, -1.6), (-1.75, .80, -1.5), .02, 7); rbox("basalt", (-1.55, .83, -1.5), (.09, .09, .13), r=.15, amp=.004)
                 for k in range(6): beam((2.35 + .04 * k % .3, 0, -2.0 + k * .17), (2.6, 1.7 + .1 * (k % 3), -2.0 + k * .16), .028 + .006 * (k % 3), 7, tint=.7 + .08 * (k % 3))
                 strands("straw", 160, (-2.4, -.8, -1.6, -.6), .01, RNG, (.03, .09), .006, .2, (1.1, .95, .75)); jar(2.3, 0, 1.9, .6, .19); rbox("basalt", (x1 - .08, 1.15, .7), (.34, .09, .44), r=.18, amp=.01, tint=1.3); oil_lamp("naz_joseph", x1 - .16, 1.195, .7, pi, 15, 7, (-1., 1.4, .5, 1.2)); place("naz_joseph", .7, .06, -.55, 1.45); place("naz_dream", -.95, 0, -.35, -pi / 2); place("naz_dream_you", 1.6, 0, 1.6, face(1.6, 1.6, -.3, -.6))
+def cut_floor(x0, x1, z0, z1, inner, tint=1.):
+    """small cut stones, with mosaic borders 0.6 m wide round the walls and along the columns"""
+    b = .6 if inner else .3
+    def strip(a0, a1, c0, c1, along, flip=False):
+        U = lines(a0, a1, .8); V = np.array([c0, c1]); UU, VV = np.meshgrid(U, V); P = np.stack([UU, 0 * UU, VV] if along == "x" else [VV, 0 * UU, UU], -1); uv = np.stack([UU / 1.2, (VV - c0) / (c1 - c0) * .5 * (.998) + .001], -1); up = np.cross(P[0, 1] - P[0, 0], P[1, 0] - P[0, 0])[1] > 0; grid("mosaic", P, uv, flip=not up, tint=tint)
+    xs = [x0 + b] + ([-inner[1], -inner[0], inner[0], inner[1]] if inner else []) + [x1 - b]
+    strip(z0, z1, x0, x0 + b, "z"); strip(z0, z1, x1 - b, x1, "z"); strip(x0 + b, x1 - b, z0, z0 + b, "x"); strip(x0 + b, x1 - b, z1 - b, z1, "x")
+    for k, (p, q) in enumerate(zip(xs, xs[1:])):
+        if k % 2: strip(z0 + b, z1 - b, p, q, "z")
+        else: slab("marble", p, q, z0 + b, z1 - b, 0, .8, 0, 0, tint=tint)
+def palace(pts, posts, h, dado, ptop, frz, crn, pw, rel, tint=.92, door=None, side=None, centre=(1, 0, 1), other=(0, 2, 0)):
+    """a painted wall: stone dado, plaster pilasters standing out from it, painted panels between, a frieze, a cornice that really projects, plain stucco above. pts go round the room so that each wall runs left to right as you face it"""
+    sheet = lambda a, d, n, u0, u1, y0, y1, o, s0, s1, t0, t1, c: grid("fresco", (lambda UU, VV: np.stack([a[0] + d[0] * UU + n[0] * o, VV, a[1] + d[1] * UU + n[1] * o], -1))(*np.meshgrid(lines(u0, u1, c), lines(y0, y1, c))), (lambda UU, VV: np.stack([UU, VV], -1))(np.meshgrid(np.linspace(s0, s1, len(lines(u0, u1, c))), [0])[0].repeat(len(lines(y0, y1, c)), 0), 1 - np.linspace(t1, t0, len(lines(y0, y1, c)))[:, None].repeat(len(lines(u0, u1, c)), 1) / 1024), tint=tint)
+    for i in range(4):
+        a, b = np.array(pts[i], float), np.array(pts[(i + 1) % 4], float); L = np.linalg.norm(b - a); d = (b - a) / L; n = np.array([-d[1], d[0]]); m = (a + b) / 2; yaw = math.atan2(-d[1], d[0]); q = posts[i]
+        if q is None: q = sorted((np.array([0, z]) - m) @ d for z in side); q = [-L / 2 + .2] + [float(v) for v in q] + ([L / 2 - .2] if L / 2 - q[-1] > .9 else [])
+        with Frame(None, m[0], 0, m[1], yaw):
+            D = lambda u: door and door[0] == i and abs(u) < door[1]; A, dd, nn = np.array([0., 0.]), np.array([1., 0.]), np.array([0., 1.])
+            sheet(A, dd, nn, -L / 2, L / 2, ptop, ptop + frz, .004, 0, L / (frz * 8), 640, 767, .5); sheet(A, dd, nn, -L / 2, L / 2, ptop + frz, ptop + frz + crn, .10, 0, L / (crn * 1024 / 96), 768, 863, .5)
+            for y, w_, t_ in ((ptop + frz + crn + .035, .19, 1.25), (ptop + frz - .012, .13, 1.1)): rbox("plaster", (0, y, w_ / 2 - .02), (L, .07, w_), r=.25, n=4, amp=0, tint=tint * t_, drop={(2, -1)})
+            grid("plaster", (lambda UU, VV: np.stack([UU, VV, 0 * UU], -1))(*np.meshgrid(lines(-L / 2, L / 2, .8), lines(ptop + frz + crn, h, .8))), (lambda UU, VV: np.stack([UU / 2.5, VV / 2.5], -1))(*np.meshgrid(lines(-L / 2, L / 2, .8), lines(ptop + frz + crn, h, .8))), tint=tint * np.array([1.18, 1.14, 1.06]))
+            for k, u in enumerate(q):      # pilasters with foot and head
+                if D(u): continue
+                c = tint * np.array([1.30, 1.25, 1.14]); rbox("limestone", (u, dado / 2 - .01, rel / 2 - .01), (pw + .05, dado - .04, rel + .05), r=.06, n=4, amp=0, tint=tint * .92, drop={(2, -1), (1, -1)}); rbox("plaster", (u, (dado + ptop + frz) / 2, rel / 2 - .02), (pw, ptop + frz - dado, rel + .04), r=.05, n=4, amp=.0, tint=c, drop={(2, -1), (1, 1), (1, -1)})
+                for y, hh, e in ((dado + .06, .10, .03), (ptop + frz - .13, .05, .02), (ptop + frz - .06, .09, .045)): rbox("plaster", (u, y, (rel + e) / 2 - .02), (pw + 2 * e, hh, rel + e + .04), r=.22, n=4, amp=0, tint=c, drop={(2, -1)})
+                [rbox("plaster", (u + pw * v, (dado + ptop) / 2 + .06, rel + .004), (pw * .10, ptop - dado - .5 * pw - .2, .02), r=.45, n=4, amp=0, tint=c * .97, drop={(2, -1)}) for v in (-.3, -.1, .1, .3)]
+            for k, (u0, u1) in enumerate(zip(q, q[1:])):
+                w = u1 - u0 - pw; N_ = max(1, int(round(w / ((ptop - dado) * .533)))); mid = abs(u0 + u1) < .3; seq = centre if mid else other
+                for j in range(N_):
+                    g0 = u0 + pw / 2 + w * j / N_; g1 = g0 + w / N_
+                    if D((g0 + g1) / 2): continue
+                    c = seq[j % 3] if N_ > 1 else seq[1]; sheet(A, dd, nn, g0, g1, dado + .02, ptop, .002, (c * 341.33 + 3) / 1024, (c * 341.33 + 338) / 1024, 2, 638, .15)
+                    rbox("limestone", ((g0 + g1) / 2, .13 + (dado - .22) / 2, .012), (w / N_ - .018, dado - .24, .05), r=.12, n=4, amp=0, tint=tint * np.array([[.80, .74, .66], [.62, .56, .52], [.72, .70, .62]][(j + k) % 3]), drop={(2, -1)})
+            for s0, s1 in ([(-L / 2, -door[1]), (door[1], L / 2)] if door and door[0] == i else [(-L / 2, L / 2)]):
+                for y, hh, w_, t_ in ((.065, .13, .10, .62), (dado - .035, .09, .10, .95)): rbox("limestone", ((s0 + s1) / 2, y, w_ / 2 - .02), (s1 - s0, hh, w_), r=.2, n=4, amp=0, tint=tint * t_, drop={(2, -1)})
+                grid("plaster", np.array([[(s0, 0, .002), (s1, 0, .002)], [(s0, dado, .002), (s1, dado, .002)]]), np.array([[[0, 0], [3, 0]], [[0, .4], [3, .4]]], float), tint=.35 * tint)
 def FW(x0, x1, z0, z1, h):
-    ring("fresco", [(x0, z1), (x1, z1), (x1, z0), (x0, z0)], 1.1, h, inward=True, cell=1.0, depth=0, wob=0, topwob=0, thick=0, tint=np.array([1.1, 1.05, 1.0])); ring("ashlar", [(x0, z1), (x1, z1), (x1, z0), (x0, z0)], 0, 1.12, inward=True, cell=.8, depth=0, wob=0, topwob=0, thick=0, tint=.62)
-    for a, b in (((x0, z1), (x0, z0)), ((x1, z1), (x1, z0))): rbox("limestone", (a[0], 1.15, (z0 + z1) / 2), (.16, .12, z1 - z0), r=.2, n=5, amp=0)
-    rbox("limestone", (0, 1.15, z0), (x1 - x0, .12, .16), r=.2, n=5, amp=0); rbox("planks", (0, 1.7, z1), (2.4, 3.4, .14), r=.05, n=5, amp=.002, grain=1, tint=.5); 
-    for s in (-1, 1): rbox("limestone", (s * 1.4, 1.8, z1), (.4, 3.6, .3), r=.06, n=5, amp=0)
+    """the great door"""
+    rbox("planks", (0, 1.7, z1), (2.4, 3.4, .14), r=.05, n=5, amp=.002, grain=1, tint=.5)
+    for s in (-1, 1): rbox("limestone", (s * 1.4, 1.8, z1), (.4, 3.6, .3), r=.06, n=5, amp=0); rbox("plaster", (s * 1.72, 1.7, z1), (.30, 3.4, .1), r=.06, n=4, amp=0, tint=1.1); [lathe("bronze", (s * .5 + t * .28, y, z1 - .075), [(0, 0), (.055, 0), (.045, .02), (.018, .035), (0, .038)], n=12, tilt=(-pi / 2, 0), tint=.9) for t in (-1, 1) for y in (.5, 1.2, 1.9, 2.6, 3.1)]
     rbox("limestone", (0, 3.75, z1), (3.4, .4, .34), r=.06, n=5, amp=0)
 def column(x, y, z, r, h):
-    k = np.linspace(0, 1, 9); body = [(r * (1 - .14 * t ** 1.6), .34 + t * (h - .85)) for t in k]; lathe("ashlar", (x, y, z), [(r * 1.32, 0), (r * 1.32, .12), (r * 1.22, .17), (r * 1.26, .24), (r * 1.1, .31)] + body + [(r * .95, h - .48), (r * 1.0, h - .42), (r * 1.28, h - .24), (r * 1.3, h - .2)], n=28, tint=1.05); rbox("limestone", (x, y + h - .1, z), (r * 2.8, .2, r * 2.8), r=.08, n=4, amp=0, tint=1.05); solidr(x, z, r * 1.32, -.5, 5)
+    """stuccoed drum with twenty flutes on a turned foot"""
+    P = np.linspace(0, 2 * pi, 101); fl = 1 - .055 * np.abs(np.sin(P * 10)) ** .8; T_ = np.array([0, .02, .3, .6, .98, 1.]); rr = r * (1 - .13 * T_ ** 1.5); yy = .36 + T_ * (h - .92); fl = np.where(((T_ > .01) & (T_ < .99))[:, None], fl[None], 1.); R_ = rr[:, None] * fl; Q = np.stack([x + R_ * np.cos(P), y + yy[:, None] + 0 * R_, z + R_ * np.sin(P)], -1); t = np.gradient(R_, P, axis=1); N = np.stack([np.cos(P) * R_ + np.sin(P) * t, 0 * R_ + .03, np.sin(P) * R_ - np.cos(P) * t], -1); c = np.array([1.34, 1.28, 1.17]); grid("plaster", Q, np.stack(np.broadcast_arrays(P[None] / (2 * pi) * 1, yy[:, None] / 2.5), -1), flip=True, N=unit(N), tint=c)
+    lathe("limestone", (x, y, z), [(r * 1.30, .10), (r * 1.34, .14), (r * 1.30, .19), (r * 1.12, .215), (r * 1.10, .25), (r * 1.18, .275), (r * 1.18, .315), (r * 1.03, .345), (r * .98, .37)], n=36, tint=1.0); rbox("limestone", (x, y + .05, z), (r * 2.75, .12, r * 2.75), r=.08, n=4, amp=0, tint=.95)
+    lathe("plaster", (x, y, z), [(r * .86, h - .57), (r * .93, h - .54), (r * .93, h - .50), (r * .87, h - .47), (r * .90, h - .38), (r * 1.18, h - .24), (r * 1.24, h - .19)], n=36, tint=c); rbox("plaster", (x, y + h - .1, z), (r * 2.7, .2, r * 2.7), r=.08, n=4, amp=0, tint=c); solidr(x, z, r * 1.32, -.5, 5)
+def throne(x, y, z, top, w, grand):
+    """a chair of dark wood dressed with ivory and bronze: turned legs, arms, a tall carved back, cushions; the sitter faces +z. top = height of the cushion"""
+    wood, ivory = np.array([.62, .50, .42]), np.array([1.22, 1.10, .90]); d = w * .80; s = top - y - .10; hb = (1.20 if grand else .70)
+    with Frame(None, x, y, z):
+        leg = lambda px, pz, y0, y1, r: (lathe("planks", (px, y0, pz), [(0, 0), (r * .75, 0), (r * .9, .05 * (y1 - y0)), (r * .5, .13 * (y1 - y0)), (r * 1.15, .24 * (y1 - y0)), (r * .6, .34 * (y1 - y0)), (r * .8, .55 * (y1 - y0)), (r * 1.25, .70 * (y1 - y0)), (r * .65, .80 * (y1 - y0)), (r, .92 * (y1 - y0)), (r, y1 - y0)], n=16, tint=wood), [lathe("limestone", (px, y0 + f * (y1 - y0), pz), [(r * .7, -.007), (r * 1.10, -.004), (r * 1.10, .004), (r * .7, .007)], n=16, tint=ivory) for f in (.13, .34, .80)])
+        for a in (-1, 1):
+            for b in (-1, 1): leg(a * w * .46, b * d * .43, 0, s, .05 * (.8 + .4 * grand))
+            tube("planks", [(a * w * .46, s - .02, -d * .43), (a * w * .46, s + hb * .5, -d * .47), (a * w * .45, s + hb, -d * .56)], [.036, .034, .028], 10, tint=wood); lathe("bronze", (a * w * .45, s + hb - .01, -d * .56), [(.02, 0), (.034, .015), (.03, .04), (.045, .065), (.045, .085), (.02, .12), (0, .13)], n=14)
+            leg(a * w * .47, d * .36, s + .02, s + .30, .026); rbox("planks", (a * w * .47, s + .32, -d * .05), (.062, .045, d * .92), r=.3, n=5, amp=0, grain=2, tint=wood); lathe("bronze", (a * w * .47, s + .315, d * .42), [(0, -.045), (.03, -.035), (.045, 0), (.03, .035), (0, .045)], n=14); rbox("limestone", (a * (w * .47 + .032), s + .32, -d * .05), (.006, .018, d * .8), r=.2, n=2, amp=0, tint=ivory)
+            rbox("planks", (a * w * .46, s - .28 * grand - .10, 0), (.03, .035, d * .80), r=.3, n=4, amp=0, grain=2, tint=wood)
+        rbox("planks", (0, s - .02, 0), (w * 1.02, .085, d), r=.18, n=5, amp=0, grain=0, tint=wood); rbox("limestone", (0, s - .02, d / 2 + .002), (w * .86, .034, .008), r=.2, n=2, amp=0, tint=ivory); [lathe("bronze", (t * w * .36, s - .02, d / 2 + .004), [(0, 0), (.026, 0), (.020, .010), (0, .014)], n=12, tilt=(pi / 2, 0)) for t in (-1, 0, 1)]
+        tb = -.09      # the back leans a little
+        rbox("planks", (0, s + hb * .50, -d * .50), (w * .86, hb * .92, .03), r=.1, n=3, amp=0, grain=1, tint=wood * .8, tilt=(tb, 0))
+        for yy, hh in ((.10, .06), (.52, .035), (.93, .12)): rbox("planks", (0, s + hb * yy, -d * .485 - (yy - .5) * hb * .09), (w * .90, hh, .055), r=.25, n=5, amp=0, grain=0, tint=wood * 1.1, tilt=(tb, 0)); rbox("limestone", (0, s + hb * yy, -d * .485 - (yy - .5) * hb * .09 + .029), (w * .74, hh * .32, .006), r=.2, n=2, amp=0, tint=ivory, tilt=(tb, 0))
+        for t in (-.29, 0, .29): rbox("planks", (t * w, s + hb * .72, -d * .485 - .22 * hb * .09), (w * .035, hb * .36, .045), r=.25, n=4, amp=0, grain=1, tint=wood * 1.1, tilt=(tb, 0))
+        [rbox("limestone", (t * w, s + hb * .72, -d * .47 - .22 * hb * .09), (w * .17, hb * .26, .008), r=.2, n=4, amp=0, tint=ivory * .92, tilt=(tb, 0)) for t in (-.145, .145)]; [rbox("planks", (t * w, s + hb * .72, -d * .465 - .22 * hb * .09), (w * .11, hb * .19, .010), r=.2, n=4, amp=0, grain=1, tint=wood * .8, tilt=(tb, 0)) for t in (-.145, .145)]
+        if grand: rbox("planks", (0, s + hb * 1.0, -d * .535), (w * .88, .11, .05), r=.45, n=6, amp=0, grain=0, tint=wood, tilt=(tb, 0)); lathe("bronze", (0, s + hb * 1.0, -d * .535 + .02), [(0, 0), (.055, 0), (.045, .015), (.02, .02), (0, .03)], n=18, tilt=(pi / 2, 0))
+        rbox("weave", (0, top - y - .045, .01), (w * .86, .10, d * .90), r=.42, n=8, amp=.008, tint=(.98, .34, .30)); rbox("weave", (0, s + .33, -d * .40), (w * .66, .40, .12), r=.42, n=8, amp=.010, tint=(.88, .30, .34), tilt=(-.14, 0))
+        if grand:      # footstool
+            rbox("planks", (0, .125, d * .5 + .62), (.78, .05, .36), r=.2, n=5, amp=0, grain=0, tint=wood); rbox("limestone", (0, .125, d * .5 + .802), (.66, .02, .006), r=.2, n=2, amp=0, tint=ivory); rbox("weave", (0, .165, d * .5 + .62), (.70, .05, .30), r=.42, n=6, amp=.004, tint=(.98, .36, .30)); [lathe("bronze", (a * .32, 0, d * .5 + .62 + b * .13), [(0, 0), (.035, 0), (.036, .03), (.018, .06), (.028, .10)], n=12) for a in (-1, 1) for b in (-1, 1)]
 def stand(id, x, y, z, h, watts):
     lathe("bronze", (x, y, z), [(0, 0), (.2, 0), (.21, .02), (.09, .05), (.03, .1), (.024, .3), (.035, .33), (.022, .37), (.02, h - .2), (.04, h - .17), (.024, h - .13), (.03, h - .08), (.14, h - .02), (.15, h), (.13, h - .005), (.03, h - .05), (0, h - .05)], n=22, tint=1); lamp(id, x, y + h + .07, z, watts, 16); solidr(x, z, .16, 0, 2)
 def special():
