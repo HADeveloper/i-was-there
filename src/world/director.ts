@@ -8,11 +8,11 @@ import type { Person, Pose, Time } from './types';
 // Tells a story inside the world. People take their places and speak; the next moment waits until you are there for it.
 
 type At = string | (string | number)[];
-type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: At; light?: number };
+type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: At; via?: At[]; light?: number };
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
   fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
-  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; child?: string | null; prop?: Record<string, string | null>;
+  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; lead?: string[]; child?: string | null; prop?: Record<string, string | null>;
 };
 export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
 export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
@@ -21,7 +21,7 @@ const wait = Symbol();
 const HINT: Record<string, [string, string]> = { hold: ['Hold E, or press and hold', 'Press and hold'], pour: ['Hold E to pour', 'Press and hold to pour'], blow: ['Hold E to blow', 'Press and hold to blow'], pull: ['Hold and pull down, or press E again and again', 'Hold and drag down, or tap'], rub: ['Hold and rub back and forth', 'Hold and rub back and forth'], strike: ['Press E', 'Tap'], steady: ['Keep looking at it', 'Keep looking at it'], give: ['Go to them and press E', 'Go to them and tap'], row: ['Hold Shift to run', 'Push the stick all the way to run'] };
 
 export class Director {
-  private tasks: { f: (dt: number) => unknown; ok: (v: unknown) => void; no: (e: Error) => void }[] = []; private stopped = false; private shot = ''; private place: string; private marker = new Marker(); private aim = new Marker(); private speaker: Person | null = null; private journey: Promise<void> | null = null;
+  private tasks: { f: (dt: number) => unknown; ok: (v: unknown) => void; no: (e: Error) => void }[] = []; private stopped = false; private shot = ''; private place: string; private marker = new Marker(); private aim = new Marker(); private speaker: Person | null = null; private journey: Promise<void> | null = null; private open = new Map<string, number>();
   private fires = new Map<string, ReturnType<World['land']['fire']>>(); private zoo = new Map<string, Animal>(); private flocks: Flock[] = []; private skip = false; private roles = new Map<string, Role>(); private carried: THREE.Object3D | null = null; private t = 0; private many = 1; private idle = 0;
   constructor(private S: Story, private g: Staging, private w: World, private snd: Sound, private hud: Hud, private set: Settings) { this.place = g.place; w.scene.add(this.marker.sprite, this.aim.sprite); this.aim.kind = 'do'; hud.subs = set.subs; w.camera.add(hud.panel); hud.panel.position.set(0, -.18, -1.7); this.many = S.beats.length; }
 
@@ -68,22 +68,28 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); w.zoom = s.zoom ?? 1; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); w.zoom = s.zoom ?? 1; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
-    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; }
-    if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
+    this.small(s, moved);
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
     if (cut) await w.fade(0, flash ? 1.1 : how === 'jump' ? .3 : 1.1, flash);
   }
   private crowd: THREE.Object3D | null = null; private babe: THREE.Object3D | null = null; private child: THREE.Object3D | null = null;
   private lay(kind: string, p: THREE.Vector3) { const o = this.w.things?.prop(kind) ?? new THREE.Object3D(); o.position.copy(p); this.w.scene.add(o); return o; }
-  private swing(id: string, v: number) { const d = this.w.town.doors[id]; if (!d) return; let o = v > .5 ? 0 : 1; const f = () => { o += Math.sign(v - o) * .04; d.set(Math.max(0, Math.min(1, o))); if (Math.abs(v - o) > .04 && !this.stopped) setTimeout(f, 25); else d.set(v); }; f(); if (v > .5) this.snd.sfx('door', .7); }
+  private swing(id: string, v: number) { const d = this.w.town.doors[id]; if (!d || this.open.get(id) === v) return; this.open.set(id, v); let o = v > .5 ? 0 : 1; const f = () => { o += Math.sign(v - o) * .04; d.set(Math.max(0, Math.min(1, o))); if (Math.abs(v - o) > .04 && !this.stopped) setTimeout(f, 25); else d.set(v); }; f(); if (v > .5) this.snd.sfx('door', .7); }
   private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
+  /** The baby in the manger, the young child with his mother. */
+  private small(s: Set, moved: boolean) { const w = this.w;
+    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; }
+    if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
+  }
+  /** You are walking to the next place: doors open, and those who go ahead of you go. */
+  private async ahead(s: Set) { for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const id of s.lead || []) if (s.cast?.[id]) await this.role(id, s.cast[id]!, false); if (s.lead) this.small(s, false); }
   private async role(id: string, r: Role, cut: boolean) {
     const w = this.w, p = w.at(r.at, this.place); if (r.y) p.y += r.y; let who = w.cast.get(id); const yaw = this.yaw(p, r.face ?? 'you'); this.roles.set(id, r);
     if (!who) { who = await w.people.add(id, [p.x, p.z], yaw, p.y); if (this.stopped) { w.people.remove(who); return; } w.cast.set(id, who); who.pose(r.pose || 'stand', 0); }
     else if (cut) { who.group.position.copy(p); who.pose(r.pose || 'stand', 0); }
-    else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([[p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
+    else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([...(r.via || []).map(v => { const q = w.at(v, this.place); return [q.x, q.z] as [number, number]; }), [p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
     else who.pose(r.pose || 'stand', .9);
     if (r.light) (w.land as unknown as { angel?: THREE.Vector3 }).angel?.copy(p).setY(p.y + 1.2); who.light(r.light || 0); this.facing(id, r); if (r.go) { const q = w.at(r.go, this.place), me = who; me.face(null); me.look(null); setTimeout(() => { if (this.roles.get(id) === r) me.walkTo([[q.x, q.z]], .85); }, 1800); }
   }
@@ -93,14 +99,14 @@ export class Director {
   private async beat(b: Beat): Promise<void> {
     if (this.journey && !['say', 'think', 'narr', 'music', 'sfx', 'wait'].includes(b.t)) { const j = this.journey; await j; this.journey = null; }
     switch (b.t) {
-      case 'shot': { const s = this.g.shots[b.to!]; if (b.how === 'walk' && s?.goal) await this.goto(s.goal, s.ask || 'Go on', s.r); await this.stage(b.to!, b.how || 'cut'); return this.sleep(.15); }
+      case 'shot': { const s = this.g.shots[b.to!]; if (b.how === 'walk' && s) await this.ahead(s); if (b.how === 'walk' && s?.goal) await this.goto(s.goal, s.ask || 'Go on', s.r); await this.stage(b.to!, b.how || 'cut'); return this.sleep(.15); }
       case 'say': case 'narr': case 'think': return this.line(b);
       case 'wait': return this.sleep(b.s || 1);
       case 'music': this.snd.music(b.id!, b.id === 'none' ? .5 : 1); return;
       case 'sfx': this.snd.sfx(b.id!); if (/fall|thunder|shout|crash|glory_hit/.test(b.id!)) this.w.jolt(.8); return;
       case 'choice': return this.choice(b);
       case 'look': return this.find(b);
-      case 'walk': { const s = this.g.shots[b.to!]; await this.goto(s?.goal ?? this.spec(b.at!).at, b.ask!, s?.r); await this.stage(b.to!, 'walk'); return; }
+      case 'walk': { const s = this.g.shots[b.to!]; if (s) await this.ahead(s); await this.goto(s?.goal ?? this.spec(b.at!).at, b.ask!, s?.r); await this.stage(b.to!, 'walk'); return; }
       case 'act': return this.act(b);
     }
   }

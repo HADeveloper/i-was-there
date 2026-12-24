@@ -39,7 +39,7 @@ export class World {
   enter() { this.setup(); this.ctl.start(); }
   leave() { this.ctl.stop(); }
   /** 1 is normal sight; more leans in toward what matters. */
-  zoom = 1; private zoomAt = 1; private fov = 62;
+  private shove = 0; zoom = 1; private zoomAt = 1; private fov = 62;
   resize(w: number, h: number) { this.camera.aspect = w / h; this.fov = w > h ? 62 : 74; this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
 
   // Places --------------------------------------------------------------------------------------------------
@@ -71,7 +71,7 @@ export class World {
     this.t += dt; const c = this.ctl, xr = this.r.xr.isPresenting; c.read(dt); this.yaw += c.yaw; this.pitch = Math.max(-1.35, Math.min(1.4, this.pitch + c.pitch));
     const headYaw = xr ? Math.atan2(-this.gaze.x, -this.gaze.z) : this.yaw, top = (c.run ? 4.4 : 1.95) * this.pace * (this.free ? 1 : 0), s = Math.sin(headYaw), k = Math.cos(headYaw), wx = (c.x * k + c.z * s) * top, wz = (-c.x * s + c.z * k) * top, a = 1 - Math.exp(-dt * 9); this.vel.x += (wx - this.vel.x) * a; this.vel.y += (wz - this.vel.y) * a;
     const f = this.feet, ox = f.x, oz = f.z; let nx = f.x + this.vel.x * dt, nz = f.z + this.vel.y * dt; const p = { x: nx, z: nz }; this.ground.solve(p, f.y); nx = p.x; nz = p.z;
-    for (const q of this.cast.values()) { const g = q.group.position, dx = nx - g.x, dz = nz - g.z, d = Math.hypot(dx, dz); if (d < .48 && d > .01 && Math.abs(g.y - f.y) < 1.4) { nx = g.x + dx / d * .48; nz = g.z + dz / d * .48; } }
+    let near = false; for (const q of this.cast.values()) { const g = q.group.position, dx = nx - g.x, dz = nz - g.z, d = Math.hypot(dx, dz); if (d < .5 && d > .01 && Math.abs(g.y - f.y) < 1.4) { near = true; if (this.shove < .7 && d < .46) { nx = g.x + dx / d * .46; nz = g.z + dz / d * .46; } } } this.shove = near ? this.shove + (Math.hypot(this.vel.x, this.vel.y) > .4 ? dt : 0) : 0;
     const lim = 470; nx = Math.max(-lim, Math.min(lim, nx)); nz = Math.max(-lim, Math.min(lim, nz)); if (this.gate && !this.gate(nx, nz) && this.gate(ox, oz)) { nx = ox; nz = oz; }
     const gy = this.ground.height(nx, nz, f.y); if (gy - f.y > .75 && !this.snap) { nx = ox; nz = oz; } else f.y += this.snap ? gy - f.y : (gy - f.y) * Math.min(1, dt * 12); f.x = nx; f.z = nz; this.snap = false;
     this.speed = Math.hypot(nx - ox, nz - oz) / Math.max(dt, 1e-3); if (this.speed > .3 && this.speed < 9) { this.bob += dt * (3.6 + this.speed * 1.5); const n = Math.floor(this.bob / Math.PI); if (n !== this.stepAt) { this.stepAt = n; this.onStep?.(this.speed > 3); } }
