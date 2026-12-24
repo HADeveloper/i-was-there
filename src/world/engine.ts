@@ -31,7 +31,7 @@ export class World {
     tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); tell(.4, 'town');
     const [town, people, things] = await Promise.all([make('town', 'createTown', stand.town, w.land), make<People>('people', 'createPeople', async () => { const group = new THREE.Group(), all = new Set<Person>(); return { group, update(dt, t, c) { all.forEach(p => p.update(dt, t, c)); }, async add(id, at, yaw, y) { const p = stand.person(id, w.land); p.group.position.set(at[0], y ?? w.land.height(...at), at[1]); p.face(yaw); group.add(p.group); all.add(p); return p; }, remove(p) { all.delete(p); p.group.removeFromParent(); } }; }, w.land), make<Things | null>('things', 'createThings', async () => null, w.land)]);
     w.town = town; w.people = people; w.things = things; w.scene.add(town.group, people.group); if (things) w.scene.add(things.group);
-    w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); tell(1, 'ready'); return w;
+    w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); (people as People & { setGround?(f: (x: number, z: number, y: number) => number): void }).setGround?.((x, z, y) => w.ground.height(x, z, y)); tell(1, 'ready'); return w;
   }
   private setup() { const r = this.r; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = true; r.autoClear = true; r.setRenderTarget(null); }
   /** Call when coming back from the library, which draws with other settings. */

@@ -85,7 +85,7 @@ export class Director {
     else if (cut) { who.group.position.copy(p); who.pose(r.pose || 'stand', 0); }
     else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([[p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
     else who.pose(r.pose || 'stand', .9);
-    who.light(r.light || 0); this.facing(id, r); if (r.go) { const q = w.at(r.go, this.place), me = who; me.face(null); me.look(null); setTimeout(() => { if (this.roles.get(id) === r) me.walkTo([[q.x, q.z]], .85); }, 1800); }
+    if (r.light) (w.land as unknown as { angel?: THREE.Vector3 }).angel?.copy(p).setY(p.y + 1.2); who.light(r.light || 0); this.facing(id, r); if (r.go) { const q = w.at(r.go, this.place), me = who; me.face(null); me.look(null); setTimeout(() => { if (this.roles.get(id) === r) me.walkTo([[q.x, q.z]], .85); }, 1800); }
   }
   private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # One heavy GPU job at a time on this 16 GB Mac, first come first served. Usage: tools/gpu.sh <command...>
 L="${TMPDIR:-/tmp}/iwt-gpu.lock"; Q="$L.q"; mkdir -p "$Q"
-T="$Q/$(perl -MTime::HiRes=time -e 'printf "%.6f",time')-$$"; echo $$ > "$T"
+T="$Q/${GPU_FIRST:+0}$(perl -MTime::HiRes=time -e 'printf "%.6f",time')-$$"; echo $$ > "$T"
 trap 'rm -f "$T"; [ "$(cat "$L/pid" 2>/dev/null)" = "$$" ] && rm -rf "$L"' EXIT; trap 'exit 130' INT TERM
 alive() { local p; p=$(cat "$1" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 while :; do
