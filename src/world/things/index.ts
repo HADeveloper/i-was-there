@@ -13,7 +13,7 @@ export interface Flock { alert(on?: boolean, to?: THREE.Vector3): void; scatter(
 export interface Things extends Part { flock(at: [number, number], n: number, radius: number): Flock; animal(kind: Kind | string, at: [number, number], yaw: number): Animal; prop(kind: string): THREE.Object3D; ids: string[] }
 // neck: how a bow of the head is shared between the two neck joints and the head
 const N: Record<Kind, Nature & { wool: number; curl: number }> = {
-  sheep: { speed: .8, run: 1.5, stride: .85, turn: 1.7, lift: .055, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.82, 1.1], side: 1, wool: 1, curl: 3.4 },
+  sheep: { speed: .8, run: 1.5, stride: .85, turn: 1.7, lift: .055, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.88, 1.12], side: 1, wool: 1, curl: 3.4 },
   lamb: { speed: .6, run: 1.1, stride: .8, turn: 2.6, lift: .08, neck: [.95, .45, -.42], earsUp: 1, chew: .3, size: [.96, 1.04], side: 1, wool: .8, curl: 5.2 },
   goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .45, curl: 11 },
   donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .45, curl: 11 },
@@ -58,7 +58,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
     flock(at, n, radius) {
       const list: Beast[] = []; for (let i = 0; i < n; i++) {
         let x = at[0], z = at[1]; for (let t = 0; t < 60; t++) { const a = R(0, 6.28), r = radius * Math.sqrt(Math.random()) * (1 + t * .01); x = at[0] + Math.sin(a) * r; z = at[1] + Math.cos(a) * r; if (clear(x, z, .55) && !all.some(o => Math.hypot(o.group.position.x - x, o.group.position.z - z) < 1.12 - t * .006)) break; }
-        const b = add('sheep', x, z, R(0, 6.28)), q = Math.random(); b.settle((q < .5 ? 'sleep' : q < .8 ? 'lie' : q < .92 ? 'stand' : 'graze') as Mode); group.add(b.group); list.push(b);
+        const b = add('sheep', x, z, R(0, 6.28)), q = Math.random(); b.settle((q < .24 ? 'sleep' : q < .5 ? 'lie' : q < .74 ? 'stand' : 'graze') as Mode); group.add(b.group); list.push(b);
       }
       const F = { list, at, r: radius, on: 0, to: ANGEL.clone(), fled: false }; flocks.push(F);
       return { animals: list.map(face), alert(on = true, to) { F.on = on ? 1e-3 : 0; F.fled = false; if (to) F.to.copy(to); for (const b of list) { const w = R(0, .5); setTimeout(() => { b.startle(on); b.look(on ? F.to : null); }, w * 1000); if (!on) b.pose(Math.random() < .55 ? 'lie' : 'stand'); } }, scatter(from) { for (const b of list) { if (Math.random() < .55) flee(b, from ?? F.to, R(.8, 2.4), R(1, 1.9), F); } } };
