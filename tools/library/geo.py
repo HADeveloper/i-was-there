@@ -90,7 +90,7 @@ def rand_uv(s, t, scale, turn=True):
     return uv - np.floor(uv.reshape(-1, 2).min(0))
 
 # ---------- stone: every block is its own soft-edged, uneven patch ----------
-def block(mapf, s0, s1, t0, t1, corners=(), scale=.85, joint=.006, bev=.014, deep=.02, bump=.004, step=.19, tint=None, chart0=(0, 0), tilt=0.0, turn=True):
+def block(mapf, s0, s1, t0, t1, corners=(), scale=1.05, joint=.006, bev=.014, deep=.013, bump=.004, step=.19, tint=None, chart0=(0, 0), tilt=0.0, turn=True):
     """mapf(s,t,d)->xyz, d outward. corners: s values where the path bends."""
     def knots(a, b, extra=()):
         bv = min(bev * rng.uniform(.7, 1.6), (b - a) * .2)

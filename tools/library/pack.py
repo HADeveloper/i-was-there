@@ -26,10 +26,18 @@ for a in range(2):
 vE, vD = vx[0], direction(vx)
 # lamp fittings aren't in the bake: give them their own light
 for r in recs:
-    if r["mat"] in ("lampmetal",): s = slice(r["v0"], r["v1"]); vE[s] = np.array([1, .6, .27]) * .55; vD[s] = [0, .1, .75]
+    if r["mat"] in ("lampmetal",): s = slice(r["v0"], r["v1"]); vE[s] = np.array([1, .64, .33]) * .4; vD[s] = [0, .1, .75]
 if (W / "env.npy").exists():
     e = np.load(W / "env.npy")[::-1]; e = cv2.resize(np.minimum(e, 12), (512, 256), interpolation=cv2.INTER_AREA); Image.fromarray(u8(np.cbrt(e / 12))).save(OUT / "env.webp", quality=92)
 # ---- geometry
+SP = json.loads((HERE / "work/spines.json").read_text())["cells"]; import scene as SC; rank = sorted(range(len(SP)), key=lambda i: SP[i]["ar"]); vr = sorted(range(48), key=lambda i: SC.CELLS[i]["ar"]); vmap = {v: SP[rank[(k * len(SP)) // 48]] for k, v in enumerate(vr)}; used = {}
+bk = np.zeros(len(P), bool)
+for r in recs:
+    if r["mat"] == "books": bk[r["v0"]:r["v1"]] = UV[r["v0"]:r["v1"], 0] >= 1.99
+ci = np.round((np.floor((UV[:, 0] - 2) * 4 + 1e-3)) + 16 * np.floor(UV[:, 1] - 1 + 1e-4)).astype(int)
+for i, v in enumerate(SC.CELLS):
+    m = bk & (ci == i); t = vmap[i]["uv"]; UV[m] = np.array(t[:2]) + (UV[m] - np.array(v["uv"][:2])) / (np.array(v["uv"][2:]) - np.array(v["uv"][:2])) * (np.array(t[2:]) - np.array(t[:2]))
+print("spine verts", bk.sum(), "left over", (UV[bk].max() > 1.001))
 recs = [r for r in recs if r["chunk"] != "bakeonly"]
 bins = []; prims = []; off = 0
 def push(x):
@@ -48,7 +56,7 @@ for r in recs:
 (W / "raw.bin").write_bytes(b"".join(bins)); (W / "raw.json").write_text(json.dumps(prims)); subprocess.run(["node", str(HERE / "glb.mjs"), str(W / "raw.json"), str(W / "raw.bin"), str(OUT / "room.glb")], check=True)
 # ---- what the runtime needs to know
 MATS = dict(stone=dict(ns=1.0, spec=.035), flag=dict(ns=.8, spec=.045), oak=dict(ns=.9, spec=.045), oakrough=dict(ns=1.2, spec=.03), books=dict(ns=1.0, spec=.045), leather=dict(ns=1.0, spec=.045), rug=dict(ns=1.0, spec=.015), linen=dict(ns=1.2, spec=.02), door=dict(ns=1.1, spec=.045),
-    iron=dict(map="bronze", metal=.85, tint=0x4a4a4e, rm=.9, ro=.12), bronze=dict(metal=1, ns=.7), lampmetal=dict(map="bronze", metal=1, ns=.7), gold=dict(map="smooth", metal=1, tint=0xffc062, ro=-.2, ns=.3), wax=dict(map="smooth", tint=0xe9d9b0, spec=.04, ns=.4), wax2=dict(map="smooth", tint=0x7c1d14, ro=-.1, ns=.6),
+    iron=dict(map="bronze", metal=.85, tint=0x4a4a4e, rm=.9, ro=.12), bronze=dict(metal=1, ns=.7), lampmetal=dict(map="bronze", metal=1, ns=.7), gold=dict(map="smooth", metal=1, tint=0xffc062, ro=-.2, ns=.3), wax=dict(map="smooth", tint=0xe6dcc4, spec=.04, ns=.4), wax2=dict(map="smooth", tint=0x7c1d14, ro=-.1, ns=.6),
     terracotta=dict(ns=1.0, spec=.03), reed=dict(ns=1.2, spec=.03), bread=dict(ns=1.2, spec=.02), alabaster=dict(map="smooth", tint=0xe6d8bd, ro=-.15, ns=.3), resin=dict(map="smooth", tint=0xc87a35, ro=-.25, ns=.5), letter=dict(map="writing", ns=.7, spec=.03), writing=dict(ns=.7, spec=.03), parchment=dict(ns=.7), vellumedge=dict(ns=1.0))
 probes = []
 for q in meta["desks"]:   # the light the story books sit in, read back from the desk around them

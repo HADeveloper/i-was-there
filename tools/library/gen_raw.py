@@ -30,14 +30,16 @@ for i, s in enumerate([101, 102, 103, 104, 105, 106]):
     J[f"spines{i}"] = (1024, 1024, [s], "Perfectly flat straight-on orthographic photograph of a tightly packed row of ten upright antique hand-bound books, only the spines visible, "
         + tone + ", raised bands, a little rubbed gold tooling, no titles, no letters, every spine runs the full height of the picture, spines fill the whole frame, even soft diffuse lighting, no shelf visible, no shadows, very sharp, photorealistic.")
 only = sys.argv[1:]
-ORDER = ["leather", "spines0", "parchment", "spines1", "rug", "spines3", "night", "spines2", "vellumedge", "bronze", "door", "terracotta", "linen", "spines4", "reed", "bread"]
+ORDER = ["spines1", "rug", "spines3", "night", "spines2", "vellumedge", "door", "bronze", "terracotta", "linen", "reed", "bread", "leather", "parchment", "spines0"]
+SMALL = {"bronze", "terracotta", "linen", "reed", "bread"}
 jobs = []
-for name in only or ORDER + [n for n in J if n not in ORDER and n != "spines5"]:
+for name in only or ORDER + [n for n in J if n in ()]:
     w, h, seeds, prompt = J[name]
+    if name in SMALL: w = h = 768
     for s in seeds[:1] if name in ("rug", "night") and not only else seeds:
         out = RAW / f"{name}_{s}.png"
         if not out.exists(): jobs.append((name, ["mflux-generate-flux2", "--model", "mflux-community/flux2-klein-4b-mflux-q4", "--base-model", "flux2-klein-4b",
             "--steps", "4", "--width", str(w), "--height", str(h), "--seed", str(s), "--prompt", prompt, "--output", str(out)]))
 import shlex
-for i in range(0, len(jobs), 2):   # two pictures per turn on the GPU, about three minutes
-    pair = jobs[i:i + 2]; subprocess.run([GPU, "bash", "-c", " ; ".join(shlex.join(c) for _, c in pair)], check=False); print([n for n, _ in pair], flush=True)
+for i in range(0, len(jobs), 3):   # three pictures per turn on the GPU, under five minutes
+    pair = jobs[i:i + 3]; subprocess.run([GPU, "bash", "-c", " ; ".join(shlex.join(c) for _, c in pair)], check=False); print([n for n, _ in pair], flush=True)

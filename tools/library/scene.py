@@ -12,7 +12,8 @@ MOON = (-.13, -1, -.60)          # the way moonlight travels
 DOOR = dict(hw=.72, h=2.35)
 BEAMZ = 4.24
 OAK = np.array([1., 1., 1.])
-SPINES = json.loads((pathlib.Path(__file__).parent / "work/spines.json").read_text()) if (pathlib.Path(__file__).parent / "work/spines.json").exists() else None
+# 48 stand-in spines, parked at u>=2; pack.py swaps in the photographed ones, so new photographs need no new bake
+CELLS = [dict(uv=(2 + (i % 16) * .25, 1 + i // 16, 2 + (i % 16) * .25 + .2, 1.9 + i // 16), ar=.085 + .10 * ((i * 29) % 48) / 47) for i in range(48)]
 
 bag = Bag(); colliders = []; flames = []; desks = []
 
@@ -38,12 +39,12 @@ def shell():
             if k == 0: continue
             y1 = PIERS[k] - PW
             f = (lambda s, t, d, sx=sx: np.stack([sx * (HX - d), s, t], -1))
-            q = course_walls(f, y0, y1, 3.05, HZ, tintf=soot, dens=1.0, scale=.85); [flipfix(p, (-sx, 0, 0)) for p in q]
+            q = course_walls(f, y0, y1, 3.05, HZ, tintf=soot, dens=1.0, scale=1.05); [flipfix(p, (-sx, 0, 0)) for p in q]
             put("stone", q, "lm", chunk_of(sx, (y0 + y1) / 2))
         # window bay side walls
-        y0, y1 = PIERS[4] + PW, LY
+        y0, y1 = PIERS[4] + PW, LY + .02
         f = (lambda s, t, d, sx=sx: np.stack([sx * (HX - d), s, t], -1))
-        q = course_walls(f, y0, y1, 0, HZ, tintf=soot); [flipfix(p, (-sx, 0, 0)) for p in q]; put("stone", q, "lm", chunk_of(sx, 14))
+        q = course_walls(f, y0, y1, -.02, HZ, tintf=soot); [flipfix(p, (-sx, 0, 0)) for p in q]; put("stone", q, "lm", chunk_of(sx, 14))
         # piers: one path round three faces
         for i, py in enumerate(PIERS):
             a, b, w = HX - PX, 2 * PW, 0
@@ -63,7 +64,7 @@ def shell():
             s0 = 0 if i else a - .0   # first pier stands against the door wall
             s1 = S[3]
             if i == 0: s0 = a  # its near side is buried in the wall
-            q = course_walls(pier, s0, s1, 0, BEAMZ - .02, hrange=(.27, .4), wrange=(.34, .62), corners=(a, a + b) if i else (a + b,), tintf=soot, dens=1.05)
+            q = course_walls(pier, s0, s1, -.02, BEAMZ - .02, hrange=(.27, .4), wrange=(.34, .62), corners=(a, a + b) if i else (a + b,), tintf=soot, dens=1.05)
             for p in q:
                 c = p.P.mean(0); 
                 ctr = np.array([sx * (HX - .4), py, c[2]]); 
@@ -76,15 +77,24 @@ def shell():
                 c = plank(out + .2, 2 * PW - .06 - .04 * j, h, bev=.02, sub=.2, wob=.006); xf(c, None, (sx * cx, py, BEAMZ - .02 - h / 2 + dz)); 
                 put("stone", c)
             # the wall head the beam is let into
-            c = plank(HX - PX + .06, 2 * PW, HZ - BEAMZ + .06, bev=.02, sub=.2, wob=.004, scale=.85, tint=np.full(3, .9)); xf(c, None, (sx * (HX + PX) / 2, py, (HZ + BEAMZ) / 2 - .02)); put("stone", c)
+            c = plank(HX - PX + .06, 2 * PW, HZ - BEAMZ + .06, bev=.02, sub=.2, wob=.004, scale=1.05, tint=np.full(3, .9)); xf(c, None, (sx * (HX + PX) / 2, py, (HZ + BEAMZ) / 2 - .02)); put("stone", c)
+    # mortar behind everything, so no joint or corner opens on the void
+    e = .06; M = lambda P4, n: put("stone", quad(P4, np.array([(0, 0), (6, 0), (6, 3), (0, 3)]), n, .55, sub=(14, 6)), chunk="shell")
+    for sx in (-1, 1): M([(sx * (HX + .021), -e, -e), (sx * (HX + .021), LY + e, -e), (sx * (HX + .021), LY + e, HZ + e), (sx * (HX + .021), -e, HZ + e)], (-sx, 0, 0))
+    dw = DOOR["hw"] + .2; M([(-HX, -.021, DOOR["h"] + .2), (HX, -.021, DOOR["h"] + .2), (HX, -.021, HZ + e), (-HX, -.021, HZ + e)], (0, 1, 0))
+    for sx in (-1, 1): M([(sx * dw, -.021, -e), (sx * HX, -.021, -e), (sx * HX, -.021, HZ), (sx * dw, -.021, HZ)], (0, 1, 0))
+    w = WIN; yb = LY + .021
+    for sx in (-1, 1): M([(sx * w["hwi"], yb, -e), (sx * HX, yb, -e), (sx * HX, yb, HZ), (sx * w["hwi"], yb, HZ)], (0, -1, 0))
+    M([(-w["hwi"], yb, -e), (w["hwi"], yb, -e), (w["hwi"], yb, w["z0"] - .1), (-w["hwi"], yb, w["z0"] - .1)], (0, -1, 0)); M([(-w["hwi"], yb, w["z1"] + .2), (w["hwi"], yb, w["z1"] + .2), (w["hwi"], yb, HZ), (-w["hwi"], yb, HZ)], (0, -1, 0))
+    M([(-HX - e, -e, -.0145), (HX + e, -e, -.0145), (HX + e, LY + e, -.0145), (-HX - e, LY + e, -.0145)], (0, 0, 1))
     # door wall
     f = lambda s, t, d: np.stack([s, d, t], -1)
     hole = [(-DOOR["hw"] - .2, DOOR["hw"] + .2, 0, DOOR["h"] + .26)]
-    q = course_walls(f, -PX + 0, PX, 0, HZ, holes=hole, tintf=soot); [flipfix(p, (0, 1, 0)) for p in q]; put("stone", q, "lm", "door")
+    q = course_walls(f, -PX - .02, PX + .02, -.02, HZ, holes=hole, tintf=soot); [flipfix(p, (0, 1, 0)) for p in q]; put("stone", q, "lm", "door")
     # window wall
     w = WIN; f = lambda s, t, d: np.stack([s, LY - d, t], -1)
     hole = [(-w["hwi"] - .0, w["hwi"], w["z0"] - .16, w["z1"] + .30)]
-    q = course_walls(f, -HX, HX, 0, HZ, holes=hole, tintf=soot); [flipfix(p, (0, -1, 0)) for p in q]; put("stone", q, "lm", "win")
+    q = course_walls(f, -HX - .02, HX + .02, -.02, HZ, holes=hole, tintf=soot); [flipfix(p, (0, -1, 0)) for p in q]; put("stone", q, "lm", "win")
 
 def flipfix(p, n):
     if (p.N @ np.asarray(n, float)).sum() < 0: p.N *= -1; p.F = p.F[:, ::-1]
@@ -92,7 +102,7 @@ def flipfix(p, n):
 
 def ashlar(c, L, W, H, d=(1, 0, 0), up=(0, 0, 1), tint=1.0, bev=.014, **k):
     """a single dressed stone, vertex lit"""
-    p = plank(L, W, H, bev=bev, sub=.14, wob=.003, scale=.85, tint=np.full(3, tint), **k); xf(p, frame(d, up), c); put("stone", p)
+    p = plank(L, W, H, bev=bev, sub=.14, wob=.003, scale=1.05, tint=np.full(3, tint), **k); xf(p, frame(d, up), c); put("stone", p)
 
 def window():
     w = WIN; y0, y1 = LY, LY + w["d"]
@@ -220,14 +230,13 @@ def bookmesh(w, h, d, cell, tint, top=True):
         if not top: continue
         xi = sx * (w / 2 - b); parts.append(quad([(x, 0, h), (xi, 0, h), (xi, -d, h), (x, -d, h)], lo + np.array([(0, 0), (0, b), (d, b), (d, 0)]) * sc, (0, 0, 1), np.asarray(tint) * .8, sub=(1, 1)))
     if not top: return parts
-    ih = h - .005; xi = w / 2 - b; o = rng.random() * .5
-    q = quad([(-xi, .0, ih), (xi, .0, ih), (xi, -d + .004, ih), (-xi, -d + .004, ih)], [(pg[0] + (pg[2] - pg[0]) * (o + .5 * t), pg[1] + (pg[3] - pg[1]) * s) for s, t in ((0, 0), (1, 0), (1, 1), (0, 1))], (0, 0, 1), rng.uniform(.55, .95), sub=(1, 1)); parts.append(q)
-    cap = quad([(-w / 2 * .9, bul * .3, h - .002), (w / 2 * .9, bul * .3, h - .002), (w / 2 * .9, -.006, h - .002), (-w / 2 * .9, -.006, h - .002)], lo + np.array([(0, 0), (w, 0), (w, .01), (0, .01)]) * sc, (0, 0, 1), np.asarray(tint) * .7); parts.append(cap)
+    ih = h - .0006; xi = w / 2 - b; o = rng.random() * .5
+    q = quad([(-xi, -.001, ih), (xi, -.001, ih), (xi, -d + .004, ih), (-xi, -d + .004, ih)], [(pg[0] + (pg[2] - pg[0]) * (o + .5 * t), pg[1] + (pg[3] - pg[1]) * s) for s, t in ((0, 0), (1, 0), (1, 1), (0, 1))], (0, 0, 1), rng.uniform(.55, .95), sub=(1, 1)); parts.append(q)
+    cap = quad([(-w / 2 * .8, bul * .6, h - .001), (w / 2 * .8, bul * .6, h - .001), (w / 2 * .95, -.001, h - .001), (-w / 2 * .95, -.001, h - .001)], lo + np.array([(0, 0), (w, 0), (w, .01), (0, .01)]) * sc, (0, 0, 1), np.asarray(tint) * .7); parts.append(cap)
     return parts
 
-ATL = dict(leather=(0, 0, .25, .25), pages=(.25, 0, .5, .25), parch=(.5, 0, .75, .25), scroll=(.75, 0, 1, .25))
-if SPINES: ATL = {k: tuple(v) for k, v in SPINES["regions"].items()}
-CELLS = SPINES["cells"] if SPINES else [dict(uv=(i / 60, .25, (i + 1) / 60, .5), ar=.16) for i in range(60)]
+_r = lambda x: ((x + 4) / 2048, 1 - (1538 + 4 + 502) / 2048, (x + 506) / 2048, 1 - 1542 / 2048)
+ATL = dict(leather=_r(0), pages=_r(512), parch=_r(1024), scroll=_r(1536))     # bottom row of the atlas textures.py paints
 
 def booktint():
     g = np.clip(rng.normal(.95, .16), .5, 1.25); h = rng.normal(0, .05, 3); return np.clip(np.full(3, g) + h, .3, 1.4)
@@ -408,7 +417,7 @@ def prop(i, W, z, ch):
         A("linen", rope(np.concatenate([p, tail[1:]]), .0068, 40, 3, 5, tint=red, per=.0045), (X, .04, 0))
         q = coil(.05, .0065, 4, 2, .012, 1.0); q[:, 2] += .031; A("linen", rope(q, .0068, 40, 3, 5, tint=red * .92, per=.0045), (X + .008, .035, 0))
     if i == 1:   # torch in a jar
-        A("terracotta", lathe(jar(.27, .098, .052, .062, .05), 34, (3, 3), 1.0, wob=.02), (X, .03, 0))
+        A("terracotta", lathe(jar(.27, .098, .052, .062, .062), 34, (3, 3), 1.0, wob=.02), (X, .03, 0))
         s = smooth_path([(0, 0, .06), (.03, .01, .26), (.075, .03, .52)], 14); A("oakrough", sweep(s, np.linspace(.013, .016, 14), 9, (3, 1.2), 1.1), (X, .03, 0))
         wrap = np.array([[.056 + .02 * t, .021 + .009 * t, .43 + .10 * t] for t in np.linspace(0, 1, 90)]); a = np.linspace(0, 2 * np.pi * 9, 90); wrap += np.stack([np.cos(a), np.sin(a), a * 0], 1) * .019; A("linen", sweep(wrap, .009, 6, (8, 8), np.array([.30, .22, .15])), (X, .03, 0))
         a = np.linspace(0, 1, 26); h = np.stack([-.10 + .24 * a, -.17 + .05 * np.sin(a * 2.6), .017 + .02 * a ** 2], 1); A("bronze", sweep(h, .007 + .017 * a ** 1.5, 14, (6, 6), np.array([1.6, 1.35, .95])), (X, -.02, 0))
@@ -420,7 +429,7 @@ def prop(i, W, z, ch):
         for sg in (-1, 1):
             A("linen", rope(smooth_path([(sg * .058, 0, .012), (sg * .10, -.01, .005), (sg * .13, -.08 - .03 * sg, .005), (sg * .10, -.16, .005), (sg * .02 - .05, -.205, .005), (-.12, -.19 - .02 * sg, .005)], 50), .0035, 60, 3, 4, tint=np.array([.55, .42, .27]), per=.005), (X + .03, .19, 0))
     if i == 3:   # waterpot
-        A("terracotta", lathe(jar(.34, .125, .055, .068, .055), 38, (3, 3), np.array([.92, .86, .8]), wob=.025), (X + .02, .06, 0))
+        A("terracotta", lathe(jar(.34, .125, .055, .068, .075), 38, (3, 3), np.array([.92, .86, .8]), wob=.025), (X + .02, .06, 0))
         for sg in (-1, 1): A("terracotta", sweep(smooth_path([(sg * .052, 0, .30), (sg * .095, 0, .315), (sg * .118, 0, .27), (sg * .104, 0, .215)], 14), .0105, 8, (6, 6), np.array([.9, .84, .78])), (X + .02, .06, 0), rot(0, 0, .5))
         A("terracotta", lathe([(1e-4, 0), (.028, 0), (.04, .02), (.047, .045), (.044, .045), (.036, .02), (1e-4, .008)], 26, (3, 3), np.array([1.05, 1, .95]), wob=.02), (X - .13, -.13, 0))
     if i == 4:   # ship's rope and the lot
@@ -434,7 +443,7 @@ def prop(i, W, z, ch):
         for sg in (-1, 1): A("books", _center(scroll(L + .02, .016)), (X + sg * .118 * np.cos(.18), -.02 + sg * .118 * np.sin(.18), .017), rot(0, 0, .18))
         A("wax2", lathe([(1e-4, .0), (.02, 0), (.0225, .003), (.019, .006), (.015, .0045), (1e-4, .004)], 22, wob=.12), (X + .03, -.10, .003))
         th = np.linspace(0, 2 * np.pi, 41); ring = np.stack([np.cos(th) * .0115, th * 0, np.sin(th) * .0115 + .0125], 1); g = [sweep(ring, .0021 + .0016 * np.clip(np.sin(th), 0, 1) ** 3, 10, cap=False), lathe([(1e-4, .0225), (.0075, .0225), (.0085, .0245), (.0082, .0275), (.0065, .028), (.0055, .0272), (1e-4, .0272)], 22)]
-        A("gold", xf(g, rot(np.radians(62), 0, 0)), (X - .06, -.075, .006), rot(0, 0, .6))
+        A("gold", xf([p.xf(None, None, 1.55) for p in g], rot(np.radians(62), 0, 0)), (X - .05, -.075, .008), rot(0, 0, .6))
     if i == 6:   # crook and lamb's bell
         s = smooth_path([(0, 0, 0), (.015, .012, .5), (-.004, .02, 1.05), (.006, .034, 1.42), (.02, .04, 1.60), (.075, .043, 1.70), (.14, .043, 1.67), (.15, .043, 1.585), (.115, .043, 1.545)], 60)
         r = .0145 + .0016 * noise3(np.stack([np.arange(60) * .5, np.zeros(60), np.zeros(60)], 1)); r[-6:] *= .85; put("oakrough", W(xf([sweep(s, r, 11, (3, 1.1), 1.25)], rot(-.10, .0, 0), (1.035, -.19, 0))), chunk=ch)

@@ -101,7 +101,7 @@ def material(name, mat, basis, image=None, full=False):
     mx = t.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1
     ci = [s for s in mx.inputs if s.type == "RGBA"]; co = [s for s in mx.outputs if s.type == "RGBA"][0]
     f = next((TEX / f"{mat}{e}" for e in (".webp", ".jpg", ".png") if (TEX / f"{mat}{e}").exists()), None)
-    if f:
+    if f and mat != "books":
         im = bpy.data.images.load(str(f), check_existing=True); tx = t.nodes.new("ShaderNodeTexImage"); tx.image = im; uv = t.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UV0"; L(uv.outputs[0], tx.inputs[0]); L(tx.outputs[0], ci[0])
     else: ci[0].default_value = (*AVG.get(mat, (.4, .4, .4)), 1)
     if mat == "wax": ci[1].default_value = (1, 1, 1, 1)
@@ -137,7 +137,7 @@ def lights(meta):
     sc = bpy.context.scene; k = 1.0
     w = sc.world or bpy.data.worlds.new("w"); sc.world = w; bg = next((n for n in w.node_tree.nodes if n.type == "BACKGROUND"), None); bg.inputs[0].default_value = (0, 0, 0, 1); bg.inputs[1].default_value = 0
     for i, f in enumerate(meta["flames"]):
-        l = bpy.data.lights.new(f"f{i}", "POINT"); lamp = f["k"] == "lamp"; l.energy = (24 if lamp else 6.0) * k; l.color = (1, .60, .27) if lamp else (1, .57, .24); l.shadow_soft_size = .016 if lamp else .010
+        l = bpy.data.lights.new(f"f{i}", "POINT"); lamp = f["k"] == "lamp"; l.energy = (24 if lamp else 6.0) * k; l.color = (1, .64, .33) if lamp else (1, .60, .29); l.shadow_soft_size = .016 if lamp else .010
         o = bpy.data.objects.new(l.name, l); o.location = f["p"]; o.location.z += .02; sc.collection.objects.link(o)
     W = meta["window"]
     l = bpy.data.lights.new("moon", "SUN"); l.energy = 9.0; l.color = (.46, .64, 1.0); l.angle = np.radians(.9); o = bpy.data.objects.new("moon", l); sc.collection.objects.link(o)
