@@ -8,12 +8,15 @@ import { StoryBook, PageSet, disposeShared, type BookTex } from './book';
 import { loadFonts } from './pages';
 import { Floor, Input } from './walk';
 
-export interface LibraryBook { id: string; order: number; title: string; ref: string; roleLine: string; blurb: string; cover: string; done: boolean; /** false: the book stays shut under a slip that says it is coming */ ready?: boolean }
-interface Desk { i: number; p: number[]; yaw: number; tilt: number; stand: number[]; lamp: number }
+export interface LibraryBook { id: string; order: number; title: string; ref: string; roleLine: string; blurb: string; cover: string; done: boolean; /** false: the book stays shut under a slip that says it is coming */ ready?: boolean; /** books of one group lie together on the big table */ group?: string; /** chapters: shown as books of their own, in one group */ parts?: { id: string; title: string; ref: string; roleLine: string; ready?: boolean; done?: boolean; blurb?: string; cover?: string }[] }
+interface Desk { i: number; p: number[]; yaw: number; tilt: number; stand: number[]; lamp: number; light?: number[] }
 interface Meta { bounds: number[]; desks: Desk[]; flames: { p: number[]; s: number; k: string }[]; colliders: number[][]; window: { hw: number; z0: number; z1: number; y: number }; start: number[]; table: number[]; moon: number[]; le: number; mats: Record<string, { ns?: number; rm?: number; ro?: number; metal?: number; spec?: number; tint?: number; map?: string }>; probes: { up: number[]; down: number[]; lamp: number }[]; expo?: number }
 interface Pose { p: THREE.Vector3; q: THREE.Quaternion }
 
 const BASE = import.meta.env.BASE_URL + 'library/', EYE = 1.6, V = (p: number[]) => new THREE.Vector3(p[0], p[2] ?? 0, -p[1]);
+const XMAS = ['hills', 'road', 'shepherd', 'star'], WALL = 10;
+/** books in reading order, chapters unfolded into books of their own */
+const unfold = (bs: LibraryBook[]): LibraryBook[] => [...bs].sort((a, c) => a.order - c.order).flatMap(b => b.parts ? b.parts.map(p => ({ blurb: '', cover: `stories/${p.id}/cover.jpg`, done: b.done, ...p, order: b.order, group: b.id })) : [XMAS.includes(b.id) ? { group: 'christmas', ...b } : b]);
 const smooth = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); };
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -22,7 +25,7 @@ export class Library {
   onNear?: (book: LibraryBook | null) => void; onPick?: (book: LibraryBook) => void;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(62, 1.6, .02, 60); post: Post; stories: StoryBook[] = []; pos = new THREE.Vector3(0, 0, -1.45); yaw = 0; pitch = 0; near: StoryBook | null = null; free: Pose | null = null; adapt = true; ready = false; floor!: Floor; input: Input;
   private meta!: Meta; private vel = new THREE.Vector3(); private time = 0; private bob = 0; private bobK = 0; private route: [number, number][] = []; private face: StoryBook | null = null; private lookTo: { yaw: number; pitch: number } | null = null; private fl!: ReturnType<typeof flames>; private lampOf: number[] = [];
-  private lean: { book: StoryBook; t: number; dir: 1 | -1; from: Pose; dur: number } | null = null; private sets = [new PageSet(), new PageSet()]; private trash: { dispose(): void }[] = []; private reduced: boolean; private glow = 0; private ray = new THREE.Raycaster(); private fps: number[] = []; private motes!: THREE.Points; private rise!: THREE.Points; private hot = 0; private stands: THREE.Vector3[] = []; private yaws: number[] = []; private veilTo = 0; private marker!: THREE.Mesh; private idle = 0; private gone = false;
+  private lean: { book: StoryBook; t: number; dir: 1 | -1; from: Pose; dur: number } | null = null; private sets: PageSet[] = []; private trash: { dispose(): void }[] = []; private reduced: boolean; private glow = 0; private ray = new THREE.Raycaster(); private fps: number[] = []; private motes!: THREE.Points; private rise!: THREE.Points; private hot = 0; private stands: THREE.Vector3[] = []; private yaws: number[] = []; private veilTo = 0; private marker!: THREE.Mesh; private idle = 0; private gone = false;
 
   constructor(private renderer: THREE.WebGLRenderer, private books: LibraryBook[], opts: { reducedMotion?: boolean } = {}) {
     this.reduced = !!opts.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches; this.post = new Post(renderer); this.input = new Input(renderer.domElement);
@@ -47,15 +50,17 @@ export class Library {
     this.scene.add(gltf.scene);
     // light in the air
     const dir = V([meta.moon[0], meta.moon[1], meta.moon[2]]).normalize(); this.fl = flames(meta.flames.map(f => ({ p: V(f.p).toArray() as [number, number, number], s: f.s, k: f.k }) as Flame), night); this.motes = dust(1100, dir, meta.window); this.scene.add(this.fl.group, moonbeam(meta.window, dir), this.motes);
-    this.lampOf = meta.desks.map(d => d.lamp); meta.desks.forEach((d, i) => shared.uLampPos.value[i].copy(V(meta.flames[d.lamp].p)));
+    this.lampOf = meta.desks.map(d => d.lamp); meta.desks.slice(0, WALL).forEach((d, i) => shared.uLampPos.value[i].copy(V(meta.flames[d.lamp].p)));
     this.floor = new Floor([meta.bounds[0], -meta.bounds[3], meta.bounds[2], -meta.bounds[1]], meta.colliders.map(c => [c[0], -c[3], c[2], -c[1]]));
     // the ten books
     const bt: BookTex = { leather: { ...surfOf('leather'), tint: undefined }, vellum: { ...surfOf('parchment'), tint: undefined }, edges: { ...surfOf('vellumedge'), tint: undefined }, leatherImg: TX.leather[0].image as CanvasImageSource, vellumImg: TX.parchment[0].image as CanvasImageSource, flat };
     // the bitmaps are stored upside down for the GPU; turn them back for the canvas
     for (const k of ['leatherImg', 'vellumImg'] as const) { const im = bt[k] as ImageBitmap, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d')!; x.translate(0, c.height); x.scale(1, -1); x.drawImage(im, 0, 0); bt[k] = c; }
-    for (const b of [...this.books].sort((a, c) => a.order - c.order)) {
-      const d = meta.desks[b.order - 1]; if (!d) continue; const i = b.order - 1, pr = meta.probes[i], lp = shared.uLampPos.value[i], col = new THREE.Color(1, .64, .33).multiplyScalar(pr.lamp);
-      const s = new StoryBook(b, bt, { pos: lp.clone().add(new THREE.Vector3(0, .02, 0)), col, up: new THREE.Color(...pr.up), down: new THREE.Color(...pr.down) }, this.sets), g = s.group;
+    const all = unfold(this.books), together = all.some(b => b.group), walls = [...Array(WALL).keys()].filter(i => !together || i !== 6), table = meta.desks.map((_, i) => i).slice(WALL);
+    this.sets = Array.from({ length: 2 + (together ? table.length : 0) }, () => new PageSet());
+    for (const [k, b] of all.entries()) {
+      const i = (b.group ? table : walls).shift(), d = i === undefined ? undefined : meta.desks[i]; if (i === undefined || !d) continue; const pr = meta.probes[i], lp = d.light ? V(d.light) : shared.uLampPos.value[i], col = new THREE.Color(1, .64, .33).multiplyScalar(pr.lamp);
+      const s = new StoryBook(b, k + 1, i, bt, { pos: lp.clone().add(new THREE.Vector3(0, .02, 0)), col, up: new THREE.Color(...pr.up), down: new THREE.Color(...pr.down) }, this.sets), g = s.group;
       const c = Math.cos(d.tilt), n = Math.sin(d.tilt), R = (x: number, y: number, z: number) => V([x * Math.cos(d.yaw) - y * Math.sin(d.yaw), x * Math.sin(d.yaw) + y * Math.cos(d.yaw), z]);
       g.matrixAutoUpdate = false; g.matrix.makeBasis(R(1, 0, 0), R(0, c, n), R(0, -n, c)).setPosition(V(d.p)); g.updateMatrixWorld(true); s.setDone(b.done); this.stories.push(s); this.stands.push(V(d.stand)); this.yaws.push(Math.atan2(-R(0, 1, 0).x, -R(0, 1, 0).z)); this.scene.add(g);
     }
@@ -82,7 +87,7 @@ export class Library {
   resize(w: number, h: number) { const pr = this.renderer.getPixelRatio(); this.camera.aspect = w / Math.max(1, h); this.fov(); this.post.size(Math.round(w * pr), Math.round(h * pr)); const px = h * pr; if (this.motes) { (this.motes.material as THREE.ShaderMaterial).uniforms.uPx.value = px; (this.rise.material as THREE.ShaderMaterial).uniforms.uPx.value = px; } }
 
   enter(from?: string) {
-    const i = from ? this.stories.findIndex(s => s.book.id === from) : -1; this.lean = null; this.route = []; this.face = null; this.lookTo = null; this.vel.set(0, 0, 0); this.gone = false; this.post.picA = 0; this.setNear(null);
+    const i = from ? this.stories.findIndex(s => s.book.id === from || s.book.group === from) : -1; this.lean = null; this.route = []; this.face = null; this.lookTo = null; this.vel.set(0, 0, 0); this.gone = false; this.post.picA = 0; this.setNear(null);
     if (i >= 0) {
       const s = this.stories[i]; this.pos.copy(this.stands[i]); this.floor.solve(this.pos); this.aim(s); this.yaw = this.lookTo!.yaw; this.pitch = this.lookTo!.pitch; this.lookTo = null; if (s.ready) { s.open(this.time); s.o = 1; s.pose(1); } this.setNear(s); this.place(); this.post.veil = this.reduced || !s.ready ? 1 : 0; this.veilTo = 0;
       if (!this.reduced && s.ready) this.lean = { book: s, t: 1, dir: -1, from: this.pose(), dur: 1.7 };
@@ -90,18 +95,18 @@ export class Library {
     this.input.start();
   }
   leave() { this.input.stop(); this.route = []; this.vel.set(0, 0, 0); this.marker.visible = false; }
-  setDone(id: string) { const s = this.stories.find(k => k.book.id === id); s?.setDone(true); const b = this.books.find(k => k.id === id); if (b) b.done = true; }
+  setDone(id: string) { for (const s of this.stories) if (s.book.id === id || s.book.group === id) s.setDone(true); const b = this.books.find(k => k.id === id); if (b) b.done = true; }
 
   private pose(): Pose { return { p: this.camera.position.clone(), q: this.camera.quaternion.clone() }; }
   private aim(s: StoryBook) { const c = s.centre(), i = this.stories.indexOf(s), e = this.route.length ? this.stands[i] : this.pos, dx = c.x - e.x, dz = c.z - e.z; this.lookTo = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(c.y - .02 - EYE, Math.hypot(dx, dz)) }; }
-  private setNear(s: StoryBook | null) { if (s === this.near) return; this.near?.close(); this.near = s; if (s?.ready) s.open(this.time); this.onNear?.(s ? s.book : null); }
+  private setNear(s: StoryBook | null) { if (s === this.near) return; if (!this.near?.book.group) this.near?.close(); this.near = s; if (s?.ready) s.open(this.time); this.onNear?.(s ? s.book : null); }
 
   goTo(id: string) { const i = this.stories.findIndex(s => s.book.id === id); if (i < 0) return; const p = this.stands[i]; this.route = this.floor.path(this.pos.x, this.pos.z, p.x, p.z); this.face = this.stories[i]; }
   pick(s = this.near) { if (!s || !s.ready || this.lean || s.o < .55) return false; s.loadPicture(); this.route = []; this.lean = { book: s, t: 0, dir: 1, from: this.pose(), dur: this.reduced ? .7 : 1.9 }; return true; }
 
   private hit(t: { x: number; y: number }): { book?: StoryBook; floor?: THREE.Vector3 } {
     const r = this.renderer.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((t.x - r.left) / r.width * 2 - 1, 1 - (t.y - r.top) / r.height * 2), this.camera); const o = this.ray.ray.origin, d = this.ray.ray.direction, box = new THREE.Box3(), v = new THREE.Vector3();
-    let best: StoryBook | undefined, bd = 1e9; for (const s of this.stories) { const c = s.centre(v.clone()); box.setFromCenterAndSize(c, new THREE.Vector3(1.0, .55, 1.0)); const h = this.ray.ray.intersectBox(box, v); if (h) { const q = h.distanceTo(o); if (q < bd) { bd = q; best = s; } } }
+    let best: StoryBook | undefined, bd = 1e9; for (const s of this.stories) { const c = s.centre(v.clone()); box.setFromCenterAndSize(c, s.book.group ? new THREE.Vector3(.56, .45, .95) : new THREE.Vector3(1.0, .55, 1.0)); const h = this.ray.ray.intersectBox(box, v); if (h) { const q = h.distanceTo(o); if (q < bd) { bd = q; best = s; } } }
     // first solid thing along the ray: piers hide what is behind them
     let wall = 1e9; for (const b of this.floor.boxes) { const tall = b[2] - b[0] > 1 && Math.abs(b[2] - b[0] - 1.15) < .02; box.set(new THREE.Vector3(b[0], 0, b[1]), new THREE.Vector3(b[2], tall ? 4.8 : .85, b[3])); const h = this.ray.ray.intersectBox(box, v); if (h) wall = Math.min(wall, h.distanceTo(o)); }
     if (best && bd < wall + .9) return { book: best }; if (d.y < -.02) { const k = -o.y / d.y; if (k < wall + .5) return { floor: o.clone().addScaledVector(d, k) }; if (wall < 1e8) return { floor: o.clone().addScaledVector(d, wall) }; } return {};
@@ -143,14 +148,16 @@ export class Library {
   update(dt: number) {
     if (!this.ready) return; const raw = dt; dt = Math.min(dt, .05); this.time += dt; const t = this.time; shared.uTime.value = t % 1000;
     if (this.free) { this.camera.position.copy(this.free.p); this.camera.quaternion.copy(this.free.q); } else if (this.lean) this.leaning(dt); else { if (this.input.on) this.walk(dt); this.place(); }
+    // the books on the table open one after another as you come up to them, and stay open while you are about
+    if (!this.free) { let k = 0; for (const s of this.stories) if (s.book.group && s.ready) { const c = s.centre(), d = Math.hypot(c.x - this.pos.x, c.z - this.pos.z); if (!s.want && d < 5.9 - k * .35) s.open(t); else if (s.want && d > 8.5 && s !== this.near && !this.lean) s.close(); k++; } }
     for (const s of this.stories) s.update(dt, this.reduced);
     // flames breathe; the lamp of a finished story burns higher, and the one you stand at leans up to meet you
     const G = shared.uLampGain.value, ga = this.fl.gain.array as Float32Array, w = (i: number) => this.reduced ? 1 : 1 + .045 * Math.sin(t * 7.1 + i * 9.7) * Math.sin(t * 2.3 + i * 4.1) + .03 * Math.sin(t * 13.7 + i * 3.3) - .10 * Math.max(0, Math.sin(t * .61 + i * 2.7) * Math.sin(t * 3.9 + i) - .72);
-    this.stories.forEach(s => { const i = s.book.order - 1, q = (!s.ready ? .5 : s.book.done ? 1.5 : 1.15) * (1 + .22 * s.o); G[i] = q * w(i); s.group.userData.gain = G[i]; }); shared.uCandle.value = w(20); for (let i = 0; i < ga.length / 2; i++) { const l = this.lampOf.indexOf(i); ga[i * 2] = l >= 0 ? G[l] : w(i + 11); } this.fl.gain.needsUpdate = true;
+    this.stories.forEach(s => { const i = s.slot, q = (!s.ready ? .5 : s.book.done ? 1.5 : 1.15) * (1 + .22 * s.o); if (i < WALL) G[i] = q * w(i); }); shared.uCandle.value = w(20); for (let i = 0; i < ga.length / 2; i++) { const l = this.lampOf.indexOf(i); ga[i * 2] = l >= 0 ? G[l] : w(i + 11); } this.fl.gain.needsUpdate = true;
     // light out of the open book
-    const n = this.near ?? this.stories.find(s => s.o > 0) ?? null, go = n ? Math.pow(Math.max(0, (n.o - .30) / .7), 1.5) : 0; this.glow = damp(this.glow, go, 5, dt); const lk = this.lean ? 1 - smooth((this.lean.t - .3) / .6) * .55 : 1, gk = this.glow * lk * (.92 + .08 * Math.sin(t * 1.7) + .04 * Math.sin(t * 4.3));
+    const n = this.near ?? this.stories.find(s => s.o > 0 && !s.book.group) ?? null, go = n ? Math.pow(Math.max(0, (n.o - .30) / .7), 1.5) : 0; this.glow = damp(this.glow, go, 5, dt); const lk = this.lean ? 1 - smooth((this.lean.t - .3) / .6) * .55 : 1, gk = this.glow * lk * (.92 + .08 * Math.sin(t * 1.7) + .04 * Math.sin(t * 4.3));
     if (n) { shared.uGlowPos.value.set(0, .02, .17).applyMatrix4(n.group.matrixWorld); this.rise.matrix.copy(n.group.matrixWorld); n.glow(gk * .30); } shared.uGlowCol.value.setRGB(1, .62, .28).multiplyScalar(gk * .07); this.rise.visible = this.glow > .01; (this.rise.material as THREE.ShaderMaterial).uniforms.k.value = gk;
-    for (const s of this.stories) if (s !== n) s.glow(0);
+    for (const s of this.stories) if (s !== n) s.glow(s.book.group ? s.o * s.o * .10 : 0);
     if (this.marker.visible) { const u = (this.marker.material as THREE.ShaderMaterial).uniforms.k; u.value = damp(u.value, this.route.length ? .35 : 0, 2.5, dt); if (u.value < .01) this.marker.visible = false; }
     this.post.veil = damp(this.post.veil, this.veilTo, 2.2, dt); if (this.post.veil < .004) this.post.veil = 0; this.post.render(this.scene, this.camera, t); this.pace(raw);
   }

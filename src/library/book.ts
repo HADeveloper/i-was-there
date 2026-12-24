@@ -6,7 +6,7 @@ import type { LibraryBook } from './index';
 const W = .385, H = .44, CW = .402, CH = .462, T = .07, TH = .0055, TAU = T - 2 * TH, NX = 22, K = 9;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t); };
-const PIC_COVERS = ['#8c4a3a', '#6d5a3c', '#5b6a50', '#4d6470', '#3f5872', '#7a3f55', '#4a4f78', '#7b5f40', '#8a7040', '#75505a'];
+const PIC_COVERS = ['#8c4a3a', '#6d5a3c', '#5b6a50', '#4d6470', '#3f5872', '#7a3f55', '#4a4f78', '#7b5f40', '#8a7040', '#75505a', '#54613f', '#6b3f36', '#46566e'];
 
 /** where a page lies: heights along x from the gutter, m=0 closed block, m=1 lying open */
 function rest(out: Float32Array, tau: number, m: number, zg: number) {
@@ -53,11 +53,11 @@ export class StoryBook {
   group = new THREE.Group(); private rig = new THREE.Group(); o = 0; want = 0; pic: THREE.Texture | null = null; picAspect = 1.6; private picTried = false;
   private R = new Stack(false); private L = new Stack(true); private leaves: { g: THREE.BufferGeometry; a: THREE.Mesh; b: THREE.Mesh }[] = []; private front = new THREE.Group(); private spine: THREE.Mesh; private mats: THREE.ShaderMaterial[] = [];
   private pageL: THREE.ShaderMaterial; private pageR: THREE.ShaderMaterial; private leafBack: THREE.ShaderMaterial; private lastBack: THREE.ShaderMaterial; private lp: THREE.Mesh; private rm: THREE.Mesh; private plainL: THREE.ShaderMaterial; private ribbon: THREE.Mesh; private set: PageSet | null = null; private buf = new Float32Array((NX + 1) * 2); private shown = -1; private slip?: Leaf; private cover: { map: THREE.Texture; gilt: THREE.Texture };
-  constructor(public book: LibraryBook, tex: BookTex, probe: { pos: THREE.Vector3; col: THREE.Color; up: THREE.Color; down: THREE.Color }, private sets: PageSet[], private tx: BookTex = tex) {
+  constructor(public book: LibraryBook, private n: number, public slot: number, tex: BookTex, probe: { pos: THREE.Vector3; col: THREE.Color; up: THREE.Color; down: THREE.Color }, private sets: PageSet[], private tx: BookTex = tex) {
     if (!plain) { plain = canvasTex(PW, PH); drawPlain(plain, tex.vellumImg); }
     const mk = (s: Surf, d = {}) => { const m = surface(s, probe, d); this.mats.push(m); return m; };
-    this.cover = drawCover(book, tex.leatherImg, PIC_COVERS[(book.order - 1) % 10]);
-    const tint = new THREE.Color(PIC_COVERS[(book.order - 1) % 10]).multiplyScalar(1.1);
+    this.cover = drawCover(book, n, tex.leatherImg, PIC_COVERS[(n - 1) % PIC_COVERS.length]);
+    const tint = new THREE.Color(PIC_COVERS[(n - 1) % PIC_COVERS.length]).multiplyScalar(1.1);
     const lea = mk({ ...tex.leather, tint, ns: .6, spec: .035 }), art = mk({ map: this.cover.map, nr: tex.leather.nr, ns: .55, rm: 1.05, spec: .035 }, { GILT: '' }); art.uniforms.tGilt = { value: this.cover.gilt };
     const paste = mk({ ...tex.vellum, tint: 0xcbb894 }), edges = mk(tex.edges); const V = { nr: tex.vellum.nr, ns: .6, rm: 1, spec: .03 };
     this.pageL = mk({ map: plain.t, ...V }); this.pageR = mk({ map: plain.t, ...V }, { PIC: '' }); this.plainL = mk({ map: plain.t, ...V }); const lf = mk({ map: plain.t, ...V }); this.leafBack = mk({ map: plain.t, ...V }, { FLIPU: '' }); this.lastBack = mk({ map: plain.t, ...V }, { FLIPU: '' }); this.leafBack.side = this.lastBack.side = THREE.BackSide;
@@ -76,18 +76,18 @@ export class StoryBook {
       const m = mk({ map: tex.flat, nr: tex.vellum.nr, ns: .5, tint: 0x8e2018, rm: .3, ro: .35 }); m.side = THREE.DoubleSide; this.ribbon = new THREE.Mesh(g, m); this.rig.add(this.ribbon); }
     if (!this.ready) { // a slip of parchment laid across the cover
       const w = .235, h = .098, g = new THREE.PlaneGeometry(w, h, 12, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .0012 + .010 * Math.pow(Math.abs(p.getX(i)) / (w / 2), 5) * (p.getX(i) > 0 ? 1 : .5)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
-      this.slip = drawSlip(tex.vellumImg); const m = mk({ map: this.slip.t, ...V }); m.side = THREE.DoubleSide; const s = new THREE.Mesh(g, m); s.position.set(CW / 2 + .012, -.158, .0006); s.rotation.z = .05 + .03 * Math.sin(book.order * 2.3); this.front.add(s); }
+      this.slip = drawSlip(tex.vellumImg); const m = mk({ map: this.slip.t, ...V }); m.side = THREE.DoubleSide; const s = new THREE.Mesh(g, m); s.position.set(CW / 2 + .012, -.158, .0006); s.rotation.z = .05 + .03 * Math.sin(n * 2.3); this.front.add(s); }
     this.group.add(this.rig); this.group.traverse(o => { o.userData.book = this; }); this.pose(0);
   }
   get ready() { return this.book.ready !== false; }
   get picH() { return Math.min(700, PIC.w / this.picAspect); }
-  setDone(d: boolean) { this.book.done = d; this.ribbon.visible = d; if (this.set) drawLeft(this.set.left, this.book, this.tx.vellumImg); }
+  setDone(d: boolean) { this.book.done = d; this.ribbon.visible = d; if (this.set) drawLeft(this.set.left, this.book, this.n, this.tx.vellumImg); }
   loadPicture() {
     if (this.picTried) return; this.picTried = true; const use = (t: THREE.Texture, a: number) => { this.pic = t; this.picAspect = clamp(a, 1.25, 2); if (this.set) this.paint(); };
-    const l = new THREE.TextureLoader(); l.load(this.book.cover || `stories/${this.book.id}/cover.jpg`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const i = t.image as HTMLImageElement; if (!i?.width) return use(placeholder(this.book), 1.6); use(t, i.width / i.height); }, undefined, () => use(placeholder(this.book), 1.6));
+    const l = new THREE.TextureLoader(); l.load(this.book.cover || `stories/${this.book.id}/cover.jpg`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const i = t.image as HTMLImageElement; if (!i?.width) return use(placeholder(this.n), 1.6); use(t, i.width / i.height); }, undefined, () => use(placeholder(this.n), 1.6));
   }
   private paint() {
-    const s = this.set!; drawLeft(s.left, this.book, this.tx.vellumImg); drawRight(s.right, this.book, this.tx.vellumImg, this.picH); this.pageL.uniforms.tMap.value = this.lastBack.uniforms.tMap.value = s.left.t; const u = this.pageR.uniforms; u.tMap.value = s.right.t;
+    const s = this.set!; drawLeft(s.left, this.book, this.n, this.tx.vellumImg); drawRight(s.right, this.book, this.tx.vellumImg, this.picH); this.pageL.uniforms.tMap.value = this.lastBack.uniforms.tMap.value = s.left.t; const u = this.pageR.uniforms; u.tMap.value = s.right.t;
     u.uPicR.value.set(PIC.x / PW, 1 - (PIC.y + this.picH) / PH, PIC.w / PW, this.picH / PH); u.uPicOn.value = this.pic ? 1 : 0; if (this.pic) u.tPic.value = this.pic;
   }
   open(now: number) {

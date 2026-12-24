@@ -17,7 +17,9 @@ def fill(a, ok):
     for x, w in lv[-2::-1]: c = cv2.resize(c, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR).reshape(*w.shape, -1); c = x + c * (1 - np.minimum(w, 1))[..., None]
     return c.astype(np.float32)
 u8 = lambda x: (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)
-vx = [np.load(W / f"vx_{k}.npy").astype(np.float64) for k in range(4)]; lm = [[np.load(W / f"lm{a}_{k}.npy").astype(np.float32) for k in range(4)] for a in range(2)]
+def passes(n, t):   # tilted passes that aren't baked yet stand in as a dimmed flat one
+    x = np.load(W / f"{n}_0.npy").astype(t); return [x if k == 0 else np.load(f).astype(t) if (f := W / f"{n}_{k}.npy").exists() else x * .75 for k in range(4)]
+vx = passes("vx", np.float64); lm = [passes(f"lm{a}", np.float32) for a in range(2)]
 recs = json.loads((W / "recs.json").read_text()); meta = json.loads((W / "meta.json").read_text()); d = np.load(W / "room.npz"); P, N, UV, T, UV1, F = (d[k] for k in ("P", "N", "UV", "T", "UV1", "F"))
 LE = float(np.percentile(np.concatenate([lm[0][0].ravel()[::7], lm[1][0].ravel()[::7]]), 99.93)); LE = max(LE, 2.0); enc = lambda e: np.cbrt(np.clip(e / LE, 0, 1)); print("LE", LE)
 for a in range(2):
@@ -65,6 +67,6 @@ for q in meta["desks"]:   # the light the story books sit in, read back from the
     sel = np.zeros(len(P), bool)
     for r in recs:
         if r["mat"] == "books" and r["mode"] == "vx": sel[r["v0"]:r["v1"]] = True
-    dd = np.linalg.norm(P - c, axis=1); s = sel & (dd < 1.1); amb = np.median(vE[s], axis=0); probes.append(dict(up=(amb * .55).round(4).tolist(), down=(amb * .35).round(4).tolist(), lamp=24 / (4 * np.pi ** 2)))
+    dd = np.linalg.norm(P - c, axis=1); s = sel & (dd < 1.1); amb = np.median(vE[s], axis=0); probes.append(dict(up=(amb * .55).round(4).tolist(), down=(amb * .35).round(4).tolist(), lamp=(24 if q['lamp'] >= 0 else 9) / (4 * np.pi ** 2)))
 out = dict(meta, le=LE, mats=MATS, probes=probes); out["flames"] = [dict(p=[round(v, 4) for v in f["p"]], s=f["s"], k=f["k"]) for f in meta["flames"]]; (OUT / "room.json").write_text(json.dumps(out))
 print("probes", probes[0], probes[4]); subprocess.run(["du", "-ch", *map(str, sorted(OUT.rglob("*.*")))])

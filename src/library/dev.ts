@@ -8,13 +8,17 @@ const B: [string, string, string, string, string][] = [
   ['carmel', 'Seven Times', '1 Kings 18', 'You are Elijah’s servant. It has not rained for three years.', 'Twelve jars of water, one fire, and a cloud the size of a hand.'],
   ['jonah', 'The Hold of the Ship', 'Jonah 1', 'You are Dakar, a sailor on the ship to Tarshish. There is a man asleep below.', 'The storm wants one man, and he is asleep in the hold.'],
   ['esther', 'The Messenger', 'Esther 4 to 7', 'You are Hathach, the queen’s attendant. You carry words that could kill her.', 'Every word between them passes through you.'],
+  ['hills', 'The Hill Country', 'Luke 1', 'You are a servant in the house of Zacharias. The door is always the first thing you hear.', 'A cousin at the door, and a house that had gone quiet.'],
+  ['road', 'No Room', 'Luke 2', 'You keep the door at a crowded house in Bethlehem.', 'Every floor in the house is full, and somebody is knocking.'],
   ['shepherd', 'Keeping Watch by Night', 'Luke 2', 'You are Asa, the youngest shepherd on the hill. It is your first winter on the night watch.', 'The youngest shepherd on the hill, on the night the sky opened.'],
+  ['star', 'The Star', 'Matthew 2', 'You lead the camels. The men you work for are following a light.', 'A long road, and one light that will not stay still.'],
   ['roof', 'Through the Roof', 'Mark 2', 'You are one of the four who carried him. The door is blocked, but there is a stair.', 'Four friends, one mat, and somebody else’s roof.'],
   ['loaves', 'Five Loaves', 'John 6', 'You are the boy with the lunch: five barley loaves and two small fish.', 'Everybody is hungry, and you are the one with the basket.'],
   ['joanna', 'The First Day of the Week', 'Luke 23 to 24', 'You are Joanna. You bought the spices before the Sabbath, and you have not slept.', 'The stone was heavy. That was all you talked about on the way.'],
 ];
 const q = new URLSearchParams(location.search), doneN = +(q.get('done') ?? 0), books: LibraryBook[] = B.map(([id, title, ref, roleLine, blurb], i) => ({ id, order: i + 1, title, ref, roleLine, blurb, cover: `/stories/${id}/cover.jpg`, done: i < doneN, ready: !q.has('ready') || q.get('ready')!.split(',').includes(id) }));
 const canvas = document.querySelector('canvas')!, r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('shot') }); r.setPixelRatio(q.has('dpr') ? +q.get('dpr')! : Math.min(devicePixelRatio, 1.5));
+if (q.has('real')) books.splice(0, 99, ...await (await fetch('/stories/index.json')).json());
 const lib = new Library(r, books, { reducedMotion: q.has('calm') }), hud = document.querySelector('#hud') as HTMLElement, log: string[] = [];
 const size = () => { r.setSize(innerWidth, innerHeight, false); lib.resize(innerWidth, innerHeight); }; addEventListener('resize', size);
 lib.onNear = b => { log.push('near ' + (b?.id ?? '-')); hud.textContent = b ? `${b.title}. ${b.ref}. Press E or click the book.` : ''; };

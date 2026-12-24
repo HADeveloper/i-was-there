@@ -381,7 +381,7 @@ def desk(i, c, yaw):
     p = smooth_path([(0, .64, 2.82), (0, .5, 2.95), (0, .25, 3.06), (0, .1, 3.13)], 14); put("iron", sweep(np.array([w(q) for q in p]), .008, 6, tint=.8), chunk=ch)
     hw = W / 2 + .02; pts = np.array([w((x, y, 0)) for x in (-hw, hw) for y in (-.33, .45)]); collide(*pts.min(0)[:2], *pts.max(0)[:2])
     # occluder: the closed book, only for the bake
-    b = plank(.40, .46, .075, bev=.006, sub=.2); xf(b, frame((1, 0, 0), nn), bc + nn * .04); xf(b, R, c); bag.add("bakeonly", "leather", "vx", *b)
+    if i != 6: b = plank(.40, .46, .075, bev=.006, sub=.2); xf(b, frame((1, 0, 0), nn), bc + nn * .04); xf(b, R, c); bag.add("bakeonly", "leather", "vx", *b)
     # left: a candle and a few loose things; right: the story's own object
     ln = rng.uniform(.10, .2); z = H + .0015
     if i % 3 != 1:
@@ -495,22 +495,37 @@ def table():
     collide(-W / 2 - .02, cy - L / 2 - .02, W / 2 + .02, cy + L / 2 + .02)
     z = H + .001
     # candelabrum: three arms
-    c = np.array([.05, cy + .25, z]); put("bronze", lathe([(1e-4, 0), (.085, 0), (.09, .008), (.07, .02), (.03, .035), (.014, .05), (.012, .10), (.02, .115), (.02, .13), (.011, .145), (.010, .30), (.018, .315), (.012, .33), (.012, .36), (.026, .372), (.028, .38), (1e-4, .38)], 24, (4, 4)).xf(None, c), chunk=ch); candle(c + [0, 0, .378], .15, .0125, ch)
+    c = np.array([.0, cy + .14, z]); put("bronze", lathe([(1e-4, 0), (.085, 0), (.09, .008), (.07, .02), (.03, .035), (.014, .05), (.012, .10), (.02, .115), (.02, .13), (.011, .145), (.010, .30), (.018, .315), (.012, .33), (.012, .36), (.026, .372), (.028, .38), (1e-4, .38)], 24, (4, 4)).xf(None, c), chunk=ch); candle(c + [0, 0, .378], .15, .0125, ch)
     for a in (.7, .7 + np.pi):
         d = np.array([np.cos(a), np.sin(a), 0]); p = smooth_path([c + [0, 0, .2], c + d * .06 + [0, 0, .165], c + d * .13 + [0, 0, .20], c + d * .15 + [0, 0, .29]], 20); put("bronze", sweep(p, .0065, 8), chunk=ch)
         e = c + d * .15 + [0, 0, .29]; put("bronze", lathe([(1e-4, -.004), (.012, 0), (.03, .010), (.031, .013), (.012, .008), (1e-4, .008)], 18).xf(None, e), chunk=ch); candle(e + [0, 0, .007], rng.uniform(.10, .16), .0125, ch)
-    for x, y, h, r in ((-.28, -1.12, .13, .026), (-.20, -1.02, .075, .030), (-.33, -1.0, .05, .027), (.30, 1.30, .10, .028)):
+    # tall candles down the middle, between the backs of the four Christmas books
+    for x, y, h, r in ((.0, -.62, .27, .021), (.0, .90, .25, .021), (-.06, -1.34, .15, .026), (.03, -1.25, .08, .030), (.09, -1.38, .05, .027), (.04, 1.52, .11, .028)):
         dish((x, cy + y, z), ch, .85); candle((x, cy + y, z + .005), h, r, ch)
-    # an open folio, stacks, a sheet, loose scrolls
-    folio((.10, cy - .72, z), .12, ch)
-    for x, y, n, a in ((-.32, .62, 4, .3), (.33, .72, 3, -.5), (-.30, -.35, 2, 1.2), (.36, -1.35, 5, .15)):
-        zz = z
-        for k in range(n):
-            th = rng.uniform(.03, .065); hh = rng.uniform(.24, .33) * (1 - .07 * k); b = bookmesh(th, hh, hh * .74, CELLS[rng.integers(len(CELLS))]["uv"], booktint()); xf(b, rot(0, np.pi / 2, 0)); m = np.concatenate([q.P for q in b]); xf(b, rot(0, 0, a + rng.normal(0, .16)), None)
-            m = np.concatenate([q.P for q in b]); xf(b, None, (x - m[:, 0].mean(), cy + y - m[:, 1].mean(), zz + th / 2)); put("books", b, chunk=ch); zz += th + .001
-    for x, y, a, l in ((.30, -.22, .5, .3), (.35, -.13, .8, .26), (-.05, 1.18, 1.3, .32), (-.12, 1.08, 1.1, .28), (.22, .25, 2.0, .25)): put("books", xf(_center(scroll(l, .02)), rot(0, 0, a), (x, cy + y, z + .021)), chunk=ch)
-    # stools and a chair pulled out
-    for x, y, a in ((-1.0, cy - .9, .2), (1.02, cy + .55, .7), (-.98, cy + 1.05, -.3)): stool(x, y, a)
+    # the four Christmas books: hills, road, shepherd, star, clockwise from the door
+    for k, (sx, y) in enumerate(((-1, -.62), (-1, .90), (1, .90), (1, -.62))): bookrest(10 + k, sx, cy + y, H, ch)
+    zz = z
+    for k in range(3):
+        th = rng.uniform(.03, .065); hh = rng.uniform(.24, .33) * (1 - .07 * k); b = bookmesh(th, hh, hh * .74, CELLS[rng.integers(len(CELLS))]["uv"], booktint()); xf(b, rot(0, np.pi / 2, 0)); m = np.concatenate([q.P for q in b]); xf(b, rot(0, 0, -.5 + rng.normal(0, .16)), None)
+        m = np.concatenate([q.P for q in b]); xf(b, None, (-.34 - m[:, 0].mean(), cy + 1.56 - m[:, 1].mean(), zz + th / 2)); put("books", b, chunk=ch); zz += th + .001
+    for x, y, a, l in ((.38, -1.38, .5, .3), (.42, -1.28, .8, .26), (-.40, .13, 1.45, .28)): put("books", xf(_center(scroll(l, .02)), rot(0, 0, a), (x, cy + y, z + .021)), chunk=ch)
+    for x, y, a in ((-2.78, 6.5, .2), (2.80, 9.78, .7)): stool(x, y, a)
+
+def bookrest(i, sx, y, H, ch):
+    """a low slope on the table; the reader stands at the table's side, sx"""
+    yaw = np.pi / 2 if sx > 0 else -np.pi / 2; R = rot(0, 0, yaw); c = np.array([sx * .345, y, 0.]); w = lambda p: (R @ np.asarray(p, float)) + c; tilt = np.radians(15); rw, rd = .95, .48
+    f0 = np.array([0, -.235, H + .035]); u = np.array([0, np.cos(tilt), np.sin(tilt)]); nn = np.array([0, -np.sin(tilt), np.cos(tilt)])
+    def bd(cc, L, wd, h, d=(1, 0, 0), up=(0, 0, 1), mode="vx", lm=None, **k):
+        p = plank(L, wd, h, lm=lm, **{**dict(bev=.006, sub=.1, wob=.002), **k}); xf(p, frame(d, up), cc); xf(p, R, c); put("oak", p, mode, ch)
+    for k in range(3): bd(f0 + u * (rd * (k + .5) / 3), rw + rng.normal(0, .003), rd / 3 - .002, .02, up=nn, mode="lm", lm=1.7, sub=.2, jitter=.05)
+    bd(f0 + u * .008 + nn * .02, rw, .016, .030, up=nn, bev=.005)
+    for s in (-1, 1):
+        a = [(s * .44, -.23, H), (s * .44, .22, H), (s * .44, .22, H + .142), (s * .44, -.23, H + .024)]
+        for s2 in (-1, 1): q = quad([(p[0] + s2 * .012, p[1], p[2]) for p in a], [(p[1], p[2]) for p in a], (s2, 0, 0), .9, sub=(4, 2)); q.xf(R, c); put("oak", q, chunk=ch)
+    q = quad([(-.44, .222, H), (.44, .222, H), (.44, .222, H + .145), (-.44, .222, H + .145)], [(0, 0), (.0, .9), (.14, .9), (.14, 0)], (0, 1, 0), .8, sub=(6, 2)); q.xf(R, c); put("oak", q, chunk=ch)
+    bc = f0 + u * .252 + nn * .0105
+    desks.append(dict(i=i, p=w(bc).tolist(), yaw=yaw, tilt=float(tilt), stand=[sx * 1.16, y, 0.], c=c.tolist(), lamp=-1, light=[0., y + (.0 if y > 7 else .0), H + .62]))
+    b = plank(.40, .46, .075, bev=.006, sub=.2); xf(b, frame((1, 0, 0), nn), bc + nn * .04); xf(b, R, c); bag.add("bakeonly", "leather", "vx", *b)
 
 def folio(c, yaw, ch):
     c = np.asarray(c, float); R = rot(0, 0, yaw); pc = ATL["parch"]; w, h = .25, .34; out = []
