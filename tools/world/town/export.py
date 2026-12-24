@@ -30,7 +30,7 @@ def run(fast):
     # bounced light, two bounces, for rooms (from their lamps) and streets (from lit windows)
     ind = np.zeros(len(P), np.float32); cid = np.concatenate([np.full(len(c["P"]), i) for i, c in enumerate(ch)]); isroom = np.array([c["c"][:2] == "r_" for c in ch])[cid]; E = np.zeros(len(P), np.float32); wmax = {}
     for k in names:
-        idx, v = vis[k]; p = np.array(L[k]["pos"]); d = p - P[idx]; l2 = (d ** 2).sum(1) + .02; cos = np.clip((d * N[idx]).sum(1) / np.sqrt(l2), 0, 1); r = isroom[idx]; mx = max(x["watts"] for n2, x in L.items() if n2.rstrip("0123456789") == k.rstrip("0123456789")); E[idx] += np.where(r, v * cos / l2 * L[k]["watts"] / mx, 0)
+        idx, v = vis[k]; p = np.array(L[k]["pos"]); d = p - P[idx]; l2 = (d ** 2).sum(1) + .02; cos = np.clip((d * N[idx]).sum(1) / np.sqrt(l2), 0, 1); r = isroom[idx]; mx = max(x["watts"] for n2, x in L.items() if n2.rstrip("0123456789") == k.rstrip("0123456789")); mx = L["manger"]["watts"] if k == "guest" and "manger" in L else mx; E[idx] += np.where(r, v * cos / l2 * L[k]["watts"] / mx, 0)
     for w in kit.WINDOWS:       # small glowing openings on the streets
         p = np.array(w["p"]) + np.array(w["n"]) * .06; idx = np.where((((P - p) ** 2).sum(1) < 36) & ~isroom)[0]; d = p - O[idx]; l = np.linalg.norm(d, axis=1); cw = np.clip(-(d @ np.array(w["n"])) / l, 0, 1); cs = np.clip((d * N[idx]).sum(1) / l, 0, 1); ok = np.where(cw * cs > .004)[0]
         if len(ok): h = scene.run(O[idx][ok], (d[ok] / l[ok, None]).astype(np.float32), dists=(l[ok] - .05).astype(np.float32)); ind[idx[ok]] += (h < 0) * cw[ok] * cs[ok] / (l[ok] ** 2 + .1) * w["a"] * 2.2
@@ -49,7 +49,7 @@ def run(fast):
     # soot: a black tongue on the wall over every lamp
     wear = np.concatenate([c["X"] for c in ch])
     for k in names:
-        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip(1.25 * np.exp(-(h / (.15 + .19 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.5), 0, 1))
+        p = np.array(L[k]["pos"]); d = P - p; h = np.hypot(d[:, 0], d[:, 2]); up = d[:, 1]; wear[:, 2] = np.maximum(wear[:, 2], isroom * np.clip((3.2 if k == "manger" else 1.8) * np.exp(-(h / ((.42 if k == "manger" else .15) + .19 * np.clip(up, 0, 2))) ** 2) * np.clip((up + .02) / .12, 0, 1) * np.exp(-np.maximum(up, 0) / 1.5), 0, 1))
     # ---- drop what nobody can see: buried faces, undersides of stones
     seen = (ao > .004) | (ind > .0004) | isroom
     for k in names: seen[vis[k][0]] |= vis[k][1] > .02
@@ -64,6 +64,7 @@ def run(fast):
     for i in keepi:
         c = ch[i]; a, b = off[i], off[i + 1]; p = P[a:b]; door = c["c"][:2] == "d_"; org = np.array(kit.DOORS[c["c"][2:]]["hinge"]) if door else (p.min(0) + p.max(0)) / 2; q = c["P"] - org; sc = float(np.abs(q).max()) + 1e-6
         near = sorted(names, key=lambda k: -vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum()); near = [k for k in near if vis[k][1][(vis[k][0] >= a) & (vis[k][0] < b)].sum() > (2 if c['c'][:2] == 'r_' else 14)][:3 if c["c"] != "r_hall" else 3]; lv = np.zeros((b - a, 4), np.float32)
+        near.sort(key=lambda k: k != "manger")      # the key lamp first: the bounced light follows it
         for j, k in enumerate(near): idx, v = vis[k]; m = (idx >= a) & (idx < b); lv[idx[m] - a, j] = v[m]
         lv[:, 3] = np.sqrt(np.clip(ind[a:b] / INDMAX, 0, 1)); A = np.sqrt(np.clip(ao[a:b], 0, 1)) if not door else np.full(b - a, .8)
         if door: lv[:, :3] = 0; near = []

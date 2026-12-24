@@ -28,9 +28,10 @@ def drystone(a, b, h, t=.42, base=-.9, mat="rubble", cell=.16, y=0., sol=True):
         tp = ring(mat, [(-L / 2, t / 2), (L / 2, t / 2), (L / 2, -t / 2), (-L / 2, -t / 2)], base, h, cell=cell, depth=.09, wob=.05, topwob=.10); caps(mat, tp, t * .5, wob=.06)
         for k in range(int(L / .42)): rbox("limestone", (-L / 2 + .25 + k * .42 + .05 * noise3(np.array([a[0] + k, 1.3, a[1]])), h + .03, .02), (.36, .15 + .04 * (k % 3), t * .9), yaw=.2 * ((k * 7 % 5) / 5 - .4), r=.3, amp=.03, tint=.9)
         if sol: solid(0, 0, L, t + .04, base, h + .1)
-def door_leaf(w, h, t=.055, tint=.75):
+def door_leaf(w, h, t=.055, tint=.75, back=True):
     """hinge at x=0, leaf to +x, outside is +z"""
     n = max(2, int(round(w / .24))); g = w / n
+    if back: grid("dark", np.array([[(-.03, 0, -.13), (w + .03, 0, -.13)], [(-.03, h + .03, -.13), (w + .03, h + .03, -.13)]]), np.array([[[0, 0], [1, 0]], [[0, 1], [1, 1]]], float))      # nothing to see between the boards
     for i in range(n): rbox("planks", ((i + .5) * g, h / 2 + .01 * ((i * 5) % 3), 0), (g - .012, h - .03 * ((i * 7) % 3) / 2, t), r=.12, amp=.004, grain=1, tint=tint * (.88 + .12 * ((i * 3) % 3) / 2))
     for y in (h * .2, h * .78): rbox("planks", (w / 2, y, -t * .8), (w * .92, .11, .045), r=.15, amp=.004, grain=0, tint=tint * .8)
     tube("planks", [(w * .86, h * .5, t * .5), (w * .86, h * .5, t * .5 + .05)], .02, 6, tint=.5); tube("planks", [(0, -.02, 0), (0, h + .02, 0)], .032, 8, tint=.55)
@@ -39,7 +40,7 @@ def basket(x, y, z, r=.2, h=.2, tilt=(0, 0), tint=(.9, .8, .6)): lathe("weave", 
 def moving_door(id, x, y, z, w, h, yaw=0, swing=1.45, start=0., tint=.75):
     """a real door: its own little mesh round its hinge; swings inwards (towards local -z)"""
     ch = "d_" + id; p = W(x, y, z)
-    with Frame(ch, x, y, z, yaw): door_leaf(w, h, tint=tint); c = W(w / 2, h / 2, 0); DOORS[id] = dict(pos=c, hinge=p, yaw=yawW(), swing=swing, start=start, solid=dict(x=c[0], z=c[2], w=w, d=.12, yaw=yawW(), y0=p[1] - .2, y1=p[1] + h))
+    with Frame(ch, x, y, z, yaw): door_leaf(w, h, tint=tint, back=False); c = W(w / 2, h / 2, 0); DOORS[id] = dict(pos=c, hinge=p, yaw=yawW(), swing=swing, start=start, solid=dict(x=c[0], z=c[2], w=w, d=.12, yaw=yawW(), y0=p[1] - .2, y1=p[1] + h))
 def frame_stones(x, z, w, h, y=0, tint=1., wood=True, t=.34, seed=0, chip=.05):
     """dressed jambs, a threshold and a lintel round an opening in a wall whose face is at local z, facing +z"""
     yy = y; k = 0
@@ -57,7 +58,7 @@ def window(side_pts, i, u, v, w=.34, h=.42, lit=False, depth=.30):
         rbox("planks", (0, v + h + .055, -.12), (w + .3, .10, .30), r=.18, amp=.008, grain=0, tint=.6); rbox("limestone", (0, v - .04, -.10), (w + .16, .07, .30), r=.2, amp=.01, tint=.95)
         for s in (-.33, 0, .33): tube("planks", [(s * w, v - .01, -.13), (s * w, v + h + .02, -.13)], .015, 6, tint=.55, caps_=False)
         q = np.array([[(-w / 2 - .03, v - .03, -depth), (w / 2 + .03, v - .03, -depth)], [(-w / 2 - .03, v + h + .03, -depth), (w / 2 + .03, v + h + .03, -depth)]]); grid("glow" if lit else "dark", q, np.array([[[0, 0], [1, 0]], [[0, 1], [1, 1]]], float))
-        if lit: p = W(0, v + h / 2, -.02); n = dirworld(np.array([0, 0, 1.])); WINDOWS.append(dict(p=p, n=n.tolist(), a=w * h, ch=Frame.stack[-1][0]))
+        if lit: p = W(0, v + h / 2, -.02); n = dirworld(np.array([0, 0, 1.])); WINDOWS.append(dict(p=p, n=n.tolist(), a=w * h, ch=Frame.stack[-1][0])); WINDOWS.append(dict(p=W(0, v + h / 2, .02 - depth), n=n.tolist(), a=w * h * .5, ch=Frame.stack[-1][0]))
 def block(x0, x1, z0, z1, h, par=.45, doors=(), wins=(), mat="rubble", base=-1.6, cell=None, roof=True, tint=1., sol=True, beams=(0,), skip=(), extra=(), depth=.075, gaps=()):
     """one house volume. doors: (side,u,w,h,y). wins: (side,u,v,w,h,lit)"""
     kit.WEAR['top'] = h + par; pts = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; holes = [(s, u - w / 2, u + w / 2, y, y + hh) for s, u, w, hh, y in doors] + [(s, u - w / 2, u + w / 2, v, v + hh) for s, u, v, w, hh, _ in wins] + list(extra)
@@ -110,9 +111,9 @@ def lane(l):
             for k in (0, -1): e = P[:, k]; Q = np.stack([e, e - [0, .45, 0]]); grid("cobble", Q, np.stack([SS[:, k][None].repeat(2, 0) / 2.6, np.array([[0], [.17]]).repeat(len(S), 1)], -1), flip=(k == 0) == up)
             lo = 0 if ya < yb else -1; e = P[lo]; hd = -d[lo] if lo == 0 else d[lo]
             if abs(ya - yb) > .05:   # worn kerb stones hold the front of each step
-                Q = np.stack([e, e - [0, .4, 0]]) + np.array([hd[0], 0, hd[1]]) * .022; grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=(lo == 0) != up, tint=.75)
+                Q = np.stack([e, e - [0, .4, 0]]) + np.array([hd[0], 0, hd[1]]) * .022; [grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=f, tint=.55) for f in (True, False)]
                 q = -w / 2 + .1; yaw = math.atan2(-nn[lo][1], nn[lo][0]); back = 1 if -hd @ [math.sin(yaw), math.cos(yaw)] > 0 else -1; hid = {(1, -1), (2, back), (0, 1), (0, -1)}
-                while q < w / 2 - .15: g = min(rng.uniform(.28, .62), w / 2 - q); c = m[lo] + nn[lo] * (q + g / 2) - hd * .09; dip = .035 * math.exp(-((q + g / 2) / .7) ** 2); rbox("limestone", (c[0], y - .10 - dip, c[1]), (g - .004, .25, .27), yaw=yaw + rng.uniform(-.05, .05), r=.2, amp=.022, tint=rng.uniform(.8, .98), drop=hid); q += g
+                while q < w / 2 - .15: g = min(rng.uniform(.28, .62), w / 2 - q); c = m[lo] + nn[lo] * (q + g / 2) - hd * .09; dip = .035 * math.exp(-((q + g / 2) / .7) ** 2); rbox("limestone", (c[0], y - .10 - dip, c[1]), (g - .004, .25, .27), yaw=yaw + rng.uniform(-.05, .05), r=.13, amp=.022, tint=rng.uniform(.86, 1.02), drop=hid); q += g
             else: Q = np.stack([e, e - [0, .4, 0]]); grid("cobble", Q, np.stack([np.tile(U / 2.6, (2, 1)), np.array([[0], [.15]]).repeat(len(U), 1)], -1), flip=(lo == 0) != up)
             c = sm((a + b) / 2); dd = sm(b) - sm(a); FLOORS.append(dict(x=c[0], z=c[1], w=w, d=float(np.linalg.norm(dd)) + .16, yaw=math.atan2(-dd[0], -dd[1]), y=y))
 
@@ -214,7 +215,7 @@ def life(dx, zf, x0, x1, D2, rng, p):
         elif k == 4 and room > 1.0: rbox("limestone", (e + s * .3, .16, zf + .26), (.62, .38, .42), r=.14, n=5, amp=.02); bowl(e + s * .3, .35, zf + .26); basket(e + s * .82, 0, zf + .26, .19, .26)
         else: broom(e, zf + .06, rng); basket(e + s * .5, 0, zf + .27, .23, .2)
         solid(e + s * min(room, 1.6) / 2, zf + .2, min(room, 1.6), .42, -.2, .6)
-    for i in range(14 if hero else 6): x = rng.uniform(x0, x1); (abs(x - dx) > w / 2 + .1) and tuft(x, -.06, zf + rng.uniform(.02, .14), rng.uniform(.05, .14), 14, rng, (.62, .60, .36) if rng.random() < .5 else (.48, .58, .32))
+    for i in range(30 if hero else 12): x = rng.uniform(x0, x1); (abs(x - dx) > w / 2 + .1) and tuft(x, -.06, zf + rng.uniform(.02, .14), rng.uniform(.05, .10) * (1 + 1.3 * (rng.random() < .25)), 12, rng, (.62, .60, .36) if rng.random() < .5 else (.48, .58, .32))
 OPEN = dict(h03="door_left", h06="door_right"); STYLE = dict(h03="tall", h06="tall", h02="step", h05="low", h01="low", h04="step", h07="step", h08="tall", h09="low")
 exec((HERE / "special.py").read_text())
 if __name__ == "__main__":

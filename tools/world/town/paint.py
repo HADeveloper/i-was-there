@@ -100,7 +100,7 @@ def lay(R, T, hmin, hmax, amin, amax):
                 x += w
         kept = [k for k in kept if k[1] <= T] ; 
     return np.array(out)
-def coursed(seed, T, n=2048, h=(.15, .27), asp=(.95, 1.9), base=(184, 171, 149), joint=.009, warm=.045, grey=.5, flush=.55, spread=.085, contrast=.9, dark=.74, wob=.011):
+def coursed(seed, T, n=2048, h=(.15, .27), asp=(.95, 1.9), base=(184, 171, 149), joint=.009, warm=.045, grey=.5, flush=.55, spread=.085, contrast=.8, dark=.90, wob=.011):
     """squared rubble in lime and mud mortar: thin joints, half of them smeared flush, the others weathered back"""
     R = np.random.default_rng(seed); px = n / T; big = lambda a: cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC); f_ = lambda s_, o=4, g=.5: big(fb(R, s_, o, g)); S = lay(R, T, *h, *asp); m = len(S); yy, xx = np.mgrid[:n, :n] / px
     wx, wy = xx + wob * f_(26, 2) + .004 * f_(5, 3), yy + wob * 1.25 * f_(34, 2) + .004 * f_(5, 3); E = np.full((n, n), -1., np.float32); I = np.zeros((n, n), np.int32); X = np.zeros((n, n), np.float32); Y = X.copy(); soft = lambda a, b, k=.018: -k * np.logaddexp(-a / k, -b / k)
@@ -115,10 +115,10 @@ def coursed(seed, T, n=2048, h=(.15, .27), asp=(.95, 1.9), base=(184, 171, 149),
     # mortar: fl says how full the joint is here; full joints lap over the edges of the stones
     fl = sm(f_(70, 3) + .35 * f_(12, 2), .1 - flush, 1.1 - flush); lap = (.0085 * fl - .003) * (1 + .6 * f_(7, 3)); stone = sm(E, lap, lap + .005); edge = 1 - sm(E, 0, .035)
     off = R.uniform(-1, 1, m)[I]; tilt = .5 * (R.normal(0, .5, m)[I] * X + R.normal(0, .5, m)[I] * Y); grit = f_(2.2, 2)
-    Hs = .66 + .13 * off + .07 * tilt - .16 * edge ** 2 + .42 * (wb(L_, 3) - wb(L_, 40)) + .035 * f_(30, 4); Hm = .30 + .30 * fl + .03 * f_(9, 3) + .015 * grit; H = Hs * stone + Hm * (1 - stone)
+    Hs = .66 + .13 * off + .07 * tilt - .16 * edge ** 2 + .42 * (wb(L_, 3) - wb(L_, 40)) + .035 * f_(30, 4); Hm = .44 + .19 * fl + .03 * f_(9, 3) + .015 * grit; H = Hs * stone + Hm * (1 - stone)
     tone = np.clip(R.normal(0, spread, m), -.2, .16)[I]; hue = R.random(m); t = np.stack([np.where(hue < grey, .995, 1 + warm * .5), np.ones(m), np.where(hue < grey, 1.0, 1 - warm)], 1)[I]
     C = np.array(base) / 255 * det[..., None] * (.6 + .4 * sat / sat.mean((0, 1))) * (1 + tone + .045 * f_(70, 3))[..., None] * t; l = sm(f_(22, 5, .7), 1.2, 2.1) * (.4 + .6 * sm(f_(90, 2), -.3, .9)); C *= (1 - .20 * l)[..., None]
-    mo = np.array(base) / 255 * [1.0, .965, .91] * ((dark + .10 * (fl - .5)) * (1 + .05 * f_(40, 2) + .035 * grit))[..., None]; C = C * stone[..., None] + mo * (1 - stone[..., None]); cav = np.clip(wb(H, 9) - H, 0, .3); C = C * (1 - .75 * cav)[..., None]
+    mo = np.array(base) / 255 * [1.0, .985, .95] * ((dark - .16 * (1 - fl)) * (1 + .05 * f_(40, 2) + .035 * grit))[..., None]; C = C * stone[..., None] + mo * (1 - stone[..., None]); cav = np.clip(wb(H, 9) - H, 0, .3); C = C * (1 - (.75 if dark > 1 else 1.1) * cav)[..., None]
     return C.clip(0, 1), H.clip(0, 1), .94 + 0 * H
 def rubble(): return coursed(11, 4.8, h=(.13, .235))
 def basalt():
@@ -145,7 +145,7 @@ def weave():
 def fresco():
     R = np.random.default_rng(19); yy, xx = np.mgrid[:N, :N] / N; f = fb(R, 50, 6, .6); g = fb(R, 3, 3); br = cv2.GaussianBlur(R.random((N, N)).astype(np.float32), (0, 0), sigmaX=30, sigmaY=1.5); br = (br - br.mean()) / br.std(); wob = .0015 * fb(R, 40, 3); d = np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) + wob
     C = np.ones((N, N, 3)) * np.array([128, 46, 32]) / 255; C = np.where((d < .118)[..., None], np.array([222, 204, 164]) / 255, C); C = np.where((d < .108)[..., None], np.array([172, 122, 58]) / 255, C); C = np.where((d < .034)[..., None], np.array([222, 204, 164]) / 255, C); C = np.where((d < .026)[..., None], np.array([54, 44, 40]) / 255, C)
-    C = C * (1 + .07 * f + .03 * g + .05 * br)[..., None]; w = sm(fb(R, 40, 6, .7), 1.5, 1.8)[..., None]; C = C * (1 - w * .75) + w * .75 * np.array([.74, .68, .58]) * (1 + .04 * g)[..., None]; k = cracks(R, 30, .008, .04) * sm(fb(R, 80, 2), 0, 1); return C * (1 - .3 * k[..., None]), .5 + .02 * f - .05 * k - .05 * w[..., 0], .62 + .10 * w[..., 0] + .03 * f
+    C = C * (1 + .07 * f + .03 * g + .05 * br)[..., None]; w = sm(fb(R, 40, 6, .7), 2.3, 2.7)[..., None] * .6; C = C * (1 - w * .75) + w * .75 * np.array([.74, .68, .58]) * (1 + .04 * g)[..., None]; k = cracks(R, 30, .008, .04) * sm(fb(R, 80, 2), 0, 1); return C * (1 - .3 * k[..., None]), .5 + .02 * f - .05 * k - .05 * w[..., 0], .62 + .10 * w[..., 0] + .03 * f
 def marble():
     R = np.random.default_rng(20); yy, xx = np.mgrid[:N, :N]; t = N // 4; i, j = xx // t, yy // t; c = (i + j) % 2; e = np.minimum(np.minimum(xx % t, t - 1 - xx % t), np.minimum(yy % t, t - 1 - yy % t)); gap = 1 - sm(e, 1, 4); A = photo("limestone_3"); B = photo("flagstone_5"); tone = R.normal(0, .05, 16)[(j * 4 + i)]
     C = np.where(c[..., None] == 1, A / A.mean((0, 1)) * np.array([186, 172, 148]) / 255, B / B.mean((0, 1)) * np.array([66, 62, 60]) / 255) * (1 + tone + .03 * fb(R, 40, 4))[..., None]; return C * (1 - .6 * gap[..., None]), .5 - .1 * gap + .01 * tone, .34 + .3 * gap + .06 * fb(R, 30, 5) + 0 * e

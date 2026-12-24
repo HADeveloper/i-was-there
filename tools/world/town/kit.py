@@ -62,6 +62,7 @@ def add(mat, P, F, UV, N=None, tint=1., keepN=.0):
         N = unit(N)
     T = np.broadcast_to(np.asarray(tint, float).reshape(-1, 1) if np.ndim(tint) == 1 and len(tint) != 3 else np.asarray(tint, float), (len(P), 3))
     WP = toworld(P); T = T * (1 + .16 * fbm(WP * .37)[:, None])   # large soft stains so no two walls match
+    if mat == "fresco": T = T * (1 + .30 * fbm(WP * .9 + 3, 3)[:, None])      # smoke and fading, different on every panel
     ly = P[:, 1] - WEAR["y0"]; n1 = fbm(WP * .8 + 40, 3); n2 = fbm(WP * 2.3 + 9, 2); w = np.zeros((len(P), 4))
     if mat == "rubble": w[:, 0] = np.clip(WEAR["plaster"] + 1.1 * n1 + .35 * n2 + .35 * np.clip((ly - 1.2) / 2, -.5, .6), 0, 1)          # plaster survives high up, falls off low down
     if mat in ("rubble", "limestone", "plaster", "basalt", "planks"): w[:, 1] = np.clip(np.exp(-np.maximum(ly, 0) / .34) * (.85 + .9 * n2) , 0, 1)       # splashed and damp at the foot
@@ -104,7 +105,7 @@ def ring(mat, pts, y0, y1, holes=(), cell=.16, depth=.05, wob=.035, batter=.012,
             flatn = np.array([nn[0], 0, nn[1]]); N = unit(unit(N) * (1 - soft) + flatn * soft)
             add(mat, P, F, uv, N, tint)
         for _, u0, u1, v0, v1 in hs:      # the depth of the wall round an opening
-            iu = np.where((U > u0 - 1e-6) & (U < u1 + 1e-6))[0]; iv = np.where((V > v0 - 1e-6) & (V < v1 + 1e-6))[0]
+            iu = np.where((U > u0 - 2e-4) & (U < u1 + 2e-4))[0]; iv = np.where((V > v0 - 2e-4) & (V < v1 + 2e-4))[0]
             if thick:
                 for idx, fl in ((P[iv][:, iu[0]], True), (P[iv][:, iu[-1]], False), (P[iv[-1]][iu], True), (P[iv[0]][iu], False)):
                     e = np.asarray(idx); m = 5; S = np.linspace(0, 1, m); Q = e[None] + S[:, None, None] * np.array([-nn[0], 0, -nn[1]]) * thick; Q = Q
