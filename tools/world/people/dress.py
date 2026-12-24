@@ -24,13 +24,13 @@ LOOKS = {   # clothes set, tunic, second cloth, belt; colours as the eye sees th
  'ardavan': dict(own=True, plain=True, set='levite', end=True, folds=1.6, T=(.155, .20, .32), clavi=((.62, .46, .18), .075, .013), S=(.60, .53, .41), stripe=('S', (.16, .20, .33), [(.03, .012), (.055, .004), (.07, .004)]), belt=(.60, .44, .18), sash=True, h=1.74, pleat=.9),
  'mihran': dict(own=True, plain=True, set='stout', end=True, folds=1.6, hair=True, T=(.40, .125, .095), clavi=((.64, .48, .20), .085, .014), S=(.50, .335, .125), stripe=('S', (.33, .09, .08), [(.03, .010), (.052, .005), (.07, .005)]), belt=(.22, .13, .09), sash=True, h=1.70, pleat=1.1),
  'priest': dict(own=True, plain=True, set='levite', folds=1.5, T=(.76, .73, .66), S=(.70, .66, .58), stripe=('S', (.20, .25, .42), [(.03, .006), (.045, .006)]), belt=(.38, .16, .20), sash=True, h=1.72, pleat=1.25),
- 'man_a': dict(set='man', own=True, T=(.52, .45, .35), S=(.27, .195, .135), belt=(.40, .32, .23), h=1.7),
- 'woman_a': dict(set='woman', own=True, hood=True, T=(.33, .185, .13), S=(.55, .49, .40), belt=(.42, .35, .26), h=1.58),
- 'man_b': dict(set='youth', own=True, hair=True, T=(.54, .47, .37), S=(.29, .275, .26), belt=(.42, .34, .25), h=1.72),
- 'woman_b': dict(set='crone', own=True, hood=True, T=(.21, .235, .27), S=(.085, .08, .08), belt=None, h=1.5),
- 'traveller_a': dict(set='youth', own=True, T=(.50, .35, .16), S=(.42, .29, .135), belt=(.22, .15, .10), h=1.74),
- 'traveller_b': dict(set='man', own=True, T=(.235, .23, .15), S=(.19, .185, .125), belt=(.30, .21, .14), h=1.72),
- 'guard': dict(set='youth', own=True, T=(.33, .09, .07), S=(.22, .14, .09), belt=(.16, .10, .07), h=1.78)}
+ 'man_a': dict(own=True, plain=True, set='joseph', end=True, folds=1.6, T=(.50, .44, .35), C=(.215, .15, .105), stripe=('C', (.40, .31, .22), [(.03, .006), (.05, .006), (.07, .006)]), belt=(.40, .32, .23), h=1.71, pleat=1.25),
+ 'woman_a': dict(own=True, plain=True, set='mary', end=True, folds=1.6, hood=True, T=(.29, .175, .135), S=(.52, .465, .385), belt=(.42, .35, .26), h=1.60, pleat=.95),
+ 'man_b': dict(own=True, plain=True, set='joseph', end=True, folds=1.5, hair=True, T=(.56, .49, .39), C=(.27, .26, .245), belt=(.42, .34, .25), h=1.76, pleat=.85),
+ 'woman_b': dict(own=True, plain=True, set='elder', end=True, folds=1.6, hood=True, T=(.21, .235, .27), S=(.105, .10, .10), belt=None, h=1.50),
+ 'traveller_a': dict(own=True, plain=True, set='joseph', end=True, folds=1.7, T=(.47, .315, .13), clavi=((.23, .13, .08), .085, .010), C=(.43, .375, .29), stripe=('C', (.38, .15, .09), [(.03, .010), (.06, .005)]), belt=(.22, .15, .10), h=1.77, pleat=1.1),
+ 'traveller_b': dict(own=True, plain=True, set='levite', end=True, folds=1.6, T=(.30, .255, .18), S=(.185, .20, .125), stripe=('S', (.40, .34, .22), [(.03, .005), (.045, .005)]), belt=(.30, .21, .14), h=1.70),
+ 'guard': dict(own=True, plain=True, set='king', folds=1.5, T=(.235, .06, .06), C=(.30, .26, .20), belt=(.13, .085, .055), sash=True, pin=(.50, .36, .16), h=1.80, pleat=1.2)}
 np.seterr(invalid="ignore"); _seg = None
 
 
@@ -288,6 +288,7 @@ def make(id_):
             arm = sleeves(V, F, L)
             if q != 'T' and look['set'] in WRAPS: S_, E_ = np.array(L['shoulder']), np.array(L['elbow']); ax_ = S_[0] + (S_[1] - V[:, 1]) * (E_[0] - S_[0]) / (S_[1] - E_[1]); arm = arm * sm(ax_ - .125, ax_ - .075, np.abs(V[:, 0])) * sm(E_[1] - .10, E_[1] - .03, V[:, 1])      # only its sleeves go with the arms
             V = slope(V, L)
+            if look['set'] in WRAPS and not look.get('hood') and M[152, 1] - HV[:, 1].min() > .05: nk_ = np.array(L['neck']); V[:, 1] -= .052 * sm(.21, .08, np.hypot(V[:, 0], V[:, 2] - nk_[2])) * sm(-.03, .05, V[:, 2] - nk_[2]) * sm(nk_[1] - .17, nk_[1] - .03, V[:, 1])      # room for a long beard
             if look['set'] == 'angel': t_ = sm(.62, .05, V[:, 1]); V = np.c_[V[:, 0] * (1 + .20 * t_), V[:, 1] - .050 * t_, V[:, 2] * (1 + .30 * t_) + .012 * t_]; V[:, 1] = np.maximum(V[:, 1], .006)      # his robe comes down over the feet and lies on the ground
             if look.get('belt') and (q == 'T' or (q == 'C' and look['set'] not in WRAPS)): V = cinch(V, belt, h0, look.get('waist', .84), arm)
             V = folds(V, F, q, L, belt, hem, h0, arm, sum(map(ord, id_)) % 50, look.get('folds', 1.) if q != 'T' else min(1.15, look.get('folds', 1.)), look.get('pleat', 1.), look['set'] in WRAPS); kd = 1.
@@ -320,8 +321,11 @@ def make(id_):
         hk = np.minimum(np.median(HC[(HV[:, 1] > L['eyey'] + .02) & (HV[:, 2] < np.median(HV[:, 2]))], 0), .2); KC = np.tile(hk, (len(KV), 1)) * (.8 + .5 * (wob.reshape(-1, 1) - .85) / .3); cord = np.abs(KV[:, 1] - (yk - .2 * .07)) < .008; KC[cord] = [.33, .26, .18]; layers.append(['knot', KV, KF, KC, 0, 2])
     if not look.get('hood') and not look.get('bound'):           # a beard lies on the clothes, never under them
         wv, wn = [np.vstack(x) for x in zip(*[(l[1], head.normals(l[1], l[2])) for l in layers if l[0] in ('tunic', 'shawl', 'cloak')])]; q_ = (HV[:, 1] < M[152, 1] + .02) & (HV[:, 2] > L['neck'][2] + .03) & (np.abs(HV[:, 0]) < .10); wt = cKDTree(wv); hE = trimesh.Trimesh(HV, HF, process=False).edges_unique
-        for _ in range(4):
-            ds, i_ = wt.query(HV, 4); sd = np.einsum('ijk,ijk->ij', HV[:, None] - wv[i_], wn[i_]).min(1); need = np.where(q_ & (ds[:, 0] < .09), np.clip(.007 - sd, 0, .035), 0); need = np.maximum(need, gaussian_free(need, hE, 25) * 1.3 * (HV[:, 1] < M[152, 1] + .01)); HV = HV + np.c_[need * 0, need * .15, need]
+        left_ = .034
+        for _ in range(4):                                       # it swings forward from the chin as one piece, just far enough to clear the cloth
+            ds, i_ = wt.query(HV, 4); sd = np.einsum('ijk,ijk->ij', HV[:, None] - wv[i_], wn[i_]).min(1); w_ = sm(M[152, 1] + .012, M[152, 1] - .055, HV[:, 1]) * sm(L['neck'][2] + .0, L['neck'][2] + .05, HV[:, 2]); bad = np.where(q_ & (w_ > .05) & (ds[:, 0] < .09), np.clip(.007 - sd, 0, .035), 0)
+            if not (bad > .001).any(): break
+            D_ = min(left_, .022, float(np.percentile(bad[bad > .001] / w_[bad > .001], 60))); left_ -= D_; HV = HV + np.c_[w_ * 0, w_ * .10 * D_, w_ * D_]
     layers.append(['head', HV, HF, HC, 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
     # soft inner shade for every layer, then samples to paint the light bodies from
     class RawL:
