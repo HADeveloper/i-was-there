@@ -44,7 +44,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
       return { animals: list.map(face), alert(on = true, to) { F.on = on ? 1e-3 : 0; F.fled = false; if (to) F.to.copy(to); for (const b of list) { const w = R(0, .5); setTimeout(() => { b.startle(on); b.look(on ? F.to : null); }, w * 1000); if (!on) b.pose(Math.random() < .55 ? 'lie' : 'stand'); } }, scatter(from) { for (const b of list) { if (Math.random() < .55) flee(b, from ?? F.to, R(.8, 2.4), R(1, 1.9), F); } } };
     },
     prop(kind) {
-      if (kind === 'lamb') { const b = add('lamb', 0, 0, 0), o = new THREE.Group(), tilt = new THREE.Group(); b.settle('held'); b.group.position.set(0, 0, 0); b.meet = false; b.indoor = true; tilt.rotation.set(.1, -Math.PI / 2 - .3, .06); tilt.position.set(.03, -.045, -.02); tilt.add(b.group); o.add(tilt); o.name = 'lamb'; return o; }
+      if (kind === 'lamb') { const b = add('lamb', 0, 0, 0), o = new THREE.Group(), tilt = new THREE.Group(); b.settle('held'); b.group.position.set(0, 0, 0); b.meet = false; b.indoor = true; tilt.rotation.set(.1, -Math.PI / 2 - .3, .06); tilt.position.set(.03, -.045, -.02); tilt.add(b.group); const hold = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .2)); hold.position.y = .06; hold.visible = false; o.add(tilt, hold); o.name = 'lamb'; return o; }
       const p = props.get(kind); if (p) return p.clone(); const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 })); m.position.y = .12; const g = new THREE.Group(); g.add(m); return g;
     },
     update(dt, _t, cam) {

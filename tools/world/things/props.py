@@ -107,8 +107,15 @@ def trough():
     s = []; r = np.random.default_rng(1)
     for i in range(170): x, z, a = r.uniform(-.40, .40), r.uniform(-.165, .165), r.uniform(0, 3.14); L = r.uniform(.05, .13); y = .24 + r.uniform(0, .07); s.append(paint(tube([(x - L * math.cos(a), y, z - L * math.sin(a) * .5), (x, y + .02, z), (x + L * math.cos(a), y - .01, z + L * math.sin(a) * .5)], .0028), (.38, .28, .12), (.58, .45, .22), 30))
     return join("trough", paint(o, *stone, 9, .014), paint(blob([((x * .1, .21, 0), (.1, .055, .17)) for x in range(-3, 4)], .02, 3), (.24, .17, .07), (.42, .31, .14), 50, .01), *s)
+def cloth():                                                               # folded strips of plain linen, one end hanging loose
+    b = []
+    for i in range(7):
+        o = box(.006 * math.sin(i * 2.1), .008 + i * .0135, .004 * math.cos(i * 1.7), .21 - .006 * (i % 3), .0125, .15 - .008 * (i % 2), 10, .005)
+        for v in o.data.vertices: v.co.z += .004 * noise.noise(v.co * 16 + Vector((i, 0, 0))) + (.006 * max(0, abs(v.co.x) / .1 - .75) * -1); v.co.x += .003 * noise.noise(v.co * 30)
+        b.append(paint(o, *linen, 60, .0006, (1, 1, 1), extra=lambda x, y, z, c: [v * (.88 + .12 * math.sin(x * 1500) * math.sin(z * 1500)) for v in c], dark=.25))
+    return join("cloth", *b)
 out = []
-for f in (jar, bowl, lamp, staff, basket, loaf, stool, table, tablet, quern, sack, waterskin, chest, babe, child, trough):
+for f in (cloth, jar, bowl, lamp, staff, basket, loaf, stool, table, tablet, quern, sack, waterskin, chest, babe, child, trough):
     n = f.__name__; p = f"{real}/{n}.glb"
     if os.path.exists(p): was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); new = [o for o in bpy.data.objects if o not in was]; o = [x for x in new if x.type == "MESH"][0]; act(o); bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM"); bpy.ops.object.transform_apply(); o.name = o.data.name = n; [bpy.data.objects.remove(x) for x in new if x is not o]
     else: o = f(); m = o.modifiers.new("t", "TRIANGULATE"); act(o); bpy.ops.object.modifier_apply(modifier="t"); k = len(o.data.polygons); lim = 7000; (setattr(o.modifiers.new("d", "DECIMATE"), "ratio", lim / k), bpy.ops.object.modifier_apply(modifier="d")) if k > lim else 0
