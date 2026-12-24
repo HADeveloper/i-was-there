@@ -17,6 +17,7 @@ await p.evaluate(({ what, kind, dist }) => {
   if (what === 'one') [0, 1, 2].forEach(i => { const n = T.animal(kind, at((i - 1) * dist * .8, dist + (i === 1 ? .2 : 0)), [-1.45, Math.PI + .5, 2.2][i]); n.pose(i === 2 ? 'lie' : 'stand'); zoo.push(n); });
   if (what === 'fire') { const [x, z] = at(0, dist); w.land.fire(w.camera.position.clone().set(x, w.land.height(x, z), z), 1).set(1); }
   if (what === 'held') { const h = T.prop('lamb'); h.position.set(.02, -.165, -.56); w.held.add(h); }
+  if (what === 'close') kind.split(',').forEach((k, i, l) => { const o = T.prop(k); o.position.set((i - (l.length - 1) / 2) * .34, k === 'child' ? -.34 : -.16, -dist); o.rotation.set(+(window.tip = .3), .5 * (i % 2 ? -1 : 1), 0); if (l.length === 1) o.rotation.set(k === 'child' ? 0 : .5, k === 'child' ? +tip : 0, 0); w.held.add(o); });
   if (what === 'props') T.ids.forEach((k, i) => { const o = T.prop(k); const [x, z] = at((i % 8 - 3.5) * .62, 2.1 + (i >> 3) * .9); o.position.set(x, w.land.height(x, z), z); w.scene.add(o); });
 }, { what, kind, dist });
 const N = +o('n', what === 'walk' || what === 'run' || what === 'down' ? 6 : what === 'flock' ? 3 : 1), gap = +o('gap', what === 'walk' ? 350 : what === 'run' ? 160 : what === 'down' ? 700 : 4000); await p.waitForTimeout(+o('wait', what === 'lie' ? 6000 : 1500)); for (let i = 0; i < N; i++) { await shot(i); await p.waitForTimeout(gap); }

@@ -20,13 +20,23 @@ const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .4, curl: 11 },
   camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 6.5 },
 };
+/** The young child looks at you: his eyes first, then his head, and now and then away for a moment, as small children do. */
+function child(o: THREE.Object3D) {
+  const head = o.getObjectByName('child_head') as THREE.Mesh, eyes = ['L', 'R'].map(k => o.getObjectByName('child_eye' + k)!), v = new THREE.Vector3(), at = new THREE.Vector3(); if (!head) return o; let last = 0, yaw = 0, pitch = 0, ey = 0, ep = 0, away = 0, next = 6; const C = THREE.MathUtils.clamp;
+  let any: THREE.Mesh | null = null; head.traverse(m => { any ??= (m as THREE.Mesh).isMesh ? m as THREE.Mesh : null; }); if (any) (any as THREE.Mesh).onBeforeRender = (_r, _s, cam) => {
+    const now = performance.now() / 1000, dt = last ? Math.min(.1, now - last) : 0; if (last && dt < .004) return; last = now; next -= dt; if (next < 0) { away = away ? 0 : (Math.random() - .5) * 1.1; next = away ? .9 + Math.random() : 5 + Math.random() * 5; }
+    o.worldToLocal(at.copy(cam.getWorldPosition(v))).sub(head.position); const Y = C(Math.atan2(at.x, at.z) + away, -.9, .9), P = C(-Math.atan2(at.y - .07, Math.hypot(at.x, at.z)) + (away ? .2 : 0), -.55, .5), k = 1 - Math.exp(-dt * 2.6), q = 1 - Math.exp(-dt * 14);
+    yaw += (Y * .78 - yaw) * k; pitch += (P * .75 - pitch) * k; ey += (C(Y - yaw, -.42, .42) - ey) * q; ep += (C(P - pitch, -.25, .3) - ep) * q; head.rotation.set(pitch, yaw, Math.sin(now * .37) * .035, 'YXZ'); for (const e of eyes) e?.rotation.set(ep, ey, 0, 'YXZ');
+  };
+  return o;
+}
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x - s.x, dz = z - s.z; if (s.r !== undefined) return Math.hypot(dx, dz) < s.r + pad; const c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = dx * c - dz * n, b = dx * n + dz * c; return Math.abs(a) < s.w / 2 + pad && Math.abs(b) < s.d / 2 + pad; };
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
   await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
-    new GLTFLoader().loadAsync(`${url}props.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn('props missing', e)), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
+    ...['props', 'close'].map(n => new GLTFLoader().loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   // the rooms under a roof, and how high their floors are: an animal stands on that floor and takes the room's light, whatever the hill beneath it does
   const rooms = await fetch(`${ctx.base}world/town/town.json`).then(r => r.json()).then((D: { rooms: Record<string, number[]>; floors: { x: number; z: number; y: number }[] }) => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
   const roof = (x: number, z: number) => rooms.find(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.yaw), n = Math.sin(r.yaw); return Math.abs(dx * c - dz * n) < r.w / 2 && Math.abs(dx * n + dz * c) < r.d / 2; });
@@ -55,7 +65,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
     },
     prop(kind) {
       if (kind === 'lamb' && held) return held();
-      const p = props.get(kind); if (p) return p.clone(); const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 })); m.position.y = .12; const g = new THREE.Group(); g.add(m); return g;
+      const p = props.get(kind); if (p && kind === 'child') return child(p.clone()); if (p) return p.clone(); const m = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 })); m.position.y = .12; const g = new THREE.Group(); g.add(m); return g;
     },
     update(dt, _t, cam) {
       frame++; cam.getWorldPosition(eye); feet.copy(eye); feet.y -= 1.4; frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); herds.forEach(h => h.begin()); patch.count = 0;
