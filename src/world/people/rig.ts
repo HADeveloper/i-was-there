@@ -101,7 +101,7 @@ export class Rig implements Person {
       if (this.faceAt) { const dx = this.faceAt.x - this.x, dz = this.faceAt.z - this.z; if (dx * dx + dz * dz > .04) { const g = Math.atan2(-dx, -dz); if (Math.abs(wrap(g - this.yaw)) > (this.yawGoal === null ? .5 : .05)) this.yawGoal = g; } }
       const off = this.yawGoal === null ? 0 : wrap(this.yawGoal - this.yaw); this.yawV = damp(this.yawV, clamp(off * 3, -2.2, 2.2), 7, dt); this.yaw += this.yawV * dt; if (this.yawGoal !== null && Math.abs(off) < .02) { if (this.faceAt) this.yawGoal = null; }
     }
-    this.speed = want > this.speed ? Math.min(want, this.speed + 1.5 * dt) : Math.max(want, this.speed - 2.6 * dt); if (!this.path && this.speed < .03) this.speed = 0;
+    this.speed = want > this.speed ? Math.min(want, this.speed + (this.goSpeed > 2.5 ? 5 : 1.5) * dt) : Math.max(want, this.speed - 2.6 * dt); if (!this.path && this.speed < .03) this.speed = 0;
     this.vx = -Math.sin(this.yaw) * this.speed; this.vz = -Math.cos(this.yaw) * this.speed; this.x += this.vx * dt; this.z += this.vz * dt;
     this.walkK = damp(this.walkK, this.speed > .08 ? clamp(this.speed / .8, .25, 1.25) : 0, this.speed > .08 ? 6 : 5, dt);
     const g = this.fixedY ?? this.ground(this.x, this.z); this.y = this.first ? g : damp(this.y, g, 14, dt);

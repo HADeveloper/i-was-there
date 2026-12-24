@@ -100,9 +100,14 @@ export class Director {
     const w = this.w, p = w.at(r.at, this.place); if (r.y) p.y += r.y; let who = w.cast.get(id); const yaw = this.yaw(p, r.face ?? 'you'); this.roles.set(id, r);
     if (!who) { who = await w.people.add(id, [p.x, p.z], yaw, p.y); if (this.stopped) { w.people.remove(who); return; } w.cast.set(id, who); who.pose(r.pose || 'stand', 0); }
     else if (cut) { const q = who as Person & { place?(at: [number, number], yaw: number, y?: number): void }; if (q.place) q.place([p.x, p.z], yaw, p.y); else who.group.position.copy(p); who.pose(r.pose || 'stand', 0); }
-    else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([...(r.via || []).map(v => { const q = w.at(v, this.place); return [q.x, q.z] as [number, number]; }), [p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
+    else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; this.catchUp(me, p); me.pose('stand', .6); me.walkTo([...(r.via || []).map(v => { const q = w.at(v, this.place); return [q.x, q.z] as [number, number]; }), [p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
     else who.pose(r.pose || 'stand', .9);
     if (r.light) (w.land as unknown as { angel?: THREE.Vector3 }).angel?.copy(p).setY(p.y + 1.2); who.light(r.light || 0); if (r.light && this.w.time !== 'glory') { this.halo?.remove(); this.halo = w.lights.add(p.clone().setY(p.y + 1.7), 0xffdca8, 9 * r.light, .04, 14); } this.facing(id, r); if (r.go) { const q = w.at(r.go, this.place), me = who; me.face(null); me.look(null); setTimeout(() => { if (this.roles.get(id) === r) me.walkTo([[q.x, q.z]], .85); }, 1800); }
+  }
+  /** Someone who should be at your side but fell far behind, out of sight, comes up from just behind you. */
+  private catchUp(who: Person, to: THREE.Vector3) {
+    const w = this.w, me = who as Person & { place?(at: [number, number], yaw: number, y?: number): void }, p = who.group.position, d = p.clone().sub(w.head), far = d.length(), g = w.gaze.setY(0).normalize(); if (far < 9 || w.dist(to) > 9 || (far < 45 && d.setY(0).normalize().dot(g) > .55)) return;
+    const q = w.feet.clone().addScaledVector(g, -1.7), y = w.ground.height(q.x, q.z, w.feet.y + .6); if (Math.abs(y - w.feet.y) > .8) q.copy(to); if (me.place) me.place([q.x, q.z], Math.atan2(q.x - to.x, q.z - to.z), Math.abs(y - w.feet.y) > .8 ? to.y : y); else p.copy(q);
   }
   private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
 
@@ -111,7 +116,7 @@ export class Director {
     if (this.journey && !['say', 'think', 'narr', 'music', 'sfx', 'wait'].includes(b.t)) { const j = this.journey; await j; this.journey = null; }
     switch (b.t) {
       case 'shot': { const s = this.g.shots[b.to!]; if (b.how === 'walk' && s) await this.ahead(s); if (b.how === 'walk' && s?.goal) await this.goto(s.goal, s.ask || 'Go on', s.r); await this.stage(b.to!, b.how || 'cut'); return this.sleep(.15); }
-      case 'say': case 'narr': case 'think': return this.line(b);
+      case 'say': case 'narr': case 'think': if (b.shot && b.shot !== this.shot && this.g.shots[b.shot] && !this.journey) { await this.stage(b.shot, 'walk'); if (this.g.shots[b.shot].doors) await this.sleep(.9); } return this.line(b);
       case 'wait': return this.sleep(b.s || 1);
       case 'music': this.snd.music(b.id!, b.id === 'none' ? .5 : 1); return;
       case 'sfx': this.snd.sfx(b.id!); if (/fall|thunder|shout|crash|glory_hit/.test(b.id!)) this.w.jolt(.8); return;
@@ -131,6 +136,7 @@ export class Director {
   }
   private async line(b: Beat) {
     const w = this.w, say = b.t === 'say', you = b.who === 'you' || b.t === 'think', who = say && !you ? w.cast.get(b.who!) : undefined, role = who && this.roles.get(b.who!);
+    if (who && role && !this.journey) this.catchUp(who, w.at(role.at, this.place));
     if (who && !(role?.light) && !this.journey && w.dist(who.group.position) > 7.5) await this.goto('@' + b.who, `Go to ${this.S.cast[b.who!].name}`, 3.6);
     if (who) { this.speaker = who; const others = [...w.cast.values()].filter(p => p !== who); others.forEach(p => p.look(who.group.position.clone().setY(who.group.position.y + 1.5))); if (Math.random() < .55) who.gesture(/\?/.test(b.text!) ? 'open_hands' : /\b(Go|There|up there|Look)\b/.test(b.text!) ? 'point' : 'nod'); }
     this.hud.line({ kind: say ? 'say' : b.t as 'narr', who: say ? this.S.cast[b.who!]?.name : undefined, text: b.text!, src: b.src }); const t0 = this.t, min = .9 + b.text!.length * .048; let over = -1;
@@ -155,9 +161,11 @@ export class Director {
   }
   private travel(b: Beat, t: NonNullable<Set['travel']>): Promise<void> {
     const w = this.w, pts = (typeof t.path === 'string' ? w.road(t.path) : (t.path || []).map(p => { const q = w.at(p, this.place); return [q.x, q.z] as [number, number]; })), end = w.at(t.goal, this.g.shots[b.to!]?.place ?? this.place); w.pace = t.run ? 1.3 : 1; this.hud.say(b.ask!, HINT.row[w.ctl.touch ? 1 : 0]); let n = 0;
-    (t.with || []).forEach(async (id, i) => { const p = w.cast.get(id); if (!p) return; p.face(null); p.pose('stand', .4); const o = (i - .5) * 1.5; try { for (const [x, z] of [...pts, [end.x, end.z] as [number, number]]) { await p.walkTo([[x + o * .6, z + o]], t.run ? 4.3 - i * .35 : 1.5); await this.until(() => w.dist(p.group.position) < 13 ? undefined : wait); } } catch { /* the story was left */ } });
+    // Friends keep just ahead of you, one on each side, however fast you go.
+    const crew = (t.with || []).map(id => w.cast.get(id)).filter(p => !!p) as Person[], side = [-1.35, 1.6, -2.6, 2.9]; let beatAt = 0; crew.forEach(p => { p.face(null); p.look(null); p.pose('stand', .4); });
+    const keep = (dt: number) => { if ((beatAt -= dt) > 0) return; beatAt = .3; const to = this.marker.pos, dx = to.x - w.feet.x, dz = to.z - w.feet.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L, home = w.dist(end); const reach = Math.min(18, Math.max(1, home - 6)); crew.forEach((p, k) => { const lead = Math.min(4.2 + k * 1.5, Math.max(1.2, home - 1.5)), x = w.feet.x + fx * (lead + reach) - fz * side[k], z = w.feet.z + fz * (lead + reach) + fx * side[k], me = p as Person & { place?(at: [number, number], yaw: number, y?: number): void }, ahead = (p.group.position.x - w.feet.x) * fx + (p.group.position.z - w.feet.z) * fz; if (ahead < -5 && me.place) { const bx = w.feet.x - fx * 2 - fz * side[k], bz = w.feet.z - fz * 2 + fx * side[k]; me.place([bx, bz], Math.atan2(-fx, -fz), w.land.height(bx, bz)); (p as unknown as { speed: number }).speed = w.speed; } const v = w.speed + (lead - ahead) * .7; if (v > .5) p.walkTo([[x, z]], Math.min(7, Math.max(1, v))).catch(() => {}); }); };
     this.marker.kind = 'go'; this.marker.on = true; let i = 0;
-    return this.until(dt => { n += dt; if (n > 6) this.hud.say(); while (i < pts.length && (Math.hypot(pts[i][0] - w.feet.x, pts[i][1] - w.feet.z) < 9 || Math.hypot(pts[i][0] - end.x, pts[i][1] - end.z) > Math.hypot(w.feet.x - end.x, w.feet.z - end.z))) i++; const q = i < pts.length ? new THREE.Vector3(pts[i][0], w.land.height(pts[i][0], pts[i][1]), pts[i][1]) : end; this.marker.pos.copy(q).y += 2; return w.dist(end) < (t.r ?? 4) ? undefined : wait; }).finally(() => { this.marker.on = false; w.pace = 1; this.hud.say(); }).then(async () => { if (b.to) await this.stage(b.to, 'walk'); });
+    return this.until(dt => { n += dt; keep(dt); if (n > 6) this.hud.say(); while (i < pts.length && (Math.hypot(pts[i][0] - w.feet.x, pts[i][1] - w.feet.z) < 9 || Math.hypot(pts[i][0] - end.x, pts[i][1] - end.z) > Math.hypot(w.feet.x - end.x, w.feet.z - end.z))) i++; const q = i < pts.length ? new THREE.Vector3(pts[i][0], w.land.height(pts[i][0], pts[i][1]), pts[i][1]) : end; this.marker.pos.copy(q).y += 2; return w.dist(end) < (t.r ?? 4) ? undefined : wait; }).finally(() => { this.marker.on = false; w.pace = 1; this.hud.say(); }).then(async () => { if (b.to) await this.stage(b.to, 'walk'); });
   }
 
   // Hands -----------------------------------------------------------------------------------------------------
