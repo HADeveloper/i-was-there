@@ -1,5 +1,12 @@
 { "shots": [
-  { "name": "town", "story": "road", "beat": 24, "wait": 6, "secs": 5, "eye": [["guest_door", 5.5, 9, 3.2], ["guest_door", 3.2, 7, 2.2]], "look": [["guest_door", 0, 0, 1.7]], "fov": 38 },
-  { "name": "fire", "story": "shepherd", "beat": 2, "wait": 5, "secs": 5, "eye": [[-1.6, 4.6, 1.0], [-0.4, 4.0, 1.15]], "look": [[0, 0, 0.8]], "fov": 40 },
-  { "name": "manger", "story": "shepherd", "beat": 60, "wait": 7, "secs": 6, "eye": [["manger", -1.9, 2.4, 1.35], ["manger", -0.8, 1.5, 1.05]], "look": [["manger", 0.35, 0, 0.62]], "fov": [42, 34] }
+  { "name": "01-hills", "story": "shepherd", "beat": 2, "wait": 5, "secs": 4.5, "eye": [[-7, 13, 3.4], [-4.5, 11.5, 2.8]], "look": [[-1, -6, 1.5]], "fov": 36 },
+  { "name": "02-fire", "story": "shepherd", "beat": 2, "wait": 5, "secs": 4.5, "eye": [[-1.6, 4.6, 1.0], [-0.4, 3.8, 1.15]], "look": [[0, 0, 0.8]], "fov": 40 },
+  { "name": "03-lamb", "story": "shepherd", "beat": 2, "wait": 5, "secs": 3, "eye": [["@shimon", -0.2, 1.7, 1.25], ["@shimon", 0.1, 1.5, 1.25]], "look": [["@shimon", 0, 0, 1.12]], "fov": 34 },
+  { "name": "04-angel", "story": "shepherd", "beat": 28, "wait": 7, "secs": 5, "eye": [[-0.9, -3.4, 1.2], [-0.5, -2.2, 1.35]], "look": [[0.5, 8.5, 1.5]], "fov": 42 },
+  { "name": "05-host", "story": "shepherd", "beat": 36, "wait": 12, "secs": 6, "eye": [[-0.6, -4.5, 0.9], [-0.4, -3.6, 1.0]], "look": [[0.5, 8.5, 2.4], [0.5, 8.5, 7.5]], "fov": [60, 68] },
+  { "name": "06-inn", "story": "road", "beat": 24, "wait": 6, "secs": 4, "eye": [["guest_door", 5.5, 9, 2.4], ["guest_door", 4.0, 7.4, 1.9]], "look": [["guest_door", 0.4, 1, 1.5]], "fov": 36 },
+  { "name": "07-star", "story": "star", "beat": 2, "wait": 6, "secs": 5, "eye": [[1.5, 8.5, 1.3], [0.6, 6.5, 1.5]], "look": [[0, -6, 4.2]], "fov": 48 },
+  { "name": "08-herod", "story": "star", "beat": 20, "wait": 8, "secs": 3.5, "eye": [["@herod", 0.8, 3.1, 1.2], ["@herod", 0.4, 2.0, 1.3]], "look": [["@herod", 0, 0, 1.3]], "fov": 36 },
+  { "name": "09-mary", "story": "shepherd", "beat": 60, "wait": 7, "secs": 5, "eye": [["manger", -0.9, 1.3, 1.0], ["manger", -0.4, 1.0, 0.95]], "look": [["manger", 0.75, 0, 0.75]], "fov": 34 },
+  { "name": "10-manger", "story": "shepherd", "beat": 60, "wait": 7, "secs": 7, "eye": [["manger", -1.3, 1.9, 1.5], ["manger", -1.9, 3.0, 1.55]], "look": [["manger", 0.3, 0, 0.6]], "fov": [36, 42] }
 ] }
