@@ -11,7 +11,7 @@ type At = string | (string | number)[];
 type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: At; via?: At[]; light?: number };
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
-  fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; /** look up this far (radians) while nobody touches the controls */ tilt?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
+  fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; /** look up this far (radians) while nobody touches the controls */ tilt?: number; /** what your eyes drift to while nobody touches the controls */ gaze?: At; gazeY?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
   goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; lead?: string[]; child?: string | null; prop?: Record<string, string | null>;
 };
 export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
@@ -33,13 +33,23 @@ export class Director {
     this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
   }
   /** Leans in a little, as attention does, while you stand and look at whoever is talking. */
-  private tilt = 0;
+  private tilt = 0; private see: THREE.Vector3 | null = null; private key: { pos: THREE.Vector3; set(v: number): void; remove(): void } | null = null; private keyed = 0;
+  /** As on a film set: whoever speaks in poor light gets a small soft lamp just off your shoulder, unless a fire or lamp already does it. */
+  private keylight(dt: number, who: Person | null) {
+    const w = this.w, level = ({ dusk: 1, dawn: .5, night: .55 } as Record<string, number>)[w.time] || 0; let want = 0;
+    if (who && level && !this.roles.get([...w.cast].find(c => c[1] === who)?.[0] || '')?.light) {
+      const p = who.group.position.clone(); p.y += this.tall(who); const to = w.head.clone().sub(p), far = to.length();
+      if (far < 7 && !Object.values(this.g.fires || {}).some(f => w.at(f.at, this.g.place).distanceTo(p) < 4)) { to.y = 0; to.normalize(); p.addScaledVector(to, Math.min(1.25, far * .6)).add(new THREE.Vector3(to.z, 0, -to.x).multiplyScalar(.7)); p.y += .3; want = level; this.key ||= w.lights.add(p, 0xffc892, 1.5, 0, 3.4); if (this.keyed < .03) this.key.pos.copy(p); else this.key.pos.lerp(p, Math.min(1, dt * 4)); }
+    }
+    this.keyed += (want - this.keyed) * Math.min(1, dt * 2.5); if (this.keyed < .01 && !want) { this.key?.remove(); this.key = null; this.keyed = 0; } else this.key?.set(this.keyed);
+  }
   private attend(dt: number, who: Person | null) {
+    this.keylight(dt, who);
     const w = this.w, c = w.ctl; if (c.x || c.z || this.journey) this.lean = 0;
     else if (who && this.base === 1) { const p = who.group.position.clone(); p.y += 1.3; const d = p.sub(w.head), far = d.length(); if (far > 1.7 && d.normalize().dot(w.gaze) > .82) this.lean = 1.6; }
     this.lean = Math.max(0, this.lean - dt); w.zoom = this.lean > 0 ? Math.max(this.base, 1.32) : this.base;
     // Left alone for a moment, your eyes find whoever is speaking.
-    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (this.tilt && this.still > (this.aim.on ? 2.2 : .6) && w.motion >= .5 && !w.r.xr.isPresenting) { const a = w.cast.get('angel')?.group.position, d = a ? Math.atan2(w.head.x - a.x, w.head.z - a.z) - w.yaw : 0, k = Math.min(1, dt * .9); w.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; w.pitch += (this.tilt - w.pitch) * k; return; } if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
+    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if ((this.tilt || this.see) && !this.marker.on && this.still > (this.aim.on ? 2.2 : .6) && w.motion >= .5 && !w.r.xr.isPresenting && !(this.see && who)) { const a = this.see ?? w.cast.get('angel')?.group.position, up = this.see ? Math.atan2(this.see.y - w.head.y, Math.hypot(this.see.x - w.head.x, this.see.z - w.head.z)) : this.tilt, d = a ? Math.atan2(w.head.x - a.x, w.head.z - a.z) - w.yaw : 0, k = Math.min(1, dt * .9); w.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; w.pitch += (up - w.pitch) * k; return; } if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
     const p = who.group.position, h = w.head, far = Math.hypot(p.x - h.x, p.z - h.z); if (far > 14 || far < .5) return; let dy = Math.atan2(h.x - p.x, h.z - p.z) - w.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = Math.atan2(p.y + this.tall(who) - h.y, far) - w.pitch;
     if (Math.hypot(dy, dp) < (this.turn ? .06 : .38)) { this.turn = 0; return; } this.turn = Math.min(1, this.turn + dt * 1.5); const k = this.turn * Math.min(1, dt * 1.8); w.yaw += dy * k; w.pitch += dp * k;
   }
@@ -47,7 +57,7 @@ export class Director {
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
   stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.zoom = 1; this.w.crouch(0); }
-  private clearAll() { this.halo?.remove(); this.halo = null; this.glow?.remove(); this.glow = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
+  private clearAll() { this.key?.remove(); this.key = null; this.keyed = 0; this.halo?.remove(); this.halo = null; this.glow?.remove(); this.glow = null;  for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
     try {
@@ -80,7 +90,7 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    this.tilt = s.tilt || 0; if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host * .3, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    this.tilt = s.tilt || 0; this.see = s.gaze ? w.at(s.gaze, place).clone().add(new THREE.Vector3(0, s.gazeY ?? .9, 0)) : null; if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host * .3, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
     this.small(s, moved);
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
@@ -92,7 +102,7 @@ export class Director {
   private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { if (this.roles.get(id)?.light) { this.halo?.remove(); this.halo = null; } this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
   /** The baby in the manger, the young child with his mother. */
   private small(s: Set, moved: boolean) { const w = this.w;
-    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const q = w.at('manger').clone().add(new THREE.Vector3(.5, .95, .1)); this.glow = w.lights.add(q, 0xffc88e, 3.4, .07, 5); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
+    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); if (!this.glow) { const q = w.at('manger').clone().add(new THREE.Vector3(.5, .95, .1)); this.glow = w.lights.add(q, 0xffb878, 1.5, .07, 4); } } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; this.glow?.remove(); this.glow = null; }
     if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
   }
   /** You are walking to the next place: doors open, and those who go ahead of you go. */

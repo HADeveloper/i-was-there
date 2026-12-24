@@ -1,0 +1,4 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu', '--mute-audio'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+await p.goto('http://localhost:5210/world.html?shot'); await p.waitForFunction('window.__world?.ready', null, { timeout: 45000 });
+console.log(await p.evaluate(() => { const w = __world.w, m = w.at('manger'), y = w.placeYaw('manger'), out = { yaw: y, y: m.y }; for (const k of ['manger_mary', 'manger_joseph', 'manger_in', 'manger_ox', 'manger_donkey', 'jar']) { try { const q = w.at(k), dx = q.x - m.x, dz = q.z - m.z; out[k] = [(dx * Math.cos(y) - dz * Math.sin(y)).toFixed(2), (dx * Math.sin(y) + dz * Math.cos(y)).toFixed(2), (q.y - m.y).toFixed(2)].join(' '); } catch (e) { out[k] = 'none'; } } return JSON.stringify(out); })); await b.close();
