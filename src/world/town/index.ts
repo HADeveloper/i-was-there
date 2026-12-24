@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EARTH, shared } from '../land/ground';
 import type { Ctx, Floor2, Land, Light, Solid, Time, Town } from '../types';
 
@@ -53,7 +54,8 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   function material(r: Rec) {
     if (r.mat === 'glow') { const k = 'glow'; let m = mats.get(k) as THREE.MeshBasicMaterial; if (!m) { m = new THREE.MeshBasicMaterial({ color: 0xffffff }); m.onBeforeCompile = s => { s.uniforms.uGlow = uGlow; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vW; varying vec3 vH;\nvoid main() { vW = uv;').replace('#include <project_vertex>', '#include <project_vertex>\nvH = (modelMatrix * vec4(transformed, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vW; varying vec3 vH; uniform float uGlow;\nvoid main() {').replace('#include <opaque_fragment>', 'float s = sin(vH.x * 1.7 + vH.z * 2.3 + vH.y); vec2 q = vW - vec2(.5 + .34 * s, .08); float g = 1. - smoothstep(.0, .95, length(q * vec2(1., .85))); g *= g * (.75 + .25 * sin(vW.x * 5. + s * 9.) * sin(vW.y * 4. + s * 5.));\noutgoingLight = mix(vec3(.004, .003, .002), vec3(.36, .145, .036) * (.05 + g * (.85 + .5 * s)), uGlow);\n#include <opaque_fragment>'); }; mats.set(k, m); } return m; }
     const room = r.chunk.startsWith('r_'), key = r.mat + '|' + (room ? r.chunk : '') + '|' + r.lamps.join(','); let m = mats.get(key) as THREE.MeshStandardMaterial; if (m) return m;
-    const o = LOOK[r.mat] || {}; m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 1, metalness: o.metal ?? 0, color: o.color ?? 0xffffff, vertexColors: true, side: o.side ?? THREE.FrontSide }); m.shadowSide = THREE.DoubleSide;
+    const o = LOOK[r.mat] || {}; m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 1, metalness: o.metal ?? 0, color: o.color ?? 0xffffff, vertexColors: true, side: o.side ?? (!room && /rubble|limestone|plaster/.test(r.mat) ? THREE.DoubleSide : THREE.FrontSide) });      // outside, a crack between corner stones shows the back of the far wall, not the sky
+    m.shadowSide = THREE.DoubleSide;
     if (r.mat === 'dark') m.color.set(0x0a0806); else { const f = SAME[r.mat] || r.mat; m.map = load(f + '.webp', true); m.normalMap = load(f + '_n.webp', false); m.normalScale.setScalar(o.bump ?? 1); }
     const wall = r.mat === 'rubble', soil = r.mat === 'ground'; if (wall) { load('plaster.webp', true); load('plaster_n.webp', false); }
     const L = [0, 1, 2].map(i => r.lamps[i]), none = new THREE.Vector3(0, -999, 0), fills = L.map(k => (k && fillPos[k]) || none), pos = L.map(k => k ? lampPos[k] : new THREE.Vector3(0, -999, 0)), gate = L.map(k => !room && k && gateOf[k] && gates[gateOf[k]] || one);
@@ -82,7 +84,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     m.customProgramCacheKey = () => 'town11' + soil + wall + !!m.map + room + (r.mat === 'dark') + (r.mat === 'bronze' || r.mat === 'marble' || r.mat === 'mosaic'); mats.set(key, m); return m;
   }
   // ---- geometry. Streets are one batch per material with three levels of detail per house; rooms, doors and whatever a lamp shines on are meshes of their own.
-  type Item = { box: THREE.Box3; at: number; set(l: number): void }; const items: Item[] = [], chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {}, batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>();
+  type Item = { box: THREE.Box3; at: number; set(l: number, near: boolean): void }; const items: Item[] = [], chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {}, batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>();
   const decode = (r: Rec): THREE.BufferGeometry[] => {
     const raw = (k: number, count: number, stride: number, mode = 'ATTRIBUTES') => { const out = new Uint8Array(count * stride); MeshoptDecoder.decodeGltfBuffer(out, count, stride, new Uint8Array(buf, r.o[k][0], r.o[k][1]), mode); return out.buffer; };
     const at = (T: any, k: number, n: number, norm: boolean) => new THREE.BufferAttribute(new T(raw(k, r.n, n * T.BYTES_PER_ELEMENT)), n, norm), uv = new THREE.BufferAttribute(new Float32Array(r.n * 2), 2), u16 = new Uint16Array(raw(2, r.n, 4)); for (let i = 0; i < u16.length; i++) uv.array[i] = u16[i] / 65532 * r.uv;
@@ -94,13 +96,13 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   for (const r of D.parts) {
     const lods = decode(r), g = lods[0], box = new THREE.Box3(new THREE.Vector3(...r.box[0]), new THREE.Vector3(...r.box[1])), org = new THREE.Vector3(...r.org), room = r.chunk.startsWith('r_'), door = r.chunk.startsWith('d_'); const bb = new THREE.Box3(box.min.clone().sub(org).divideScalar(r.scale), box.max.clone().sub(org).divideScalar(r.scale)); for (const q of lods) { q.boundingBox = bb; q.boundingSphere = bb.getBoundingSphere(new THREE.Sphere()); }
     if (!room && !door && !r.lamps.length) { (batches.get(r.mat) || batches.set(r.mat, []).get(r.mat)!).push({ r, lods, box, m: new THREE.Matrix4().makeScale(r.scale, r.scale, r.scale).setPosition(org) }); continue; }
-    const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = casts(r) && !room; m.receiveShadow = true; m.name = r.chunk + ':' + r.mat;
+    const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = casts(r) && (!room || r.mat === 'mudroof'); m.receiveShadow = true; m.name = r.chunk + ':' + r.mat;
     if (door) { const id = r.chunk.slice(2); let q = doorG[id]; if (!q) { q = doorG[id] = new THREE.Group(); q.position.copy(org); group.add(q); } q.add(m); continue; }
     m.position.copy(org); if (!room) { group.add(m); let cast: THREE.Mesh | null = m.castShadow ? m : null;
       if (cast && lods.length > 1) {      // a coarser twin throws the shadow and is never drawn itself
         m.castShadow = false; const s = new THREE.Mesh(lods[1], m.material), draw = lods[1].drawRange; cast = s; s.scale.copy(m.scale); s.position.copy(org); s.castShadow = true; s.name = m.name + ':shadow'; s.onBeforeRender = () => { draw.count = 0; }; s.onAfterRender = () => { draw.count = Infinity; }; group.add(s);
       }
-      items.push({ box, at: 0, set(l) { m.visible = l < 3; if (cast) { cast.castShadow = l < 2; if (cast !== m) cast.visible = l < 2; } if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
+      items.push({ box, at: 0, set(l, near) { m.visible = l < 3; if (cast) { cast.castShadow = l < 2 && near; if (cast !== m) cast.visible = l < 2 && near; } if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
     let c = chunks.get(r.chunk); if (!c) { c = { g: new THREE.Group(), box: new THREE.Box3() }; c.g.name = r.chunk; chunks.set(r.chunk, c); group.add(c.g); } c.g.add(m); c.box.union(box);
   }
   for (const [mat, L] of batches) {
@@ -108,7 +110,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     const b = new THREE.BatchedMesh(L.length, all.reduce((a, g) => a + g.attributes.position.count, 0), all.reduce((a, g) => a + g.index!.count, 0), material(L[0].r)); b.name = 'streets:' + mat; b.castShadow = casts(L[0].r); b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false;
     // shadows: only what is near throws one, and always from the coarser copy
     const lod: number[] = [], near: number[][] = [], show = (v: boolean) => { for (let i = 0; i < L.length; i++) if (lod[i] === 2) b.setVisibleAt(i, v); else if (lod[i] === 0 && near[i].length > 1) b.setGeometryIdAt(i, near[i][v ? 0 : 1]); }, before = b.onBeforeShadow; b.onBeforeShadow = function (this: any, ...a: any[]) { show(false); (before as any).apply(this, a); }; b.onAfterShadow = () => show(true); group.add(b); G.flat().forEach(g => g.dispose());
-    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); items.push({ box: p.box, at: 0, set(l) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); lod[id] = l; if (l < 3) near[id] = ids; } }); });
+    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); items.push({ box: p.box, at: 0, set(l, near_) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); lod[id] = near_ ? l : Math.max(2, l); if (l < 3) near[id] = ids; } }); });
   }
   group.traverse(o => { if (o.parent && !(o as THREE.Mesh).isMesh) o.updateMatrix(); });
   // ---- doors
@@ -119,10 +121,14 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   }
   // while a room is not drawn, a lit sheet stands behind its door so the cracks still show light, not sky
   const sheets: Record<string, THREE.Mesh> = {}; for (const [room, id] of Object.entries(ROOM_DOOR)) { const s = D.doors[id]?.solid, g = D.parts.find(p => p.mat === 'glow'); if (!s || !g) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w + .06, s.y1 - s.y0), material(g)); m.position.set(s.x - Math.sin(s.yaw) * .16, (s.y0 + s.y1) / 2, s.z - Math.cos(s.yaw) * .16); m.rotation.y = s.yaw; m.name = 'sheet:' + room; group.add(m); sheets[room] = m; }
+  // the joints round a door frame are open cracks to a low sun: a frame nobody sees keeps it out
+  { const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); none.shadowSide = THREE.DoubleSide; mats.set('none', none);
+    for (const id of new Set(Object.values(ROOM_DOOR))) { const s = D.doors[id]?.solid; if (!s) continue; const h = s.y1 - s.y0, bars = [[0, h + .5, s.w + 1.6, 1], [-s.w / 2 - .42, h / 2, .8, h], [s.w / 2 + .42, h / 2, .8, h]];
+      const m = new THREE.Mesh(mergeGeometries(bars.map(([x, y, w, t]) => new THREE.BoxGeometry(w, t, .12).translate(x, y, -.1))), none); m.position.set(s.x, s.y0, s.z); m.rotation.y = s.yaw; m.castShadow = true; m.name = 'frame:' + id; group.add(m); } }
   const lamps: Town['lamps'] = {}; for (const [id, l] of Object.entries(D.lamps)) lamps[id] = { set: v => (l.group || [id]).forEach(k => lampSet[k]?.(v)) };
   await Promise.all(wait);
   const within = (id: string, box: THREE.Box3) => { const r = D.rooms[id]; if (!r) return box.containsPoint(cam); const x = cam.x - r[0], z = cam.z - r[2], c = Math.cos(r[3]), s = Math.sin(r[3]); return Math.abs(cam.y - r[1]) < r[5] / 2 && Math.abs(x * c - z * s) < r[4] / 2 && Math.abs(x * s + z * c) < r[6] / 2; };
-  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [7, 26, 260] : ctx.quality === 'mid' ? [10, 34, 700] : [13, 42, 1200], IN = [1, 7, 60]; let time: Time = 'night', want = 1, inside = '';
+  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [7, 26, 260] : ctx.quality === 'mid' ? [10, 34, 700] : [13, 42, 1200], IN = [1, 16, 70]; let time: Time = 'night', want = 1, inside = '';
   return {
     group, solids, floors: D.floors, places: D.places, doors, lamps,
     setTime(t) { time = t; want = GLOW[t]; void time; },
@@ -131,7 +137,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
       let now = ''; for (const [id, k] of chunks) if (within(id, k.box)) now = id;
       for (const [id, k] of chunks) { const d = k.box.distanceToPoint(cam), door = ROOM_DOOR[id]; k.g.visible = d < (NEAR[id] ?? 420) * (low ? .7 : 1) && (d < 7 || !door || gates[door].value > .05) && (now === '' || now === id || d < 1.5 && !!door && gates[door].value > .05); if (sheets[id]) sheets[id].visible = !k.g.visible && gates[door].value < .05; }
       // indoors you see the street only through a doorway: a few metres of it are enough
-      if (now !== inside || cam.distanceToSquared(seenAt) > 1) { const J = now ? IN : K; inside = now; seenAt.copy(cam); for (const i of items) { const d = i.box.distanceToPoint(cam), e = i.at, l = d < J[0] + (e < 1 ? 2 : 0) ? 0 : d < J[1] + (e < 2 ? 4 : 0) ? 1 : d < J[2] ? 2 : 3; if (l !== i.at || !(i as any).on) { i.at = l; (i as any).on = true; i.set(l); } } }
+      if (now !== inside || cam.distanceToSquared(seenAt) > 1) { const J = now ? IN : K; inside = now; seenAt.copy(cam); for (const i of items) { const d = i.box.distanceToPoint(cam), e = i.at, l = d < J[0] + (e < 1 ? 2 : 0) ? 0 : d < J[1] + (e < 2 ? 4 : 0) ? 1 : d < J[2] ? 2 : 3; const n = !now || d < 7; if (l !== i.at || (i as any).on !== n) { i.at = l; (i as any).on = n; i.set(l, n); } } }
       for (const f of flames) { const l = level[f.id]; if (l <= .02) continue; const n = Math.sin(t * 9 + f.seed) * .5 + Math.sin(t * 17.3 + f.seed * 2) * .3; f.m.scale.y = (f.id.startsWith('hall') ? 2.6 : 1) * (1 + .16 * n) * (.4 + .6 * l); f.m.rotation.z = n * .06; f.m.visible = cam.distanceToSquared(f.m.position) < 2500; }
     },
     dispose() { group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); for (const m of mats.values()) m.dispose(); for (const t of tex.values()) t.dispose(); for (const l of Object.values(lights)) l.remove(); },
