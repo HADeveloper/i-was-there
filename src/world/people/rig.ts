@@ -41,15 +41,15 @@ export class Rig implements Person {
   private lookAt: THREE.Vector3 | null = null; private faceAt: THREE.Vector3 | null = null; private hy = 0; private hp = 0; private hvy = 0; private hvp = 0; private ex = 0; private ey = 0; private sac = 0; private sx = 0; private sy = 0; private away = 0; private awayT = 3; private awayY = 0; private awayP = 0;
   private g: G[] = []; private talkT = 0; private talkI = 0; private blinkT = 2; private blink = 0; private say = 0; private seed: number; private t: number; private skT: THREE.Vector3[] = []; private skip = false; private first = true; private smile = 0;
 
-  constructor(id: string, root: THREE.Bone, at: [number, number], yaw: number, private ground: (x: number, z: number) => number, y: number | undefined, private faceDrive: FaceDrive | null, private onLight: (v: number) => void, robeR: [number, number]) {
-    this.id = id; this.seed = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997 + Math.abs(at[0] * .37 + at[1] * .73) % 1; this.t = this.seed * 40;
+  constructor(id: string, root: THREE.Bone, at: [number, number], yaw: number, private groundAt: (x: number, z: number, y: number) => number, y: number | undefined, private faceDrive: FaceDrive | null, private onLight: (v: number) => void, robeR: [number, number]) {
+    this.id = id; this.y = y ?? 0; this.seed = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997 + Math.abs(at[0] * .37 + at[1] * .73) % 1; this.t = this.seed * 40;
     this.group.name = id; this.group.add(this.model); this.model.rotation.y = Math.PI;
     root.updateWorldMatrix(true, true);
     const walk = (o: THREE.Object3D, base: THREE.Vector3, parent: string) => { const w = base.clone().add(o.position); this.b.set(o.name, o as THREE.Bone); this.rest.set(o.name, w); this.q.set(o.name, new Q()); this.p.set(o.name, w.clone()); this.par.set(o.name, parent); for (const c of o.children) walk(c, w, o.name); };
     walk(root, new V(), '');
     const r = (n: string) => this.rest.get(n)!, len = (a: string, b: string) => r(a).distanceTo(r(b));
     this.d = { hip: r('hips').y, hipX: r('thighL').x, hipZ: r('hips').z, thigh: len('thighL', 'shinL'), shin: len('shinL', 'footL'), ankle: r('footL').y, arm: len('armL', 'foreL') + len('foreL', 'handL'), shoulder: r('armL').x, robe: robeR[1], robeHip: robeR[0], k: (r('hips').y) / .92 };
-    this.x = at[0]; this.z = at[1]; this.yaw = yaw; this.fixedY = y; this.y = y ?? ground(at[0], at[1]);
+    this.x = at[0]; this.z = at[1]; this.yaw = yaw; this.fixedY = y; this.y = y ?? this.ground(at[0], at[1]);
     const f = (): Foot => ({ x: 0, z: 0, yaw: 0, fx: 0, fz: 0, fyaw: 0, u: 1, swing: false, lift: 0, pitch: 0 }); this.foot = { L: f(), R: f() };
     this.hands = { L: new THREE.Object3D(), R: new THREE.Object3D() };
     for (const s of ['L', 'R'] as const) { const k = r('fing' + s).clone().sub(r('hand' + s)); this.hands[s].position.copy(k.multiplyScalar(1.05)); this.b.get('hand' + s)!.add(this.hands[s]); }
@@ -73,6 +73,10 @@ export class Rig implements Person {
   /** Puts them somewhere at once, without walking. */
   place(at: [number, number], yaw: number, y?: number) { this.x = at[0]; this.z = at[1]; this.yaw = yaw; this.fixedY = y; this.y = y ?? this.ground(at[0], at[1]); this.path = null; this.done?.(); this.done = null; this.speed = 0; this.first = true; }
   get pos() { return this.group.position; }
+
+  private ground(x: number, z: number) { return this.groundAt(x, z, this.y); }
+  /** In the air: toes down, a slow rise and fall. */
+  private get aloft() { return this.id === 'angel' && this.fixedY !== undefined && this.fixedY - this.groundAt(this.x, this.z, this.fixedY) > .25; }
 
   // ---- frames of reference
   private toWorld(mx: number, mz: number) { const f = this.yaw + Math.PI, c = Math.cos(f), s = Math.sin(f); return [this.x + mx * c + mz * s, this.z - mx * s + mz * c] as const; }
@@ -145,7 +149,7 @@ export class Rig implements Person {
     const camP = cam ? cam.getWorldPosition(a0).clone() : null, dist = camP ? Math.hypot(camP.x - this.x, camP.z - this.z) : 99; this.near = dist;
     const s = this.blendShape(t); this.last = s; if (this.first) { this.plant(); }
     this.feet(s, dt); const w = this.walkK, ph = this.phase * Math.PI * 2;
-    this.group.position.set(this.x, this.y, this.z); this.group.rotation.y = this.yaw; this.model.quaternion.setFromAxisAngle(Y, Math.PI); this.model.position.set(0, 0, 0);
+    const air = this.aloft; this.group.position.set(this.x, this.y + (air ? Math.sin(t * .8) * .035 : 0), this.z); this.group.rotation.y = this.yaw; this.model.quaternion.setFromAxisAngle(Y, Math.PI); this.model.position.set(0, 0, 0);
     if (s.root[0] || s.root[1]) { this.model.quaternion.multiply(euler(s.root[0]!, 0, s.root[1]!, q0)); this.model.position.set(0, s.root[2]!, 0).add(a1.set(0, 0, d.hip * .9 * Math.min(1, Math.abs(s.root[0]!) / 1.5))); }
 
     // speech and gestures
@@ -158,8 +162,8 @@ export class Rig implements Person {
     H.set(s.hips[0]! + Math.sin(ph) * .02 * w * d.k, s.hips[1]! - w * .03 * d.k + Math.cos(ph * 2 + .5) * -.014 * w, s.hips[2]! + w * .02);
     const ank = { L: new V(), R: new V() }, fq = { L: new Q(), R: new Q() };
     for (const k of ['L', 'R'] as const) {
-      const f = this.foot[k], [mx, mz] = this.toModel(f.x, f.z), base = s['foot' + k as 'footL'], up = k === 'L' ? hl : hr, pit = base[3]! + f.pitch; euler(pit, wrap(f.yaw - this.yaw), 0, fq[k]);
-      const y = Math.max(base[1]!, 0) + (this.fixedY === undefined || f.swing ? up : f.lift); ank[k].set(mx, y, mz);
+      const f = this.foot[k], [mx, mz] = this.toModel(f.x, f.z), base = s['foot' + k as 'footL'], up = k === 'L' ? hl : hr, pit = base[3]! + f.pitch + (air ? .75 + (k === 'L' ? .12 : 0) : 0); euler(pit, wrap(f.yaw - this.yaw), 0, fq[k]);
+      const y = Math.max(base[1]!, 0) + (this.fixedY === undefined || f.swing ? up : f.lift); ank[k].set(mx, y - (air && k === 'L' ? .03 : 0), mz - (air ? .03 : 0));
       if (f.pitch) { const fw = a2.set(0, -d.ankle, .115 * d.k), r = a3.copy(fw).applyQuaternion(euler(f.pitch, wrap(f.yaw - this.yaw), 0, q0)); fw.applyQuaternion(euler(0, wrap(f.yaw - this.yaw), 0, q0)); if (f.pitch > 0) ank[k].add(fw.sub(r)); else ank[k].y += -f.pitch * .03; }
     }
     if (s.plant || w > .02) for (const k of ['L', 'R'] as const) { // never stretch: the hips come down until both feet reach

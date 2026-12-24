@@ -252,6 +252,127 @@
     1440
    ],
    "actor": true
+  },
+  "mattan_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "mattan"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "shimon_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "shimon"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "mary_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "mary"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "joseph_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "joseph"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "elizabeth_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Judean woman in her mid sixties, lined warm brown face, bright dark eyes, grey hair under a loose undyed linen head covering, a faded madder red wool shawl over a loose undyed wool robe, visibly pregnant. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "elizabeth"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "zechariah_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a thin upright Judean man of about seventy, long white beard, bushy white eyebrows, expressive lined brown face, a plain undyed wool robe and a striped dark indigo shawl, ink-stained fingers. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "zechariah"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "tirzah_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a stout Judean woman of about sixty, round brown weathered face, strong nose, grey hair under a knotted madder-red wool headscarf, undyed wool dress with the sleeves pushed up to the elbows. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "tirzah"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "ardavan_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a thin eastern scholar of about seventy, narrow deep-lined brown face, long white beard, heavy white eyebrows, a soft rounded undyed felt cap, a long travel-stained faded indigo wool coat with worn embroidered cuffs. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "ardavan"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "mihran_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a stout eastern scholar of about forty, round brown face, short curled black beard, bare head of thick curly black hair, a dusty madder-red wool coat belted over loose trousers. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "mihran"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "priest_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Judean priest of about sixty, gaunt olive-brown face, long grey beard, plain white linen robe and a wound white linen turban. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "priest"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "herod_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a heavy ailing king of nearly seventy, sallow olive skin, pouched unblinking dark eyes, hair and short beard dyed too black, a thin plain gold band around his head, a deep madder-purple wool robe, one heavy gold ring. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "herod"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
   }
  }
 }
