@@ -12,6 +12,11 @@ const GLOW: Record<Time, number> = { night: 1, glory: 1, predawn: .8, dawn: .25,
 /** Rooms you can only see from close by, and which house they are in. */
 const NEAR: Record<string, number> = { r_guest: 34, r_upper: 34, r_star: 30, r_hills: 34, r_hall: 60, r_priv: 30, r_naz1: 30, r_naz2: 30 };
 
+/** Plaster that has come away in patches, mud splashed at the foot of walls, soot over lamps, rain streaks. */
+const WEAR_MAP = (wall: boolean, map: boolean) => map ? `vec4 tx = texture2D(map, vMapUv); vec3 base = tx.rgb;
+  ${wall ? `{ vec4 p = texture2D(uPl, vMapUv * 1.92); float h = dot(tx.rgb, vec3(.33)), g = dot(p.rgb, vec3(.33)); float k = vWear.x + (.42 - h) * .55 + (g - .45) * .5; plas = smoothstep(.47, .53, k); float under = smoothstep(.36, .49, k) * (1. - plas); lip = (smoothstep(.44, .50, k) - smoothstep(.50, .56, k)) * .5; base = mix(base * (1. - .38 * under), p.rgb * 1.04, plas); }` : ''}
+  base = mix(base, base * vec3(.52, .44, .35), vWear.y * .85); base *= 1. - .82 * vWear.z; diffuseColor.rgb *= base;` : '';
+
 export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   const base = `${ctx.base}world/town/`; let D!: Data, buf!: ArrayBuffer;
   for (let n = 0; ; n++) {      // the two files belong together; if a new build landed between the two reads, read again
@@ -35,15 +40,18 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     if (r.mat === 'glow') { const k = 'glow'; let m = mats.get(k) as THREE.MeshBasicMaterial; if (!m) { m = new THREE.MeshBasicMaterial({ color: 0xffffff }); m.onBeforeCompile = s => { s.uniforms.uGlow = uGlow; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vW;\nvoid main() { vW = uv;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vW; uniform float uGlow;\nvoid main() {').replace('#include <opaque_fragment>', 'float g = smoothstep(1.35, .1, length((vW - vec2(.5, .25)) * vec2(1., 1.1)));\noutgoingLight = mix(vec3(.004, .003, .002), vec3(2.3, .95, .26) * (.12 + g), uGlow);\n#include <opaque_fragment>'); }; mats.set(k, m); } return m; }
     const room = r.chunk.startsWith('r_'), key = r.mat + '|' + (room ? r.chunk : '') + '|' + r.lamps.join(','); let m = mats.get(key) as THREE.MeshStandardMaterial; if (m) return m;
     const o = LOOK[r.mat] || {}; m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 1, metalness: o.metal ?? 0, color: o.color ?? 0xffffff, vertexColors: true, side: o.side ?? THREE.FrontSide }); m.shadowSide = THREE.DoubleSide;
-    if (r.mat === 'dark') m.color.set(0x0a0806); else { const f = SAME[r.mat] || r.mat; m.map = load(f + '.webp', true); m.normalMap = load(f + '_n.jpg', false); m.normalScale.setScalar(o.bump ?? 1); }
+    if (r.mat === 'dark') m.color.set(0x0a0806); else { const f = SAME[r.mat] || r.mat; m.map = load(f + '.webp', true); m.normalMap = load(f + '_n.webp', false); m.normalScale.setScalar(o.bump ?? 1); }
+    const wall = r.mat === 'rubble'; if (wall) { load('plaster.webp', true); load('plaster_n.webp', false); }
     const L = [0, 1, 2].map(i => r.lamps[i]), pos = L.map(k => k ? lampPos[k] : new THREE.Vector3(0, -999, 0)), gate = L.map(k => !room && k && gateOf[k] && gates[gateOf[k]] || one);
     m.onBeforeCompile = s => {
+      if (wall) { s.uniforms.uPl = { value: load('plaster.webp', true) }; s.uniforms.uPlN = { value: load('plaster_n.webp', false) }; }
       Object.assign(s.uniforms, { uLamp: { value: pos }, uG0: gate[0], uG1: gate[1], uG2: gate[2], uGlow });
-      s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 lamp; varying vec4 vLamp; varying float vSky; uniform vec3 uLamp[3]; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvLamp = lamp; vSky = color.a * color.a; vLP0 = (viewMatrix * vec4(uLamp[0], 1.)).xyz; vLP1 = (viewMatrix * vec4(uLamp[1], 1.)).xyz; vLP2 = (viewMatrix * vec4(uLamp[2], 1.)).xyz;')
+      s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 lamp; attribute vec4 wear; varying vec4 vWear; varying vec4 vLamp; varying float vSky; uniform vec3 uLamp[3]; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvLamp = lamp; vWear = wear; vSky = color.a * color.a; vLP0 = (viewMatrix * vec4(uLamp[0], 1.)).xyz; vLP1 = (viewMatrix * vec4(uLamp[1], 1.)).xyz; vLP2 = (viewMatrix * vec4(uLamp[2], 1.)).xyz;')
         .replace('#include <color_vertex>', 'vColor = vec4(color.rgb * 1.6, 1.);');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vLamp; varying float vSky; uniform float uG0, uG1, uG2, uGlow; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() { vec3 bounced = vec3(0.);')
-        .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness${m.normalMap ? ' * texture2D(normalMap, vNormalMapUv).b' : ''};`)
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale;'))
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec4 vWear; ${wall ? 'uniform sampler2D uPl, uPlN; float plas = 0., lip = 0.;' : ''} varying vec4 vLamp; varying float vSky; uniform float uG0, uG1, uG2, uGlow; flat varying vec3 vLP0; flat varying vec3 vLP1; flat varying vec3 vLP2;\nvoid main() { vec3 bounced = vec3(0.);`)
+        .replace('#include <map_fragment>', WEAR_MAP(wall, !!m.map))
+        .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness${m.normalMap ? ' * texture2D(normalMap, vNormalMapUv).b' : ''}; ${wall ? 'roughnessFactor = mix(roughnessFactor, .95, plas);' : ''}`)
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', (wall ? 'mapN = mix(mapN, texture2D(uPlN, vNormalMapUv * 1.92).xyz * 2. - 1., plas); mapN.y += lip;' : '') + 'mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale;'))
         .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight );
           { vec3 q = pointLight.position; float v = 1.; bool mine = false; if (distance(q, vLP0) < .16) { v = vLamp.x * uG0; mine = true; } else if (distance(q, vLP1) < .16) v = vLamp.y * uG1; else if (distance(q, vLP2) < .16) v = vLamp.z * uG2;
             directLight.color *= v;${room ? ' if (mine) bounced = pointLight.color * vec3(1., .82, .62) * vLamp.w * vLamp.w * ' + D.indmax.toFixed(2) + ';' : ''} }`))
@@ -53,7 +61,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
           #endif
           #include <lights_fragment_end>`);
     };
-    m.customProgramCacheKey = () => 'town' + room + (r.mat === 'dark'); mats.set(key, m); return m;
+    m.customProgramCacheKey = () => 'town2' + wall + !!m.map + room + (r.mat === 'dark'); mats.set(key, m); return m;
   }
   // ---- geometry
   const chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {};
@@ -61,7 +69,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     const g = new THREE.BufferGeometry(), raw = (k: number, count: number, stride: number, mode = 'ATTRIBUTES') => { const out = new Uint8Array(count * stride); MeshoptDecoder.decodeGltfBuffer(out, count, stride, new Uint8Array(buf, r.o[k][0], r.o[k][1]), mode); return out.buffer; };
     const at = (T: any, k: number, n: number, norm: boolean) => new THREE.BufferAttribute(new T(raw(k, r.n, n * T.BYTES_PER_ELEMENT)), n, norm);
     g.setAttribute('position', at(Int16Array, 0, 4, true)); g.setAttribute('normal', at(Int8Array, 1, 4, true)); const uv = new THREE.BufferAttribute(new Float32Array(r.n * 2), 2), u16 = new Uint16Array(raw(2, r.n, 4)); for (let i = 0; i < u16.length; i++) uv.array[i] = u16[i] / 65535 * r.uv; g.setAttribute('uv', uv);
-    g.setAttribute('color', at(Uint8Array, 3, 4, true)); g.setAttribute('lamp', at(Uint8Array, 4, 4, true)); g.setIndex(new THREE.BufferAttribute(new (r.big ? Uint32Array : Uint16Array)(raw(5, r.i, r.big ? 4 : 2, 'TRIANGLES')), 1));
+    g.setAttribute('color', at(Uint8Array, 3, 4, true)); g.setAttribute('lamp', at(Uint8Array, 4, 4, true)); g.setAttribute('wear', at(Uint8Array, 5, 4, true)); g.setIndex(new THREE.BufferAttribute(new (r.big ? Uint32Array : Uint16Array)(raw(6, r.i, r.big ? 4 : 2, 'TRIANGLES')), 1));
     const box = new THREE.Box3(new THREE.Vector3(...r.box[0]), new THREE.Vector3(...r.box[1])), org = new THREE.Vector3(...r.org); g.boundingBox = box.clone().translate(org.clone().negate()); g.boundingBox.min.divideScalar(r.scale); g.boundingBox.max.divideScalar(r.scale); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = r.mat !== 'glow' && r.mat !== 'dark' && !(r.chunk.startsWith('lane_') && r.mat === 'cobble') && !r.chunk.startsWith('r_'); m.receiveShadow = true; m.name = r.chunk + ':' + r.mat;
     if (r.chunk.startsWith('d_')) { const id = r.chunk.slice(2); let q = doorG[id]; if (!q) { q = doorG[id] = new THREE.Group(); q.position.copy(org); group.add(q); } q.add(m); continue; }

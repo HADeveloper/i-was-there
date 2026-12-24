@@ -57,7 +57,7 @@ def window(side_pts, i, u, v, w=.34, h=.42, lit=False, depth=.30):
         if lit: p = W(0, v + h / 2, -.02); n = dirworld(np.array([0, 0, 1.])); WINDOWS.append(dict(p=p, n=n.tolist(), a=w * h, ch=Frame.stack[-1][0]))
 def block(x0, x1, z0, z1, h, par=.45, doors=(), wins=(), mat="rubble", base=-1.6, cell=None, roof=True, tint=1., sol=True, beams=(0,), skip=(), extra=(), depth=.075, gaps=()):
     """one house volume. doors: (side,u,w,h,y). wins: (side,u,v,w,h,lit)"""
-    pts = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; holes = [(s, u - w / 2, u + w / 2, y, y + hh) for s, u, w, hh, y in doors] + [(s, u - w / 2, u + w / 2, v, v + hh) for s, u, v, w, hh, _ in wins] + list(extra)
+    kit.WEAR['top'] = h + par; pts = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; holes = [(s, u - w / 2, u + w / 2, y, y + hh) for s, u, w, hh, y in doors] + [(s, u - w / 2, u + w / 2, v, v + hh) for s, u, v, w, hh, _ in wins] + list(extra)
     tp = ring(mat, pts, base, h + par, holes, cell=cell or CELL, coarse={2: 2} if cell is None else None, depth=depth, thick=.34, tint=tint, skip=skip, low=[(*g, h + .03) for g in gaps]); caps(mat if mat != "plaster" else "plaster", tp, .30, h, tint=tint)
     if roof: slab("mudroof", x0 + .26, x1 - .26, z0 + .26, z1 - .26, h, .45, .05, .02)
     for s, u, v, w, hh, lit in wins: window(pts, s, u, v, w, hh, lit)
@@ -134,7 +134,7 @@ def recess(x, z1, w=2.0, d=1.5, h=1.95, y=0.):
     """a small dark front room behind an opening door"""
     ring("plaster", [(x - w / 2, z1 - .36), (x + w / 2, z1 - .36), (x + w / 2, z1 - .36 - d), (x - w / 2, z1 - .36 - d)], y, y + h, inward=True, cell=.3, depth=.02, skip=(0,), topwob=0, tint=.8); slab("floor", x - w / 2, x + w / 2, z1 - .36 - d, z1, y, .3, .01); slab("planks", x - w / 2, x + w / 2, z1 - .36 - d, z1 - .3, y + h, .5, .02, down=True, tint=.5); floor(x, z1 - .18 - d / 2, w, d + .4, y)
 def house(p, k):
-    rng = np.random.default_rng(int(p["id"][1:]) * 13 + 5); w, d = p["w"], p["d"]; W2, D2 = w / 2, d / 2; mark = OPEN.get(p["id"]); style = STYLE.get(p["id"]) or rng.choice(["step", "low", "tall", "step"]); mat = "plaster" if rng.random() < .3 and not mark else "rubble"; tint = np.array([1, .985, .96]) * rng.uniform(.88, 1.10); lit = lambda q: rng.random() < q
+    rng = np.random.default_rng(int(p["id"][1:]) * 13 + 5); w, d = p["w"], p["d"]; W2, D2 = w / 2, d / 2; mark = OPEN.get(p["id"]); style = STYLE.get(p["id"]) or rng.choice(["step", "low", "tall", "step"]); mat = "rubble"; kit.WEAR.update(plaster=float(rng.choice([-.55, -.2, .1, .38, .8]) if not mark else (.15 if mark == "door_left" else -.3)), y0=0., top=99.); tint = np.array([1, .985, .96]) * rng.uniform(.88, 1.10); lit = lambda q: rng.random() < q
     global CELL
     CELL = .19 if p.get("lane") in ("east", "star") else .26; dw, dh = rng.uniform(.82, .95), rng.uniform(1.5, 1.66)
     def front_door(x, z):
@@ -178,6 +178,7 @@ OPEN = dict(h03="door_left", h06="door_right"); STYLE = dict(h03="tall", h06="ta
 exec((HERE / "special.py").read_text())
 if __name__ == "__main__":
     for i, l in enumerate(PL["lanes"]):
+        kit.WEAR.update(plaster=-1., y0=-99.)
         if l["id"] not in ("square",): lane(l)
     for i, p in enumerate(PL["plots"]):
         if p["id"][0] == "h" and p["id"] != "hills":

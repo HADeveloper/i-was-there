@@ -2,7 +2,7 @@
 import math, pathlib
 import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; WORK = HERE / "work"; WORK.mkdir(exist_ok=True)
-TILE = dict(rubble=2.5, plaster=2.5, cobble=2.6, strawfloor=2.0, straw=1.0, mudroof=2.6, dark=1.0, glow=1.0, planks=1.1, basalt=2.5, floor=2.2, weave=.6, fresco=3.2, marble=3.0, terracotta=.6, ashlar=3.0, bronze=.6, limestone=1.1)
+TILE = dict(rubble=4.8, plaster=2.5, cobble=2.6, strawfloor=2.0, straw=1.0, mudroof=2.6, dark=1.0, glow=1.0, planks=1.1, basalt=2.5, floor=2.2, weave=.6, fresco=3.2, marble=3.0, terracotta=.6, ashlar=3.0, bronze=.6, limestone=1.1)
 _G = np.random.default_rng(99).random((64, 64, 64)).astype(np.float32)
 def noise3(p):
     p = np.asarray(p, float); i = np.floor(p).astype(int); f = p - i; f = f * f * (3 - 2 * f); r = 0.
@@ -27,7 +27,7 @@ def height(mat, u, v):
     g = lambda a, b: h[b % n, a % n]
     return (g(i, j) * (1 - fx) + g(i + 1, j) * fx) * (1 - fy) + (g(i, j + 1) * (1 - fx) + g(i + 1, j + 1) * fx) * fy
 
-BAG = {}; SOLIDS = []; FLOORS = []; PLACES = {}; DOORS = {}; LAMPS = {}; WINDOWS = []
+WEAR = dict(plaster=-1., y0=0., top=99., soot=None); BAG = {}; SOLIDS = []; FLOORS = []; PLACES = {}; DOORS = {}; LAMPS = {}; WINDOWS = []
 class Frame:
     """where things are being built: chunk name, position, yaw (three.js rotation.y)"""
     stack = [("none", 0., 0., 0., 0.)]; dyn = None
@@ -60,7 +60,11 @@ def add(mat, P, F, UV, N=None, tint=1., keepN=.0):
         N = unit(N)
     T = np.broadcast_to(np.asarray(tint, float).reshape(-1, 1) if np.ndim(tint) == 1 and len(tint) != 3 else np.asarray(tint, float), (len(P), 3))
     WP = toworld(P); T = T * (1 + .16 * fbm(WP * .37)[:, None])   # large soft stains so no two walls match
-    k = (Frame.stack[-1][0], mat); BAG.setdefault(k, []).append((WP, dirworld(np.asarray(N, float).reshape(-1, 3)), UV, np.clip(T, 0, 1.6), F))
+    ly = P[:, 1] - WEAR["y0"]; n1 = fbm(WP * .8 + 40, 3); n2 = fbm(WP * 2.3 + 9, 2); w = np.zeros((len(P), 4))
+    if mat == "rubble": w[:, 0] = np.clip(WEAR["plaster"] + 1.1 * n1 + .35 * n2 + .35 * np.clip((ly - 1.2) / 2, -.5, .6), 0, 1)          # plaster survives high up, falls off low down
+    if mat in ("rubble", "limestone", "plaster", "basalt", "planks"): w[:, 1] = np.clip(np.exp(-np.maximum(ly, 0) / .34) * (.85 + .9 * n2) , 0, 1)       # splashed and damp at the foot
+    if mat in ("rubble", "plaster"): w[:, 2] = np.clip(.55 * np.exp(-np.maximum(WEAR["top"] - ly, 0) / .7) * np.clip(.4 + 1.6 * fbm(WP * [2.2, .25, 2.2], 2), 0, 1), 0, 1)   # rain streaks under the parapet
+    k = (Frame.stack[-1][0], mat); BAG.setdefault(k, []).append((WP, dirworld(np.asarray(N, float).reshape(-1, 3)), UV, np.clip(T, 0, 1.6), F, w))
 def quads(r, c, flip=False):
     i = np.arange((r - 1) * (c - 1)).reshape(r - 1, c - 1); i = i + np.arange(r - 1)[:, None]; a, b, d, e = i, i + 1, i + c, i + c + 1
     F = np.stack([a, b, e, a, e, d], -1).reshape(-1, 3); return F[:, ::-1] if flip else F
