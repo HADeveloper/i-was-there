@@ -209,7 +209,7 @@ export class Rig implements Person {
       if (this.k >= 1 && !this.g.length) this.hC[k].copy(inC); else this.hC[k].copy(inC);
       T.copy(inC).applyQuaternion(cq).add(S); const P = new V(pole[0]! * lat, pole[1], pole[2]).applyQuaternion(cq), M = this.p.get('fore' + k)!, E = this.p.get('hand' + k)!; const l1 = this.rest.get('arm' + k)!.distanceTo(this.rest.get('fore' + k)!);
       twoBone(S, T, l1, d.arm - l1, P, M, E); this.limb('arm' + k, 'fore' + k, 'hand' + k, S, M, E, -1);
-      this.set('hand' + k, new Q().copy(this.q.get('fore' + k)!).multiply(euler(rot[0]!, rot[1]! * lat, 0, q0)).multiply(q0.setFromAxisAngle(a2.copy(this.rest.get('fing' + k)!).sub(this.rest.get('hand' + k)!).normalize(), rot[2]! * lat))); this.at('fing' + k);
+      this.set('hand' + k, new Q().copy(this.q.get('fore' + k)!).multiply(euler(clamp(rot[0]!, -.61, .61), clamp(rot[1]!, -.35, .35) * lat, 0, q0)).multiply(q0.setFromAxisAngle(a2.copy(this.rest.get('fing' + k)!).sub(this.rest.get('hand' + k)!).normalize(), rot[2]! * lat))); this.at('fing' + k);
       // fingers close towards the palm, which faces the body at rest
       this.set('fing' + k, new Q().copy(this.q.get('hand' + k)!).multiply(q0.setFromAxisAngle(a1.set(0, 0, 1), -lat * curl * .9)));
     }

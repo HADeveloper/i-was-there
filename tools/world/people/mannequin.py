@@ -70,7 +70,7 @@ def foot(L, side, s=1.):
 def hands(L, limb, s):
     out = []
     for side in (1, -1):
-        m = np.array([side, 1, 1]); W, E = np.array(L['wrist']) * m, np.array(L['elbow']) * m; fd = W - E; fd = fd / np.linalg.norm(fd); V, F, N, C, UV, _ = arm(W, E, np.array([-.88, -.40, -.12]) * m, fd + np.array([0, 0, .06]), -side, [.22, .27, .32, .38], .35, scale=s, sleeve=False, tris=2600); out.append((V, F, C))
+        m = np.array([side, 1, 1]); W, E = np.array(L['wrist']) * m, np.array(L['elbow']) * m; fd = W - E; fd = fd / np.linalg.norm(fd); V, F, N, C, UV, _ = arm(W, E, np.array([-.88, -.40, -.12]) * m, fd + np.array([0, 0, .06]), -side, [.46, .52, .58, .66], .30, scale=s, sleeve=False, tris=2600); out.append((V, F, C))
     return out
 
 

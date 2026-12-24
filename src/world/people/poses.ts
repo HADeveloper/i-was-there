@@ -20,25 +20,25 @@ export type Heaven = 'praise' | 'hail' | 'heart' | 'sing' | 'low' | 'gaze';
 /** How each one stands when nothing is asked of them. side: the leg that carries the weight; turn: how far the body stands off the one they talk to; what the hands do. */
 interface Stand { side: 1 | -1; turn: number; L: string; R: string; stoop?: number; tilt?: number; wide?: number }
 const STANDS: Record<string, Stand> = {
-  joseph: { side: 1, turn: .42, L: 'mantle', R: 'belt' }, mary: { side: -1, turn: -.38, L: 'belly', R: 'under', tilt: .05 }, mattan: { side: 1, turn: .36, L: 'wrist', R: 'staff', stoop: .1 }, shimon: { side: -1, turn: -.48, L: 'belt', R: 'loose', wide: 1.25 },
-  tirzah: { side: 1, turn: .44, L: 'fold', R: 'cloth', wide: 1.1, tilt: -.05 }, elizabeth: { side: 1, turn: -.35, L: 'under', R: 'belly', stoop: .05 }, zechariah: { side: -1, turn: .4, L: 'mantle', R: 'wrist', stoop: .09 }, herod: { side: -1, turn: .3, L: 'belt', R: 'ring', stoop: .06, wide: 1.2 },
-  ardavan: { side: 1, turn: -.42, L: 'sleeve', R: 'sleeve', stoop: .1 }, mihran: { side: -1, turn: .4, L: 'hip', R: 'belt', wide: 1.2 }, priest: { side: 1, turn: .3, L: 'sleeve', R: 'sleeve' }, guard: { side: -1, turn: .22, L: 'belt', R: 'loose', wide: 1.35 }, angel: { side: 1, turn: .30, L: 'open', R: 'peace' },
-  man_a: { side: 1, turn: .5, L: 'loose', R: 'mantle' }, woman_a: { side: -1, turn: -.45, L: 'wrist', R: 'fold' }, man_b: { side: -1, turn: .55, L: 'hip', R: 'loose' }, woman_b: { side: 1, turn: .35, L: 'fold', R: 'wrist', stoop: .16 }, traveller_a: { side: -1, turn: -.5, L: 'belt', R: 'loose', wide: 1.2 }, traveller_b: { side: 1, turn: .45, L: 'sleeve', R: 'sleeve' },
+  joseph: { side: 1, turn: .42, L: 'grip', R: 'loose' }, mary: { side: -1, turn: -.38, L: 'grip', R: 'loose', tilt: .05 }, mattan: { side: 1, turn: .36, L: 'loose', R: 'grip', stoop: .1 }, shimon: { side: -1, turn: -.48, L: 'belt', R: 'loose', wide: 1.25 },
+  tirzah: { side: 1, turn: .44, L: 'loose', R: 'cloth', wide: 1.1, tilt: -.05 }, elizabeth: { side: 1, turn: -.35, L: 'belly', R: 'loose', stoop: .05 }, zechariah: { side: -1, turn: .4, L: 'loose', R: 'grip', stoop: .09 }, herod: { side: -1, turn: .3, L: 'grip', R: 'loose', stoop: .06, wide: 1.2 },
+  ardavan: { side: 1, turn: -.42, L: 'sleeve', R: 'sleeve', stoop: .1 }, mihran: { side: -1, turn: .4, L: 'loose', R: 'grip', wide: 1.2 }, priest: { side: 1, turn: .3, L: 'sleeve', R: 'sleeve' }, guard: { side: -1, turn: .22, L: 'belt', R: 'loose', wide: 1.35 }, angel: { side: 1, turn: .30, L: 'open', R: 'peace' },
+  man_a: { side: 1, turn: .5, L: 'loose', R: 'grip' }, woman_a: { side: -1, turn: -.45, L: 'grip', R: 'loose' }, man_b: { side: -1, turn: .55, L: 'grip', R: 'loose' }, woman_b: { side: 1, turn: .35, L: 'loose', R: 'grip', stoop: .16 }, traveller_a: { side: -1, turn: -.5, L: 'belt', R: 'loose', wide: 1.2 }, traveller_b: { side: 1, turn: .45, L: 'sleeve', R: 'sleeve' },
 };
 /** Resting hands. Beside the shoulder, in arm lengths: x outward (negative is across the body), y up, z forward. rot: bend, sideways, roll of the wrist. */
 const REST: Record<string, [number[], number[], number[], number]> = {
-  loose: [[.08, -.93, .16], [.35, -.1, -1], [.12, .05, .1], .62], belt: [[-.10, -.58, .30], [1, -.35, -.55], [.15, -.35, .3], .85], hip: [[.10, -.62, .06], [1, -.1, -.45], [.5, -.5, .5], .7], mantle: [[-.28, -.26, .30], [.75, -1, -.2], [-.1, -.1, .5], 1.05],
-  belly: [[-.30, -.55, .36], [.9, -.7, -.3], [.05, -.25, .55], .35], under: [[-.30, -.72, .36], [.9, -.6, -.35], [.1, -.25, .15], .4], fold: [[-.34, -.62, .40], [.85, -.8, -.25], [0, -.2, .4], .6], wrist: [[-.32, -.66, .37], [.85, -.8, -.25], [0, -.2, .2], .75],
+  grip: [[-.12, -.60, .30], [1, -.45, -.6], [.05, -.1, .35], 1.05], loose: [[.08, -.93, .16], [.35, -.1, -1], [.12, .05, .1], .62], belt: [[-.10, -.58, .30], [1, -.35, -.55], [.15, -.35, .3], .85], hip: [[.10, -.62, .06], [1, -.1, -.45], [.5, -.5, .5], .7], mantle: [[-.28, -.26, .30], [.75, -1, -.2], [-.1, -.1, .5], 1.05],
+  belly: [[-.24, -.62, .33], [.95, -.5, -.4], [-.1, -.1, .35], .3], under: [[-.30, -.72, .36], [.9, -.6, -.35], [.1, -.25, .15], .4], fold: [[-.34, -.62, .40], [.85, -.8, -.25], [0, -.2, .4], .6], wrist: [[-.32, -.66, .37], [.85, -.8, -.25], [0, -.2, .2], .75],
   peace: [[.16, -.16, .46], [.7, -1, -.25], [-.85, .1, -.15], .14], sleeve: [[-.33, -.50, .37], [.85, -.9, -.2], [0, 0, .45], .5], cloth: [[-.22, -.52, .42], [.8, -.8, -.3], [.1, -.2, .2], .95], ring: [[-.20, -.48, .42], [.8, -.8, -.3], [.0, -.1, .5], .7], staff: [[.12, -.34, .55], [.75, -.8, -.4], [0, 0, 0], .95], open: [[.26, -.72, .36], [.5, -.4, -.8], [.05, 0, -.5], .22],
 };
 /** Turns feet, knees and pelvis together about the middle; the shoulders come half the way back and the head does the rest. */
 function turnBody(s: Shape, y: number, back = .35) { const c = Math.cos(y), n = Math.sin(y); s.hipR[1]! += y; s.spine[1]! -= y * back * .5; s.chest[1]! -= y * back * .5; for (const f of [s.footL, s.footR, s.kneeL, s.kneeR]) { const x = f[0]!, q = f[2]!; f[0] = x * c + q * n; f[2] = q * c - x * n; } s.footL[4]! += y; s.footR[4]! += y; }
-function atEase(s: Shape, d: Dims, t: number, seed: number, id: string, sh: number) {
+function atEase(s: Shape, d: Dims, t: number, seed: number, id: string, sh: number, out: number, womb: number) {
   const ids = Object.keys(STANDS), o = STANDS[id] ?? STANDS[ids[Math.floor(seed * 97) % ids.length]!]!, k = d.k, w = o.side, W = o.wide ?? 1, sway = .85 + .15 * sh, br = Math.sin(t * .31 + seed * 5);
   // the hips go out over the standing leg and rise there; the ribs lean back over them; the shoulders fall on that side; the free knee gives
   s.hips = [w * .042 * k * sway, d.hip - .016 * k, d.hipZ - .012]; s.hipR = [-.03, 0, w * .075 * sway]; s.spine = [.05 + (o.stoop ?? 0), 0, -w * .085 * sway]; s.chest = [.02 + (o.stoop ?? 0) * .7, 0, -w * .045 * sway]; s.head = [-(o.stoop ?? 0) * 1.1, 0, w * .035 + (o.tilt ?? 0)]; s.clav = [w > 0 ? -.05 : .03, w > 0 ? .03 : -.05];
   const free = [d.hipX * 1.35 * W + .01, d.ankle, .11 * k, 0, .42], still = [d.hipX * .92 * W, d.ankle, -.015, 0, .14]; const [l, r] = w > 0 ? [still, free] : [free, still]; s.footL = [...l]; s.footR = [-r[0]!, r[1]!, r[2]!, r[3]!, -r[4]!]; s.kneeL = [w > 0 ? .15 : .42, 0, 1]; s.kneeR = [w > 0 ? -.42 : -.15, 0, 1];
-  const put = (n: string, q: number): Hand => { const [at, pole, rot, curl] = REST[n]!; return hand(0, [at[0]! + br * .006 * q, at[1]! + Math.sin(t * .43 + q + seed) * .006, at[2]! + .006 * br], pole, rot, curl); }; s.L = put(o.L, 1); s.R = put(o.R, -1);
+  const put = (n: string, q: number): Hand => { const [at, pole, rot, curl] = REST[n]!; return hand(0, [(n === 'loose' ? out + .02 : at[0]!) + br * .006 * q, at[1]! + Math.sin(t * .43 + q + seed) * .006, at[2]! + .006 * br], pole, rot, curl); }; s.L = put(womb && o.L === 'grip' ? 'belly' : o.L, 1); s.R = put(o.R, -1);
   if (o.R === 'cloth') { const b = Math.sin(t * 2.1) * Math.max(0, Math.sin(t * .35 + seed)); s.R.at[0]! += b * .05; s.R.at[1]! += b * .02; }        // wiping her hand on her dress, now and then
   turnBody(s, o.turn);
 }
@@ -81,7 +81,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
   const seat = .44, thighs = d.thigh, shin = d.shin;
   const p = pose as Pose | Heaven;
   switch (p) {
-    case 'stand': if (id) atEase(s, d, t, seed, id, sh); if (womb) { s.L.at[2]! += womb * .12; s.R.at[2]! += womb * .10; s.R.at[1]! -= womb * .05; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
+    case 'stand': if (id) atEase(s, d, t, seed, id, sh, out, womb); if (womb) { s.L.at[2]! += womb * .13; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
     case 'sit': {
       s.plant = false; s.hips = [0, seat + d.robeHip * .55, -.04]; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, sh * .02]; s.chest = [.1, 0, 0]; s.head = [-.12, 0, 0];
       const z = thighs + d.hipZ - .02; s.footL = [.13 * k, a, z, 0, .2]; s.footR = [-.12 * k, a, z - .07, 0, -.16]; s.kneeL = [.32, .6, 1]; s.kneeR = [-.32, .6, 1];
