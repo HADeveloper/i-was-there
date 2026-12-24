@@ -1,0 +1,15 @@
+diff --git a/src/flow_runner.cpp b/src/flow_runner.cpp
+index 6399e69..becff67 100644
+--- a/src/flow_runner.cpp
++++ b/src/flow_runner.cpp
+@@ -442,8 +442,9 @@ static void apply_guidance_rescale(const std::vector<float>& sample, const std::
+ std::vector<float> sample_flow(const FlowFwdProj& fwd, std::vector<float> sample,
+                                const float* cond, const float* neg_cond,
+                                const float* proj, const float* neg_proj,
+-                               const SamplerParams& sp,
++                               const SamplerParams& sp_in,
+                                std::vector<std::vector<float>>* trace) {
++    SamplerParams sp = sp_in; if (const char* e = std::getenv("IWT_STEPS")) sp.steps = std::max(2, atoi(e));   // i-was-there: fewer flow steps for speed
+     const float sm = sp.sigma_min;
+     const size_t Nst = sample.size();
+     const std::vector<double> ts = flow_t_schedule(sp.steps, sp.rescale_t);
