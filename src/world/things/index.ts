@@ -18,14 +18,14 @@ const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   goat: { speed: .85, run: 1.6, stride: .85, turn: 1.9, lift: .06, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.93, 1.05], side: 1, wool: .45, curl: 11 },
   donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .45, curl: 11 },
   ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .4, curl: 11 },
-  camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 11 },
+  camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 6.5 },
 };
 const R = (a: number, b: number) => a + Math.random() * (b - a);
 const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x - s.x, dz = z - s.z; if (s.r !== undefined) return Math.hypot(dx, dz) < s.r + pad; const c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = dx * c - dz * n, b = dx * n + dz * c; return Math.abs(a) < s.w / 2 + pad && Math.abs(b) < s.d / 2 + pad; };
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
-  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .030 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
+  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
     new GLTFLoader().loadAsync(`${url}props.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn('props missing', e)), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   const f0 = layout.anchors.fold, y0 = f0.yaw * Math.PI / 180, ANGEL = new THREE.Vector3(f0.x + Math.sin(y0) * 21, f0.y + 8.5, f0.z + Math.cos(y0) * 21); ANGEL.y = land.height(ANGEL.x, ANGEL.z) + 8.5;
   const solids = land.solids, clear = (x: number, z: number, pad: number) => !solids.some(s => Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16 && inside(s, x, z, pad));
