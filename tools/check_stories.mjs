@@ -1,5 +1,5 @@
 // Validates every story: structure, references between beats/shots/cast, and that every line with a
-// verse is quoted word for word from content/scripture (BSB). Exits 1 on any problem.
+// verse is quoted word for word from content/scripture (KJV). Exits 1 on any problem.
 import fs from 'node:fs';
 const root = new URL('..', import.meta.url).pathname;
 const BOOKS = { Joshua: 'JOS', Judges: 'JDG', '1 Samuel': '1SA', '1 Kings': '1KI', Esther: 'EST', Jonah: 'JON', Matthew: 'MAT', Mark: 'MRK', Luke: 'LUK', John: 'JHN', Acts: 'ACT', Exodus: 'EXO' };
