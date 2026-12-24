@@ -1,0 +1,191 @@
+"""One person, from a raw picture-to-3D mesh to a file the game can move:
+  body.py id [--height 1.7]    art/mesh/figures/<id>.glb + a portrait -> public/world/people/<id>.glb, and art/tmp/people/<id>.jpg to look at
+Finds the joints from a front view, gives robe-friendly weights, makes a light mesh and a far one with fresh pictures, and puts the talking face on.
+Hand corrections live in fix.json: {"mary": {"hem": .08, "knee": [..], "portrait": "...", ...}}."""
+import sys, os, json, argparse, numpy as np, cv2
+from PIL import Image, ImageDraw
+import trimesh, xatlas, fast_simplification
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter, distance_transform_edt
+import skel, head
+from glb import Glb
+HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.normpath(f'{HERE}/../../..'); OUT = f'{R}/public/world/people'; TMP = f'{R}/art/tmp/people'; os.makedirs(TMP, exist_ok=True)
+HEIGHT = {'mary': 1.6, 'joseph': 1.72, 'mattan': 1.68, 'shimon': 1.78, 'angel': 1.9, 'elizabeth': 1.57, 'zechariah': 1.7, 'tirzah': 1.56, 'ardavan': 1.72, 'mihran': 1.69, 'priest': 1.74, 'herod': 1.74, 'man_a': 1.72, 'woman_a': 1.6, 'man_b': 1.74, 'woman_b': 1.5, 'traveller_a': 1.72, 'traveller_b': 1.74, 'guard': 1.79}
+sm = head.sm
+
+
+class Raw:
+    def __init__(self, path, height):
+        g = trimesh.load(path, force='mesh', process=False); self.V = np.array(g.vertices, float); self.F = np.array(g.faces); self.UV = np.array(g.visual.uv); m = g.visual.material; im = getattr(m, 'baseColorTexture', None) or m.image; self.tex = np.asarray(im.convert('RGB'), np.float32) / 255
+        lo, hi = self.V.min(0), self.V.max(0); k = height / (hi[1] - lo[1]); f = self.V[self.V[:, 1] < lo[1] + .5 * (hi[1] - lo[1])]; c = np.median(self.V, 0); self.V = (self.V - [c[0], lo[1], c[2]]) * k; self.h = height
+        self.mesh = trimesh.Trimesh(self.V, self.F, process=False); self.ray = trimesh.ray.ray_pyembree.RayMeshIntersector(self.mesh); self.N = head.normals(self.V, self.F)
+        # weld by place so that smooth normals and sampling do not see picture seams
+        q = np.round(self.V / 1e-5).astype(np.int64); _, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.ravel(); n = inv.max() + 1; W = np.zeros((n, 3)); W[inv] = self.V; self.WV, self.WF = W, inv[self.F]; self.WF = self.WF[(self.WF[:, 0] != self.WF[:, 1]) & (self.WF[:, 1] != self.WF[:, 2]) & (self.WF[:, 0] != self.WF[:, 2])]; self.N = head.normals(self.WV, self.WF)[inv]
+        P, fi = trimesh.sample.sample_surface(self.mesh, 1600000, seed=1); b = trimesh.triangles.points_to_barycentric(self.V[self.F[fi]], P); self.SP = P; self.SC = self.colour(fi, b); self.SN = np.einsum('ij,ijk->ik', b, self.N[self.F[fi]]); self.tree = cKDTree(P)
+
+    def colour(self, fi, b):
+        uv = np.einsum('ij,ijk->ik', b, self.UV[self.F[fi]]); h, w = self.tex.shape[:2]; x = np.clip(uv[:, 0] % 1 * w - .5, 0, w - 1).astype(np.float32); y = np.clip((1 - uv[:, 1] % 1) * h - .5, 0, h - 1).astype(np.float32)
+        out = np.zeros((len(uv), 3), np.float32)
+        for i in range(0, len(uv), 30000): s = slice(i, i + 30000); out[s] = cv2.remap(self.tex, x[s][None], y[s][None], cv2.INTER_LINEAR)[0]
+        return out
+
+    def view(self, x0, x1, y0, y1, W, back=False):
+        """Straight-on picture by casting rays. Returns rgb, depth (nan where empty)."""
+        H = int(round(W * (y1 - y0) / (x1 - x0))); xs = x0 + (np.arange(W) + .5) * (x1 - x0) / W; ys = y1 - (np.arange(H) + .5) * (y1 - y0) / H; X, Y = np.meshgrid(xs, ys); o = np.c_[X.ravel(), Y.ravel(), np.full(X.size, -5. if back else 5.)]; d = np.tile([0, 0, 1. if back else -1.], (len(o), 1))
+        p, ri, fi = self.ray.intersects_location(o, d, multiple_hits=False); rgb = np.full((H * W, 3), .5, np.float32); z = np.full(H * W, np.nan); b = trimesh.triangles.points_to_barycentric(self.V[self.F[fi]], p); rgb[ri] = self.colour(fi, b); z[ri] = p[:, 2]; return rgb.reshape(H, W, 3), z.reshape(H, W)
+
+    def near(self, P, k=1): return self.tree.query(P, k)[1]
+
+
+def pose(img):
+    import mediapipe as mp
+    from mediapipe.tasks.python import vision, BaseOptions
+    d = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(base_options=BaseOptions(f'{head.TOOLS}/pose_landmarker_heavy.task'), min_pose_detection_confidence=.2)); r = d.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=img)); return np.array([[p.x, p.y] for p in r.pose_landmarks[0]]) if r.pose_landmarks else None
+
+
+def runs(row):
+    e = np.flatnonzero(np.diff(np.r_[0, row.astype(int), 0])); return e.reshape(-1, 2)
+
+
+def find(raw, fix, id_):
+    h = raw.h; hw = .62 * h; W = 700; rgb, zf = raw.view(-hw, hw, -.04 * h, 1.05 * h, W); _, zb = raw.view(-hw, hw, -.04 * h, 1.05 * h, W, back=True); H = rgb.shape[0]; mask = ~np.isnan(zf)
+    px = lambda p: np.array([-hw + p[0] * 2 * hw, 1.05 * h - p[1] * 1.09 * h]); ix = lambda x, y: (int(np.clip((1.05 * h - y) / (1.09 * h) * H, 0, H - 1)), int(np.clip((x + hw) / (2 * hw) * W, 0, W - 1)))
+    def mid(x, y, rr=3):
+        i, j = ix(x, y); a = np.nanmedian(zf[max(0, i - rr):i + rr + 1, max(0, j - rr):j + rr + 1]); b = np.nanmedian(zb[max(0, i - rr):i + rr + 1, max(0, j - rr):j + rr + 1]); return float((a + b) / 2) if np.isfinite(a + b) else 0.
+    P = pose((rgb * 255).astype(np.uint8)); assert P is not None, 'no body found'; q = lambda i: px(P[i]); L = {}
+    # the picture's left is the person's right (+x is the person's left, and the camera looks at the face)
+    for s, k, sh, el, wr, i1, i2 in (('L', 1, 11, 13, 15, 19, 17), ('R', -1, 12, 14, 16, 20, 18)):
+        S, E, Wr, I = q(sh), q(el), q(wr), (q(i1) + q(i2)) / 2; L['shoulder' + s], L['elbow' + s], L['wrist' + s] = [[*p, mid(*p)] for p in (S, E, Wr)]
+        d = (Wr - E) / np.linalg.norm(Wr - E); kn = Wr + d * .052 * h; L['knuckle' + s] = [*kn, mid(*kn)]; tp = Wr + d * .1 * h; L['tip' + s] = [*tp, mid(*tp)]
+    hipx = .053 * h; zc = mid(0, .5 * h); L['hip'] = [hipx, .525 * h, zc]; an = (np.abs(q(27)[0]) + np.abs(q(28)[0])) / 2; an = np.clip(an, .045 * h, .09 * h); L['ankle'] = [an, .05 * h, mid(an, .045 * h) - .015 * h if np.isfinite(mid(an, .045 * h)) else zc]; L['knee'] = [(hipx + an) / 2, .285 * h, zc + .008 * h]
+    shy = (L['shoulderL'][1] + L['shoulderR'][1]) / 2
+    # the face, looked at closely
+    top = h; fw = .17 * h; frgb, fz = raw.view(-fw, fw, top - 2 * fw, top + .0, 1024); pic = Image.fromarray((frgb * 255).astype(np.uint8)); pic.save(f'{TMP}/{id_}.head.png'); FL = head.landmarks(pic)
+    if FL is not None:
+        s = 2 * fw / 1024; M = np.c_[-fw + FL[:, 0] * s, top - FL[:, 1] * s, -FL[:, 2] * s]; xi = np.clip(FL[:, :2].astype(int), 0, 1023); z = fz[xi[:, 1], xi[:, 0]]; ok = np.isfinite(z); r = z - M[:, 2]; r0 = np.nanmedian(r); ok &= np.abs(r - r0) < .05
+        cx, cy = M[4, 0], (M[10, 1] + M[152, 1]) / 2; u, v = (M[:, 0] - cx) / .08, (M[:, 1] - cy) / .1; B = np.c_[np.ones(len(u)), u, v, u * u, v * v, u * v]; w = ok.astype(float)
+        for _ in range(4): c = np.linalg.lstsq(B * w[:, None], np.where(ok, r, 0) * w, rcond=None)[0]; e = np.where(ok, r - B @ c, 9); w = ok / (1 + (e / .004) ** 2)
+        M[:, 2] += B @ c
+        # the outline of the face sits exactly on the head, and what is near it eases that way
+        ov = sorted({i for e in head.topology()[1] for i in e}); k = raw.near(M[ov]); D = raw.SP[k] - M[ov]; D *= np.clip(.03 / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9), 0, 1); d2 = ((M[:, None] - M[ov][None]) ** 2).sum(-1); wg = np.exp(-d2 / .012 ** 2); M += (wg @ D) / (wg.sum(1, keepdims=True) + 1e-9) * np.clip(np.exp(-d2.min(1) / .016 ** 2), 0, 1)[:, None]
+        L['face'] = M; chin = M[152]; L['chin'] = chin.tolist(); L['jaw'] = [0, (M[234, 1] + M[454, 1]) / 2 - .01, float((M[234, 2] + M[454, 2]) / 2) - .01]; eyey = (M[468, 1] + M[473, 1]) / 2
+    else: chin = np.array([0, .87 * h, .08]); L['chin'] = chin.tolist(); L['jaw'] = [0, .9 * h, .01]; eyey = .93 * h
+    ny = min(chin[1] - .045 * h * .7, shy + .045 * h); L['neck'] = [0, ny, mid(0, ny) - .012]; L['head'] = [0, chin[1] + .018, L['jaw'][2] - .008]; L['top'] = [0, h, 0]; L['eye'] = [0, eyey, float(L['face'][4, 2]) if FL is not None else .1]
+    # the gap between arm and body, from the silhouette
+    for s, k in (('L', 1), ('R', -1)):
+        S, Wr = np.array(L['shoulder' + s]), np.array(L['wrist' + s]); pts = []; ys = np.linspace(shy - .05 * h, Wr[1] - .05 * h, 60)
+        for y in ys:
+            i, _ = ix(0, y); t = np.clip((S[1] - y) / (S[1] - Wr[1]), 0, 1.2); ax = S[0] + (Wr[0] - S[0]) * t; ja = ix(ax, y)[1]; rr = runs(mask[i]); c = ix(0, y)[1]
+            for a, b in rr:
+                pass
+            gaps = [(rr[n][1], rr[n + 1][0]) for n in range(len(rr) - 1)]; gaps = [(a, b) for a, b in gaps if (a > c if k > 0 else b < c) and b - a > 2]
+            if gaps:
+                a, b = min(gaps, key=lambda g: abs((g[0] + g[1]) / 2 - c)); x = ((a + b) / 2 / W) * 2 * hw - hw
+                if abs(x) < abs(ax) + .02: pts.append([abs(x), y])
+        if len(pts) > 6: ap = pts[0]; g = [[abs(S[0]) * .80, S[1] + .09 * h], [abs(S[0]) + .0 * h, (S[1] * .55 + ap[1] * .45)], ap, *pts[4::6], [pts[-1][0] + .01, -.1]]
+        else:
+            d = (Wr - S)[:2] / np.linalg.norm((Wr - S)[:2]); n = np.array([-abs(d[1]), 0]); off = .042 * h; g = [[abs(S[0]) * .8, S[1] + .09 * h]] + [[abs(S[0] + (Wr[0] - S[0]) * t) - off * min(1, t * 3), S[1] + (Wr[1] - S[1]) * t] for t in (.12, .35, .7, 1, 1.25)]
+        g.sort(key=lambda p: -p[1]); L['gap' + s] = g; L['ngap' + s] = len(pts)
+    # the hem: going up from the floor, where the outline of the middle jumps out from feet or shins to cloth
+    wid = []; ys = np.arange(.01, .5, .006) * h
+    for y in ys:
+        i = ix(0, y)[0]; lim = min(abs(np.interp(-y, [-p[1] for p in L['gapL']], [p[0] for p in L['gapL']])), abs(np.interp(-y, [-p[1] for p in L['gapR']], [p[0] for p in L['gapR']]))) ; a, b = ix(-min(lim, .32 * h), y)[1], ix(min(lim, .32 * h), y)[1]; row = mask[i, a:b]; wid.append([row.sum() * 2 * hw / W, len(runs(row))])
+    wid = np.array(wid); solid = wid[:, 0]; full = np.percentile(solid[:25], 90); two = wid[:, 1] >= 2; hem = 0.
+    for n in range(len(ys)):
+        if two[n] or solid[n] < .62 * full: hem = ys[n] + .004 * h
+        elif n > 3 and ys[n] - hem > .03 * h: break
+    L['hem'] = float(np.clip(hem, .02, .5 * h)); y1 = max(L['hem'] + .03, .1)
+    def rad(y): i = ix(0, y)[0]; r = runs(mask[i]); c = ix(0, y)[1]; r = [x for x in r if x[0] <= c + 20 and x[1] >= c - 20]; return max((abs(x[1] - x[0]) for x in r), default=60) * hw / W
+    L['rad'] = [float(np.clip(rad(.52 * h), .1, .24)), float(np.clip(rad(y1), .12, .36))]; L.update(shoulder=L['shoulderL'], elbow=L['elbowL'], wrist=L['wristL'], knuckle=L['knuckleL'], tip=L['tipL'], gap=L['gapL'])
+    for k, v in fix.items():
+        if k in L or k in ('beard',): L[k] = v
+    # a picture of what was found
+    im = Image.fromarray((rgb * 255).astype(np.uint8)); dr = ImageDraw.Draw(im); J = skel.joints(L); to = lambda p: ix(p[0], p[1])[::-1]
+    for b, p in skel.BONES:
+        if p and not b.startswith('sk'): dr.line([to(J[p]), to(J[b])], fill=(255, 60, 60), width=2)
+    for i in (0, 2, 4, 6): dr.line([to(J[f'sk{i}a']), to(J[f'sk{i}b']), to(J[f'sk{i}e'])], fill=(60, 120, 255), width=2)
+    for s, k in (('L', 1), ('R', -1)): dr.line([to([p[0] * k, p[1]]) for p in L['gap' + s]], fill=(40, 220, 90), width=2)
+    dr.line([(0, ix(0, L['hem'])[0]), (W, ix(0, L['hem'])[0])], fill=(240, 220, 40)); im.save(f'{TMP}/{id_}.joints.png'); return L
+
+
+def bake(raw, V, F, size, inner=None, normal=True):
+    """Unwraps a light mesh and paints it from the raw one: colour, and the lost folds as a normal map."""
+    vm, idx, uv = xatlas.parametrize(V.astype(np.float32), F.astype(np.uint32)) if False else _unwrap(V, F, size); P = V[vm]; Nl = head.normals(V, F)[vm]; pos = np.zeros((size, size, 3), np.float32); nor = np.zeros((size, size, 3), np.float32); tan = np.zeros((size, size, 3), np.float32); have = np.zeros((size, size), bool); t = uv * size
+    e1, e2 = P[idx[:, 1]] - P[idx[:, 0]], P[idx[:, 2]] - P[idx[:, 0]]; d1, d2 = uv[idx[:, 1]] - uv[idx[:, 0]], uv[idx[:, 2]] - uv[idx[:, 0]]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det); T = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / det[:, None]
+    for f, tri in enumerate(idx):
+        a, b, c = t[tri]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1; x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1; x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, size), min(y1, size)
+        if x1 <= x0 or y1 <= y0: continue
+        X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); D = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(D) < 1e-9: continue
+        w1 = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / D; w2 = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / D; w0 = 1 - w1 - w2; ins = (w0 > -.02) & (w1 > -.02) & (w2 > -.02)
+        if not ins.any(): continue
+        w = np.stack([w0, w1, w2], -1)[ins]; yy, xx = (Y[ins] - .5).astype(int), (X[ins] - .5).astype(int); pos[yy, xx] = w @ P[tri]; nor[yy, xx] = w @ Nl[tri]; tan[yy, xx] = T[f]; have[yy, xx] = True
+    ys, xs = np.nonzero(have); q = pos[ys, xs]; n = nor[ys, xs]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; dd, k = raw.tree.query(q, 6, workers=-1); fit = np.einsum('ijk,ik->ij', raw.SN[k], n); wt = np.where(fit > .1, 1, .02) / (dd + .0006); wt /= wt.sum(1, keepdims=True); col = np.einsum('ij,ijk->ik', wt, raw.SC[k]); hn = np.einsum('ij,ijk->ik', wt, raw.SN[k]); hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-9
+    C = np.zeros((size, size, 3), np.float32); C[ys, xs] = col; Nm = np.zeros((size, size, 3), np.float32); Nm[..., 2] = 1; tg = tan[ys, xs]; tg = tg - n * np.sum(tg * n, 1, keepdims=True); tg /= np.linalg.norm(tg, axis=1, keepdims=True) + 1e-9; bt = np.cross(n, tg); hx, hy, hz = np.sum(hn * tg, 1), np.sum(hn * bt, 1), np.sum(hn * n, 1); bad = hz < .2; hx[bad] = hy[bad] = 0; hz[bad] = 1; Nm[ys, xs] = np.c_[hx, hy, hz]
+    ind = distance_transform_edt(~have, return_distances=False, return_indices=True); C = C[ind[0], ind[1]]; Nm = Nm[ind[0], ind[1]]; Nm = np.dstack([gaussian_filter(Nm[..., i], .6) for i in range(3)])
+    return vm, idx, uv, Image.fromarray((C * 255 + .5).clip(0, 255).astype(np.uint8)), Image.fromarray(((Nm * .5 + .5) * 255 + .5).clip(0, 255).astype(np.uint8))
+
+
+def _unwrap(V, F, size):
+    a = xatlas.Atlas(); a.add_mesh(V.astype(np.float32), F.astype(np.uint32)); po = xatlas.PackOptions(); po.resolution = size; po.padding = 3 if size > 600 else 2; po.bilinear = True; co = xatlas.ChartOptions(); co.max_iterations = 2; a.generate(co, po); vm, idx, uv = a[0]; return vm, idx.astype(int), np.clip(uv, 0, 1)
+
+
+def light(raw, n, keep_head=1.):
+    V, F = fast_simplification.simplify(raw.WV.astype(np.float32), raw.WF.astype(np.int32), target_count=n, agg=5); V = np.asarray(V, float); F = np.asarray(F, int); m = trimesh.Trimesh(V, F, process=True); m.merge_vertices(); m.update_faces(m.nondegenerate_faces()); cc = trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(m.faces)), min_len=30)
+    if len(cc): m.update_faces(np.concatenate(cc)); m.remove_unreferenced_vertices()
+    return np.array(m.vertices), np.array(m.faces)
+
+
+def jaw_weight(V, L, W):
+    """How much of the head's weight the jaw takes, below and round the face: the beard and throat follow the chin."""
+    if 'face' not in L: return
+    M = L['face']; my = (M[13, 1] + M[14, 1]) / 2; hw = abs(M[454, 0] - M[234, 0]) / 2; chin = M[152, 1]; x, y, z = V.T; z0 = L['jaw'][2]
+    w = sm(my + .004, (my + chin) / 2, y) * sm(z0 - .0, z0 + .05, z) * (1 - sm(.55 * hw, 1.02 * hw, np.abs(x - M[152, 0]))); w = np.where(y > my, 0, w); h = skel.IDX['head']; j = skel.IDX['jaw']; mv = W[:, h] * w; W[:, j] += mv; W[:, h] -= mv; return w
+
+
+def make(id_, height=None):
+    fx = json.load(open(f'{HERE}/fix.json')) if os.path.exists(f'{HERE}/fix.json') else {}; fix = fx.get(id_, {}); raw = Raw(f'{R}/art/mesh/figures/{id_}.glb', height or HEIGHT.get(id_, 1.7)); L = find(raw, fix, id_)
+    por = next((p for p in (fix.get('portrait') and f"{R}/{fix['portrait']}", f'{R}/art/raw/figures/{id_}_face.png', f'{R}/art/cast/faces/{id_}.n.png') if p and os.path.exists(p)), None); g = Glb(); J = skel.joints(L); root, sk = skel.add_skeleton(g, J); nodes = [root]; body = ('face' in L)
+    f = None
+    if body:
+        M = L['face']; portrait = Image.open(por).convert('RGB') if por else Image.open(f'{TMP}/{id_}.head.png')
+        def base(p): k = raw.near(p + [0, 0, .0], 3); return raw.SC[k].mean(1)
+        f = head.build(portrait, M, base, iris=fix.get('iris'), match=fix.get('match', .55)); rim = f['rim']
+    V, F = light(raw, 8600 if f else 12000)
+    if f:
+        # take away the soft face under the new one, leaving a margin that tucks in behind it
+        from matplotlib.path import Path as MP
+        c = rim[:, :2].mean(0); inside = lambda P, s: MP((rim[:, :2] - c) * s + c).contains_points(P[:, :2]); zmin = rim[:, 2].min(); T = V[F].mean(1); fN = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fz = _face_depth(f, T); cut = inside(T, .86) & (T[:, 2] > fz - .03) & (T[:, 1] > rim[:, 1].min() - .01); F = F[~cut]; tuck = inside(V, .985) & (V[:, 2] > _face_depth(f, V) - .012); V[tuck, 2] = np.minimum(V[tuck, 2], _face_depth(f, V[tuck]) - .0022)
+        used = np.unique(F); re = -np.ones(len(V), int); re[used] = np.arange(len(used)); V, F = V[used], re[F]
+        # the rim of the face lies on the raw surface
+    beard = max(0., float(fix.get('beard', 0))); L['beard'] = beard
+    vm, idx, uv, col, nm = bake(raw, V, F, 1024); W = skel.weights(V, F, L); jaw_weight(V, L, W); O, Q = skel.pack(W); m = g.material('body', tex=g.image(col, 84), normal=g.image(nm, 80), roughness=.93)
+    p = g.prim(V[vm], idx, m, N=head.normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=len(g.j['meshes']) - 1, skin=sk))
+    if f:
+        Vf, Ff = f['V'], f['F']; Wf = np.zeros((len(Vf), len(skel.BONES))); Wf[:, skel.IDX['head']] = 1; jw = jaw_weight(Vf, L, Wf); s = f['skin']; ji = head.TARGETS.index('jaw'); an = .15                     # the jaw bone turns this much when the jaw target is full on
+        rimw = 0; Wf[s:, skel.IDX['head']] = 1; Wf[s:, skel.IDX['jaw']] = 0; w = np.where(np.arange(len(Vf)) < s, jw if jw is not None else 0, 0); d = Vf - J['jaw']; rot = np.c_[d[:, 0], d[:, 1] * np.cos(an) - d[:, 2] * np.sin(an), d[:, 1] * np.sin(an) + d[:, 2] * np.cos(an)] - d
+        # near the rim the face goes where the bone takes the skin beside it; inside, the target decides
+        from scipy.spatial import cKDTree as T3
+        dist = T3(rim).query(Vf[:s])[0]; k = sm(.0, .022, dist)[:, None]; t = f['T'][ji]; t[:s] = t[:s] * k + rot[:s] * w[:s, None] * (1 - k) - rot[:s] * w[:s, None]
+        for i, tt in enumerate(f['T']):
+            if i != ji: tt[:s] *= k
+        O, Q = skel.pack(Wf); mf = g.material('face', tex=g.image(f['tex'], 88), roughness=.6); pr = g.prim(Vf, Ff, mf, N=_blend_normals(f, raw), UV=f['UV'], JNT=O, W=Q, morphs=f['T'], extra={'_K': f['K'], '_E': f['E']}); g.j['meshes'].append({'name': 'face', 'primitives': [pr], 'extras': {'targetNames': head.TARGETS}}); nodes.append(g.node(name='face', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
+    Vl, Fl = light(raw, 2800); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384); O, Q = skel.pack(skel.weights(Vl, Fl, L, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm], idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk))
+    g.j['nodes'][root]['extras'] = {'hem': L['hem'], 'rad': L['rad'], 'top': raw.h, 'eye': L['eye'], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out)
+    ids = json.load(open(f'{OUT}/index.json')); ids = sorted({*ids, id_}); json.dump(ids, open(f'{OUT}/index.json', 'w')); print(id_, 'near', len(F), 'face', len(f['F']) if f else 0, 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", 'hem', round(L['hem'], 3), 'rad', np.round(L['rad'], 2), 'gaps', L['ngapL'], L['ngapR'], 'portrait', por and os.path.basename(por), flush=True)
+
+
+def _face_depth(f, P):
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    if '_zi' not in f: s = f['skin']; f['_zi'] = (LinearNDInterpolator(f['V'][:s, :2], f['V'][:s, 2]), NearestNDInterpolator(f['V'][:s, :2], f['V'][:s, 2]))
+    z = f['_zi'][0](P[:, :2]); return np.where(np.isfinite(z), z, f['_zi'][1](P[:, :2]))
+
+
+def _blend_normals(f, raw):
+    """Face normals, easing into the body's at the rim so firelight does not show the edge."""
+    N = head.normals(f['V'], f['F']); s = f['skin']; d = cKDTree(f['rim']).query(f['V'][:s])[0]; k = sm(.001, .014, d)[:, None]; b = raw.SN[raw.near(f['V'][:s], 12)].mean(1); n = N[:s] * k + b * (1 - k); N[:s] = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return N
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='+'); ap.add_argument('--height', type=float); a = ap.parse_args()
+    for i in a.ids: make(i, a.height)
