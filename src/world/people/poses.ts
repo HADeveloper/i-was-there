@@ -15,7 +15,9 @@ export interface Shape {
 }
 const hand = (sp: 0 | 1 | 2, at: number[], pole = [.35, -.4, -1], rot = [0, 0, 0], curl = .25): Hand => ({ sp, at, pole, rot, curl });
 
-export function shape(p: Pose, d: Dims, t: number, seed: number): Shape {
+/** Attitudes only the heavenly host takes. */
+export type Heaven = 'praise' | 'hail' | 'heart' | 'sing' | 'low' | 'gaze';
+export function shape(pose: Pose, d: Dims, t: number, seed: number): Shape {
   const k = d.k, out = Math.max(.12, (d.robe * .62 + .05 - d.shoulder) / d.arm), a = d.ankle;
   const w = Math.sin(t * .23 + seed * 7) * .7 + Math.sin(t * .11 + seed * 3) * .3, sh = Math.tanh(w * 2.2);   // slow shift from one leg to the other
   const hang = (s: number) => hand(0, [out, -.95, .1 + .02 * Math.sin(t * .5 + s + seed)], [.3, -.1, -1], [.05, 0, 0], .3);
@@ -25,6 +27,7 @@ export function shape(p: Pose, d: Dims, t: number, seed: number): Shape {
     look: [1, 1], L: hang(0), R: hang(1.4), plant: true, talk: 1,
   };
   const seat = .44, thighs = d.thigh, shin = d.shin;
+  const p = pose as Pose | Heaven;
   switch (p) {
     case 'sit': {
       s.plant = false; s.hips = [0, seat + d.robeHip * .55, -.04]; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, sh * .02]; s.chest = [.1, 0, 0]; s.head = [-.12, 0, 0];
@@ -69,6 +72,12 @@ export function shape(p: Pose, d: Dims, t: number, seed: number): Shape {
       s.hips = [-.03 * k, d.hip - .02 * k, d.hipZ]; s.hipR = [.05, .06, .045]; s.spine = [.05, 0, -.04]; s.chest = [.08, -.05, -.03]; s.head = [-.06, 0, 0]; s.footL[2] += .1; s.footL[0] += .03; s.footL[4] = .35;
       const y = d.hip * 1.33; s.R = hand(2, [.17, y, .33], [.8, -.7, -.5], [0, 0, 0], .95); s.L = hand(2, [-.12, y + .09, .35], [.8, -.7, -.4], [0, 0, 0], .95); s.talk = .25; break;
     }
+    case 'praise': s.chest = [-.16, 0, 0]; s.head = [-.32, 0, 0]; s.clav = [.25, .25]; s.L = hand(0, [.42, .82, .22], [.8, -.2, -.6], [-.2, 0, .2], .1); s.R = hand(0, [.36, .86, .28], [.8, -.2, -.6], [-.2, 0, -.2], .1); break;
+    case 'hail': s.chest = [-.1, .15, .05]; s.head = [-.22, .1, 0]; s.clav = [.25, 0]; s.L = hand(0, [.30, .88, .25], [.8, -.2, -.6], [-.2, 0, .2], .1); s.R = hand(0, [.45, -.62, .35], [.6, -.6, -.6], [-.6, 0, -.2], .15); break;
+    case 'heart': s.head = [.16, 0, .06]; s.L = hand(0, [-.42, -.26, .36], [.8, -.9, -.1], [0, 0, -.6], .2); s.R = hand(0, [-.40, -.34, .40], [.8, -.9, -.1], [0, 0, .6], .2); break;
+    case 'sing': s.chest = [-.1, 0, 0]; s.head = [-.2, 0, 0]; s.L = hand(0, [.62, -.18, .52], [.6, -.8, -.5], [-.7, 0, .1], .1); s.R = hand(0, [.58, -.30, .56], [.6, -.8, -.5], [-.7, 0, -.1], .1); break;
+    case 'low': s.hipR = [.22, 0, 0]; s.spine = [.3, 0, 0]; s.chest = [.26, 0, 0]; s.head = [.3, 0, 0]; s.hips[2] -= .1; s.L = hand(0, [-.34, -.5, .5], [.8, -.9, -.1], [0, 0, -.5], .3); s.R = hand(0, [-.36, -.58, .48], [.8, -.9, -.1], [0, 0, .5], .3); break;
+    case 'gaze': s.head = [-.05, .5, .05]; s.chest = [-.04, .2, 0]; s.L = hand(0, [.5, .28, .55], [.7, -.7, -.5], [-.4, 0, .1], .1); break;
     case 'hold': {
       const b = Math.sin(t * .8 + seed) * .012; s.chest = [.03, 0, b]; s.head = [.12, 0, 0]; s.hips[0] = sh * .02;
       s.L = hand(0, [-.3, -.42, .5], [.8, -.9, -.1], [0, 0, -.5], .45); s.R = hand(0, [-.34, -.58, .48], [.8, -.9, -.1], [0, 0, .5], .5); s.talk = 0; break;

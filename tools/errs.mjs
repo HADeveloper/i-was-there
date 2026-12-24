@@ -1,0 +1,4 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu', '--mute-audio'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); const seen = new Map();
+p.on('console', m => { if (/warn|error/.test(m.type())) { const t = m.text().slice(0, 260); seen.set(t, (seen.get(t) || 0) + 1); } });
+await p.goto('http://localhost:5210/world.html?shot'); await p.waitForFunction('window.__world?.ready', null, { timeout: 45000 }); await p.waitForTimeout(1500); console.log('before host', [...seen]); seen.clear(); await p.evaluate(() => { const q = __world.w.at(['fold', 0, 0]); __world.w.put(q, 3, .3); __world.w.people.host(1); }); await p.waitForTimeout(6000); console.log('after host', [...seen]); await b.close();

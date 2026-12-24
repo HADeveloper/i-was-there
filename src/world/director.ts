@@ -11,7 +11,7 @@ type At = string | (string | number)[];
 type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: At; via?: At[]; light?: number };
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
-  fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
+  fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; /** look up this far (radians) while nobody touches the controls */ tilt?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
   goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; lead?: string[]; child?: string | null; prop?: Record<string, string | null>;
 };
 export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
@@ -33,12 +33,13 @@ export class Director {
     this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); h.thumb(c.stickAt); this.snd.listen(eye, this.w.gaze);
   }
   /** Leans in a little, as attention does, while you stand and look at whoever is talking. */
+  private tilt = 0;
   private attend(dt: number, who: Person | null) {
     const w = this.w, c = w.ctl; if (c.x || c.z || this.journey) this.lean = 0;
     else if (who && this.base === 1) { const p = who.group.position.clone(); p.y += 1.3; const d = p.sub(w.head), far = d.length(); if (far > 1.7 && d.normalize().dot(w.gaze) > .82) this.lean = 1.6; }
     this.lean = Math.max(0, this.lean - dt); w.zoom = this.lean > 0 ? Math.max(this.base, 1.32) : this.base;
     // Left alone for a moment, your eyes find whoever is speaking.
-    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
+    this.still = c.yaw || c.pitch || c.x || c.z ? 0 : this.still + dt; if (this.tilt && this.still > .6 && w.motion >= .5 && !w.r.xr.isPresenting) { const a = w.cast.get('angel')?.group.position, d = a ? Math.atan2(w.head.x - a.x, w.head.z - a.z) - w.yaw : 0, k = Math.min(1, dt * .9); w.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; w.pitch += (this.tilt - w.pitch) * k; return; } if (!who || this.still < 1.1 || w.motion < .5 || w.r.xr.isPresenting || this.marker.on || this.aim.on) { this.turn = 0; return; }
     const p = who.group.position, h = w.head, far = Math.hypot(p.x - h.x, p.z - h.z); if (far > 14 || far < .5) return; let dy = Math.atan2(h.x - p.x, h.z - p.z) - w.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = Math.atan2(p.y + this.tall(who) - h.y, far) - w.pitch;
     if (Math.hypot(dy, dp) < (this.turn ? .06 : .38)) { this.turn = 0; return; } this.turn = Math.min(1, this.turn + dt * 1.5); const k = this.turn * Math.min(1, dt * 1.8); w.yaw += dy * k; w.pitch += dp * k;
   }
@@ -79,7 +80,7 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    this.tilt = s.tilt || 0; if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) { w.people.host?.(s.host); (w.land as unknown as { rift?(l: number, s?: number): void }).rift?.(s.host * .3, s.host ? 5 : 4); } if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); this.base = s.zoom ?? 1; w.zoom = this.base; this.aim.hide = !!s.bare; if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
     this.small(s, moved);
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);

@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { Ctx, Land, Light, Part, Person, Pose } from '../types';
 import { Rig } from './rig';
 import { Host } from './host';
-import { glow } from './glow';
+import { glow, type Shine } from './glow';
 import { faceDrive } from './face';
 import { fleece, wear } from './cloth';
 import { Ground } from './ground';
@@ -27,20 +27,21 @@ export interface People extends Part {
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
 
 export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
-  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>();
+  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>(), shines = new Set<[Rig, Shine]>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
   const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
   const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene); return g.scene as unknown as THREE.Group; })); return p; };
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
-  const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? 5000 : 17000); group.add(host.group);
+  const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? .5 : 1, () => list.find(r => r.id === 'angel')?.group.position ?? null); group.add(host.group);
   function prepare(o: THREE.Object3D) { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = true; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m); } }
 
   async function make(id: string, at: [number, number], yaw: number, y?: number, tint?: number) {
     const src = await get(id), o = cloneSkinned(src); let root!: THREE.Bone; o.traverse(b => { if (b.name === 'hips') root = b as THREE.Bone; });
-    const shine = id === 'angel' ? glow(o, () => rig, !have.has('angel')) : null; const u = root.userData as { hem?: number; rad?: [number, number] };
-    const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.(v); }, u.rad ?? [.19, .29]);
+    let shine: Shine | null = null; const u = root.userData as { hem?: number; rad?: [number, number] };
+    const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.set(v); }, u.rad ?? [.19, .29]);
     rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
     o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const c = (m.material as THREE.MeshStandardMaterial).clone(); c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    if (id === 'angel') { shine = glow(o, () => rig, !have.has('angel')); shines.add([rig, shine]); }
     const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
     if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); } }; }
     if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }
@@ -54,7 +55,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       return r;
     },
     host(level) { host.set(level); }, setGround(f) { ground = f; },
-    remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
+    remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); for (const s of shines) if (s[0] === p) shines.delete(s); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
     crowd(where) {
       const g = new THREE.Group(), all: Rig[] = []; let spots: CrowdSpot[], gone = false;
       if (Array.isArray(where)) spots = where; else { let s = (where.seed ?? 1) * 9301 + 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; spots = Array.from({ length: where.n }, () => { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * where.r; return { at: [where.at[0] + Math.cos(a) * r, where.at[1] + Math.sin(a) * r] as [number, number], yaw: rnd() * 6.283 }; }); }
@@ -62,7 +63,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) { grounds.get(r)?.dispose(); grounds.delete(r); return; } if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
       group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; for (const r of all) { grounds.get(r)?.dispose(); grounds.delete(r); } g.removeFromParent(); } };
     },
-    update(dt, t, cam) { host.update(dt, t, cam); for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); } for (const g of grounds.values()) g.update(); },
+    update(dt, t, cam) { host.update(dt, t, cam); for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
     dispose() { group.removeFromParent(); },
   };
 }

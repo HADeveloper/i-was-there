@@ -151,7 +151,7 @@ export class Rig implements Person {
     const camP = cam ? cam.getWorldPosition(a0).clone() : null, dist = camP ? Math.hypot(camP.x - this.x, camP.z - this.z) : 99; this.near = dist;
     const s = this.blendShape(t); this.last = s; if (this.first) { this.plant(); }
     this.feet(s, dt); const w = this.walkK, ph = this.phase * Math.PI * 2;
-    const air = this.aloft; this.group.position.set(this.x, this.y + (air ? Math.sin(t * .8) * .035 : 0), this.z); this.group.rotation.y = this.yaw; this.model.quaternion.setFromAxisAngle(Y, Math.PI); this.model.position.set(0, 0, 0);
+    const air = this.aloft; this.group.position.set(this.x, this.y + (air ? Math.sin(t * .8) * .035 : 0), this.z); this.group.rotation.y = this.yaw; this.model.quaternion.setFromAxisAngle(Y, Math.PI); this.model.position.set(0, 0, 0); this.model.scale.setScalar(air ? 1.47 : 1);
     if (s.root[0] || s.root[1]) { this.model.quaternion.multiply(euler(s.root[0]!, 0, s.root[1]!, q0)); this.model.position.set(0, s.root[2]!, 0).add(a1.set(0, 0, d.hip * .9 * Math.min(1, Math.abs(s.root[0]!) / 1.5))); }
 
     // speech and gestures
