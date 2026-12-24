@@ -3,7 +3,7 @@ import bpy, sys, math, os
 from mathutils import Vector
 a = sys.argv[sys.argv.index("--") + 1:]; src, out = a[0], a[1]; N = int(a[2]) if len(a) > 2 else 4; px = int(a[3]) if len(a) > 3 else 480
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src); S = bpy.context.scene
-ms = [o for o in S.objects if o.type == "MESH"]; pts = [o.matrix_world @ Vector(c) for o in ms for c in o.bound_box]
+ms = [o for o in S.objects if o.type == "MESH"]; ms = [o for o in ms if o.name.endswith("_0")] or ms; [bpy.data.objects.remove(o) for o in list(S.objects) if o.type == "MESH" and o not in ms]; pts = [o.matrix_world @ Vector(c) for o in ms for c in o.bound_box]
 lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)]); mid = (lo + hi) / 2; R = max((hi - lo).z, math.hypot((hi - lo).x, (hi - lo).y)) * .54
 if "clay" in a:
     m = bpy.data.materials.new("c"); [setattr(s, "material", m) for o in ms for s in o.material_slots]

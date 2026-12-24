@@ -36,7 +36,7 @@ for f in sorted(glob.glob(f"{ROOT}/content/stories/*.json")):
     json.dump(S, open(f"{out}/story.json", "w"), ensure_ascii=False, separators=(",", ":"))
     ck = COVER.get(sid) or next((k for k in S["shots"] if os.path.exists(f"{out}/{k}.jpg")), None)
     if ck and os.path.exists(f"{out}/{ck}.jpg"): Image.open(f"{out}/{ck}.jpg").resize((960, 540), Image.LANCZOS).save(f"{out}/cover.jpg", quality=84)
-    ready = miss["shot"] == 0; idx.append({"id": sid, "order": S["order"], "title": S["title"], "ref": S["ref"], "roleLine": S["role"]["line"], "blurb": S["blurb"], "cover": f"stories/{sid}/cover.jpg", "ready": ready})
+    world = os.path.exists(f"{ROOT}/content/world/{sid}.json"); ready = miss["voice"] == 0 if world else miss["shot"] == 0; idx.append({"id": sid, "order": S["order"], "title": S["title"], "ref": S["ref"], "roleLine": S["role"]["line"], "blurb": S["blurb"], "cover": f"stories/{sid}/cover.jpg", "ready": ready})
     print(f"{sid:9s} missing: {miss['shot']} pictures, {miss['voice']} voices, {miss['spot']} positions")
 # A book made of several chapters takes its chapters' place on the shelf; only finished chapters are offered.
 for bid, B in rd(f"{ROOT}/content/books.json").items():

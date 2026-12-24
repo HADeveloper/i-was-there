@@ -8,13 +8,13 @@ import type { Person, Pose, Time } from './types';
 // Tells a story inside the world. People take their places and speak; the next moment waits until you are there for it.
 
 type At = string | (string | number)[];
-type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; walk?: boolean; light?: number };
+type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: At; light?: number };
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
   fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
-  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number }; music?: string;
+  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; child?: string | null; prop?: Record<string, string | null>;
 };
-export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean }>; };
+export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
 export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
 class Stop extends Error {}
 const wait = Symbol();
@@ -35,7 +35,7 @@ export class Director {
   private until<T>(f: (dt: number) => T | typeof wait): Promise<T> { if (this.stopped) return Promise.reject(new Stop()); return new Promise<T>((ok, no) => this.tasks.push({ f, ok: ok as (v: unknown) => void, no })); }
   private sleep(s: number) { return this.until(dt => (s -= dt) > 0 ? wait : undefined); }
   stop() { this.stopped = true; this.snd.stopVoice(); this.tasks.splice(0).forEach(t => t.no(new Stop())); this.clearAll(); this.marker.sprite.removeFromParent(); this.aim.sprite.removeFromParent(); this.hud.remove(); this.w.fence(null); this.w.pace = 1; this.w.crouch(0); }
-  private clearAll() { for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); }
+  private clearAll() { for (const p of this.w.cast.values()) this.w.people.remove(p); this.w.cast.clear(); this.roles.clear(); this.fires.forEach(f => f.remove()); this.fires.clear(); this.zoo.forEach(a => a.group.removeFromParent()); this.zoo.clear(); this.carry(null); this.w.people.host?.(0); this.crowd?.removeFromParent(); this.babe?.removeFromParent(); this.child?.removeFromParent(); }
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
     try {
@@ -68,10 +68,15 @@ export class Director {
     for (const [id, v] of Object.entries(s.fires || {})) this.fires.get(id)?.set(v); for (const [id, v] of Object.entries(s.doors || {})) this.swing(id, v); for (const [id, v] of Object.entries(s.lamps || {})) w.town.lamps[id]?.set(v);
     await Promise.all(Object.entries(s.cast || {}).map(([id, r]) => r ? this.role(id, r, cut) : this.dismiss(id)));
     for (const [id, a] of Object.entries(s.animals || {})) { const old = this.zoo.get(id); if (!a) { old?.group.removeFromParent(); this.zoo.delete(id); continue; } const p = w.at(a.at, place); if (old) { old.pose(a.pose || 'stand'); if (old.walkTo && !cut) old.walkTo([[p.x, p.z]]); else old.group.position.copy(p); } else if (w.things) { const n = w.things.animal(a.kind, [p.x, p.z], this.yaw(p, a.yaw ?? 0)); n.group.position.y = p.y; n.pose(a.pose || 'stand'); this.zoo.set(id, n); } }
-    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    if (s.carry !== undefined) this.carry(s.carry); if (s.host !== undefined) w.people.host?.(s.host); if (s.alert !== undefined) this.flocks.forEach(f => f.alert(!!s.alert)); w.crouch(s.crouch || 0); if (s.fence !== undefined || cut) w.fence(s.fence ? (c => (x: number, z: number) => Math.hypot(x - c.x, z - c.z) < s.fence!.r)(w.at(s.fence.at, place)) : null);
+    if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
+    if (s.babe) { this.babe ||= this.lay('babe', w.at('manger')); } else if (moved && this.babe) { this.babe.removeFromParent(); this.babe = null; }
+    if (s.child !== undefined) { this.child?.removeFromParent(); this.child = null; const m = s.child ? w.cast.get(s.child) : null; if (m && w.things) { this.child = w.things.prop('child'); this.child.position.set(.04, .52, .3); m.group.add(this.child); } }
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
     if (cut) await w.fade(0, flash ? 1.1 : how === 'jump' ? .3 : 1.1, flash);
   }
+  private crowd: THREE.Object3D | null = null; private babe: THREE.Object3D | null = null; private child: THREE.Object3D | null = null;
+  private lay(kind: string, p: THREE.Vector3) { const o = this.w.things?.prop(kind) ?? new THREE.Object3D(); o.position.copy(p); this.w.scene.add(o); return o; }
   private swing(id: string, v: number) { const d = this.w.town.doors[id]; if (!d) return; let o = v > .5 ? 0 : 1; const f = () => { o += Math.sign(v - o) * .04; d.set(Math.max(0, Math.min(1, o))); if (Math.abs(v - o) > .04 && !this.stopped) setTimeout(f, 25); else d.set(v); }; f(); if (v > .5) this.snd.sfx('door', .7); }
   private dismiss(id: string) { const p = this.w.cast.get(id); if (p) { this.w.people.remove(p); this.w.cast.delete(id); this.roles.delete(id); } }
   private async role(id: string, r: Role, cut: boolean) {
@@ -80,7 +85,7 @@ export class Director {
     else if (cut) { who.group.position.copy(p); who.pose(r.pose || 'stand', 0); }
     else if (Math.hypot(who.group.position.x - p.x, who.group.position.z - p.z) > .5) { const me = who; me.pose('stand', .6); me.walkTo([[p.x, p.z]], 1.2).then(() => { if (this.roles.get(id) === r) { me.pose(r.pose || 'stand', .9); this.facing(id, r); } }); return; }
     else who.pose(r.pose || 'stand', .9);
-    who.light(r.light || 0); this.facing(id, r);
+    who.light(r.light || 0); this.facing(id, r); if (r.go) { const q = w.at(r.go, this.place), me = who; me.face(null); me.look(null); setTimeout(() => { if (this.roles.get(id) === r) me.walkTo([[q.x, q.z]], .85); }, 1800); }
   }
   private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
 
@@ -99,8 +104,8 @@ export class Director {
       case 'act': return this.act(b);
     }
   }
-  private spec(at: string) { const v = this.g.at[at]; if (!v) { console.warn('no place for', at); return { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At }; } return typeof v === 'object' && !Array.isArray(v) ? v : { at: v }; }
-  private point(sp: { at: At; h?: number }) { const p = this.pt(sp.at); p.y += sp.h ?? (typeof sp.at === 'string' && sp.at[0] === '@' ? 1.35 : typeof sp.at === 'string' && sp.at[0] === '~' ? .4 : typeof sp.at !== 'string' && sp.at.length > (typeof sp.at[0] === 'string' ? 3 : 2) ? 0 : .9); return p; }
+  private spec(at: string): { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean } { const v = this.g.at[at]; if (!v) { console.warn('no place for', at); return { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At }; } return typeof v === 'object' && !Array.isArray(v) ? v : { at: v }; }
+  private point(sp: { at: At; h?: number; front?: boolean }) { if (sp.front) return this.w.head.add(this.w.gaze.multiplyScalar(.8)).add(new THREE.Vector3(0, -.15, 0)); const p = this.pt(sp.at); p.y += sp.h ?? (typeof sp.at === 'string' && sp.at[0] === '@' ? 1.35 : typeof sp.at === 'string' && sp.at[0] === '~' ? .4 : typeof sp.at !== 'string' && sp.at.length > (typeof sp.at[0] === 'string' ? 3 : 2) ? 0 : .9); return p; }
 
   /** Waits for you to walk somewhere. A ring of light floats over it. */
   private async goto(to: At, ask: string, r = 2.2, quiet = false) {
@@ -141,7 +146,7 @@ export class Director {
   // Hands -----------------------------------------------------------------------------------------------------
   private async act(b: Beat) {
     const k = b.kind!, w = this.w, c = w.ctl, st = b.to ? this.g.shots[b.to] : undefined; if (k === 'row' && st?.travel) { this.journey = this.travel(b, st.travel); this.journey.catch(() => {}); return; }
-    const targets = k === 'give' && b.spots?.length ? b.spots.map(s => this.spec(s.at)) : [b.at ? this.spec(b.at) : { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At, far: true }], hint = HINT[k]?.[c.touch ? 1 : 0] || '', n = b.n || { pull: 4, row: 8, strike: 1, give: 1 }[k as 'pull'] || 1, secs = b.s || 3.2; let count = 0, p = 0, acc = 0, last = -9, snd = -9; const sfx = (g = 1) => { if (b.sfx) this.snd.sfx(b.sfx, g, .94 + Math.random() * .12); };
+    const one = b.at ? this.spec(b.at) : null, targets = k === 'give' && b.spots?.length ? b.spots.map(s => this.spec(s.at)) : one && 'each' in one && one.each ? one.each.map(at => ({ ...one, at })) : [b.at ? this.spec(b.at) : { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At, far: true }], hint = HINT[k]?.[c.touch ? 1 : 0] || '', n = b.n || { pull: 4, row: 8, strike: 1, give: 1 }[k as 'pull'] || 1, secs = b.s || 3.2; let count = 0, p = 0, acc = 0, last = -9, snd = -9; const sfx = (g = 1) => { if (b.sfx) this.snd.sfx(b.sfx, g, .94 + Math.random() * .12); };
     for (let g = 0; g < (k === 'give' ? Math.max(1, Math.min(n, 5)) : 1); g++) {
       const sp = targets[g % targets.length], near = sp.r ?? 2.6; if (!sp.far) await this.goto(sp.at, b.ask!, near); this.hud.say(b.ask!, hint); this.aim.kind = 'do'; this.aim.on = true; this.aim.p = 0; let hide = 0;
       const hit = () => { count++; p = count / n; last = this.t; sfx(); w.jolt(k === 'strike' ? .5 : .2); navigator.vibrate?.(k === 'strike' ? 40 : 15); };

@@ -42,3 +42,4 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 0 5px #000}.dot.on{opacity:.55}.dot.near{opacity:1;transform:scale(1.7)}
 .stick{position:absolute;left:0;top:0;opacity:0;transition:opacity .2s}.stick.on{opacity:.6}.stick::before{content:"";position:absolute;inset:-56px;width:112px;height:112px;border:2px solid #fff8;border-radius:50%}.stick i{position:absolute;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff6}
 .panel.choice button.sel{background:var(--wax)}
+.cover .card p{margin-inline:auto}.cover .card .load{margin:0 auto 24px}

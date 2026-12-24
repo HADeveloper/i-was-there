@@ -1,0 +1,19 @@
+{
+ "id": "star", "place": "desert",
+ "fires": {"camp": {"at": "magicamp", "size": 0.8}},
+ "shots": {
+  "road": {"place": "desert", "time": "night", "star": ["town", 0, 0, 170], "you": {"at": [0.6, 3.2], "face": [0, -6]}, "cast": {"ardavan": {"at": [-1.1, 0.2], "face": "you"}, "mihran": {"at": [1.7, 0.5], "face": "you"}, "traveller_a": {"at": [-3.0, -3.2], "face": [0, -20]}, "traveller_b": {"at": [2.6, -4.0], "face": [0, -20]}}, "animals": {"c1": {"kind": "camel", "at": [3.4, 0.8], "yaw": 20, "pose": "stand"}, "c2": {"kind": "camel", "at": [-3.8, -1.4], "yaw": -10, "pose": "stand"}, "c3": {"kind": "camel", "at": [0.6, -6.4], "yaw": 5, "pose": "stand"}}},
+  "court": {"place": "court_floor", "time": "dark", "star": null, "you": {"at": "court_floor", "face": "court_seat"}, "cast": {"herod": {"at": "court_seat", "pose": "sit", "face": "court_floor"}, "priest": {"at": "court_priest", "face": "court_floor"}, "ardavan": {"at": ["court_floor", -1.3, -1.4], "face": "court_seat"}, "mihran": {"at": ["court_floor", 1.4, -1.0], "face": "court_seat"}, "traveller_a": {"at": ["court_floor", -2.4, 0.3], "face": "court_seat"}, "traveller_b": {"at": ["court_floor", 2.5, 0.4], "face": "court_seat"}, "guard": {"at": ["court_seat", 2.4, 0.6], "face": "court_floor"}}},
+  "herod_close": {"place": "private_seat", "time": "dark", "veil": true, "you": {"at": "private_seat", "face": "private_herod"}, "crouch": 0.25, "fence": {"at": "private_seat", "r": 0.9}, "cast": {"herod": {"at": "private_herod", "pose": "sit", "face": "you"}, "ardavan": {"at": ["private_seat", -1.1, 0.5], "face": "private_herod"}, "mihran": {"at": ["private_seat", 1.1, 0.7], "face": "private_herod"}}},
+  "star_house": {"place": "star_lane", "time": "night", "crouch": 0, "fence": null, "star": ["star_in", 0, 0, 60], "you": {"at": "star_lane", "face": "star_door"}, "carry": "chest", "doors": {"star_door": 0}, "cast": {"ardavan": {"at": ["star_lane", -0.9, -2.4], "face": "star_door"}, "mihran": {"at": ["star_lane", 1.0, -1.6], "face": "star_door"}}, "animals": {"c1": {"kind": "camel", "at": ["star_lane", 1.2, 3.4], "yaw": 0, "pose": "stand"}}},
+  "house": {"goal": "star_in", "r": 1.3, "doors": {"star_door": 1}, "cast": {"mary": {"at": "star_mary", "pose": "sit", "face": "star_in"}, "ardavan": {"at": ["star_in", -0.9, -0.6], "pose": "bow", "face": "star_mary"}, "mihran": {"at": ["star_in", 0.9, -0.4], "pose": "bow", "face": "star_mary"}}, "child": "mary"},
+  "gift": {"crouch": 0.4},
+  "camp": {"place": "magicamp", "time": "predawn", "star": null, "carry": null, "crouch": 0, "child": null, "fires": {"camp": 0.15}, "you": {"at": [0.5, 1.8], "face": [-0.8, -0.6]}, "cast": {"mary": null, "ardavan": {"at": [-0.9, -0.3], "face": "you"}, "mihran": {"at": [2.6, -1.8], "face": [6, -8]}, "traveller_a": {"at": [-3.2, -2.0], "pose": "work", "face": "camp"}}, "animals": {"c1": {"kind": "camel", "at": [1.9, 0.9], "yaw": -40, "pose": "stand"}}},
+  "dream": {"place": "star_in", "time": "night", "you": {"at": "star_in", "face": "star_sleep"}, "cast": {"joseph": {"at": "star_sleep", "pose": "lie", "face": 90}, "angel": {"at": ["star_sleep", 0.9, -0.7], "face": "star_sleep", "light": 1}}},
+  "egypt": {"place": "egypt", "time": "night", "you": {"at": [0.6, 4.2], "face": [0, -20]}, "cast": {"angel": null, "joseph": {"at": [-0.5, 0], "face": [0, -40], "go": [-0.5, -36]}, "mary": {"at": [0.6, 0.3], "face": [0, -40], "go": [0.6, -35.5]}}}
+ },
+ "at": {
+  "the one very bright star low above the horizon": {"at": ["town", 0, 0, 170], "h": 0, "far": true}, "the king sitting still on the raised seat": {"at": "@herod", "h": 1.2, "far": true}, "the small lamp flame": {"at": "private_lamp", "h": 0.12},
+  "the low wooden door under the star": "star_door", "the small child on his mother's lap": {"at": "@mary", "h": 0.8}, "the camel's rope halter": {"at": "~c1", "h": 1.7}
+ }
+}
