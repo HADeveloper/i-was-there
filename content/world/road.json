@@ -8,10 +8,11 @@
    "time": "day",
    "you": {"at": [34.5, 29.7], "face": [32.2, 27.2]},
    "carry": "waterskin",
+   "fires": {"camp": 0},
    "cast": {"mary": {"at": [32.9, 27.6], "face": "you"}, "joseph": {"at": [31.4, 28.9], "face": "you"}},
    "animals": {"donkey": {"kind": "donkey", "at": [32.6, 28.2], "yaw": 130, "pose": "stand"}}
   },
-  "halt": {"travel": {"goal": [8, 7], "r": 4, "path": [[26, 23], [17, 15]], "with": ["joseph", "mary"], "herd": ["donkey"]}},
+  "halt": {"carry": null, "fires": {"camp": 0}, "travel": {"goal": [8, 7], "r": 4, "path": [[26, 23], [17, 15]], "with": ["joseph", "mary"], "herd": ["donkey"]}},
   "camp": {
    "place": "camp",
    "time": "night",
