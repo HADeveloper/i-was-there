@@ -63,7 +63,7 @@ npm run dev                       # http://localhost:5199
 | Command | What it does |
 |---|---|
 | `npx tsc --noEmit` | checks the types |
-| `npm run check` | checks every story file and every quoted verse |
+| `npm run check` | checks every story file and every quoted verse (it doesn't know the newest kinds of beat yet, so it reports some that are fine) |
 | `npm run build` | builds the game into `dist/` |
 | `node tools/ship.mjs` | builds it and keeps only what players need |
 
