@@ -51,7 +51,7 @@ def bread(): a = size(load("bread_54", .02), 512); a = grade(a, (170, 118, 66), 
 def parchment():   # one whole page, keeps its darker edge
     a = size(load("parchment_31", .045), 1024); a = grade(flat(a, k=.35), (222, 202, 162), .9, .9); col("parchment", a); nr("parchment", height(a, 1, .8, .3), .86 + 0 * lum(a), 9)
 def rug():
-    a = load("rug_41", .0); m = lum(a); a = size(a, 1024, 1536); a = np.clip(a * .92, 0, 1); a = grade(a, tuple(a.mean((0, 1)) * 255 * .80), .95, 1.0); yy, xx = np.mgrid[:1536, :1024]; knots = .5 + .5 * np.sin(yy * np.pi / 2.0) * np.cos(xx * np.pi / 2.0); h = height(a, 1.0, .5, .3) + knots * .012 + blur(R.random(a.shape[:2]).astype(np.float32), .8) * .10; col("rug", a, 88); nr("rug", h, .95 + 0 * h, 10)
+    a = load("rug_41", .0)[26:1508, 22:1000]; m = lum(a); a = size(a, 1024, 1536); a = np.clip(a * .92, 0, 1); a = grade(a, tuple(a.mean((0, 1)) * 255 * .80), .95, 1.0); yy, xx = np.mgrid[:1536, :1024]; knots = .5 + .5 * np.sin(yy * np.pi / 2.0) * np.cos(xx * np.pi / 2.0); h = height(a, 1.0, .5, .3) + knots * .012 + blur(R.random(a.shape[:2]).astype(np.float32), .8) * .10; col("rug", a, 88); nr("rug", h, .95 + 0 * h, 10)
 def door(): a = size(load("door_81", .0), 768, 1152); a = grade(a, tuple(np.minimum(a.mean((0, 1)) * 255, 70)), .85); col("door", a); nr("door", height(a), .62 - .1 * lum(a), 14)
 def night(): a = size(load("night_71", .0), 768, 1152); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(TEX.parent / "night.webp", quality=88, method=6)
 def smooth():

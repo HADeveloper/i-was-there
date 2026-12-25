@@ -1,6 +1,6 @@
 // headless screenshots: node tools/library/shoot.mjs NAME [NAME...]   (system Chrome, real GPU). Output: tools/library/shots/
 import { chromium } from 'playwright'; import fs from 'node:fs';
-const D = new URL('./shots/', import.meta.url).pathname; fs.mkdirSync(D, { recursive: true }); const url = process.env.URL ?? 'http://localhost:5201/library.html?shot&dpr=1&done=3';
+const D = new URL('./shots/', import.meta.url).pathname; fs.mkdirSync(D, { recursive: true }); const url = process.env.URL ?? 'http://localhost:5201/library.html?shot&dpr=1&ready=hills,road,shepherd,star';
 const S = { // name: page function run with window.__lib
   start: L => { L.lib.enter(); L.lib.post.veil = 0; }, desk1: L => L.teleport('jericho', false), desk1open: L => L.teleport('jericho'), desk7open: L => L.teleport('shepherd'), desk5: L => L.teleport('jonah', false), desk9open: L => L.teleport('loaves'), desk4: L => L.teleport('carmel', false),
   window: L => L.cam([1.5, 1.6, -9.6], [-.5, 1.7, -14.6]), table: L => L.cam([1.9, 1.75, -4.2], [-.1, .8, -6.9]), back: L => L.cam([-.4, 1.6, -12], [.3, 1.5, 0]), ceiling: L => L.cam([1.4, 1.6, -3], [-3, 3.9, -9]), aisle: L => L.cam([-2.3, 1.6, -.9], [-2.6, 1.35, -9]), shelf: L => L.cam([-2.9, 1.6, -4.6], [-4.2, 1.5, -5.4]), floor: L => L.cam([.9, 1.3, -10.6], [-.3, 0, -8]), book: L => { L.teleport('jericho'); L.cam([-2.95, 1.62, -1.85], [-3.5, 1.1, -1.85]); }, bookclosed: L => { L.teleport('carmel', false); L.cam([-2.9, 1.6, -11.0], [-3.5, 1.08, -11.15]); },

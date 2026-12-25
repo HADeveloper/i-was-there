@@ -50,9 +50,9 @@ export const windowGlass = (night: THREE.Texture) => new THREE.ShaderMaterial({
   fragmentShader: /* glsl */`uniform sampler2D t; varying vec2 vUv; varying vec3 vW;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
     void main() { vec2 a = vec2(vW.y + vW.x * 1.55, vW.y - vW.x * 1.55) / .2945; vec2 id = floor(a); vec2 k = vec2(h(id), h(id + 7.3)) - .5;
-      vec3 d = normalize(vW - cameraPosition); d.xy += k * .035 + .007 * vec2(sin(vW.y * 31. + vW.x * 13.), sin(vW.x * 37. - vW.y * 9.));
-      vec2 u = vec2(d.x / -d.z * .62 + .5, d.y / -d.z * .52 + .30); vec3 c = texture2D(t, clamp(u, .01, .99)).rgb; c *= c; c *= vec3(.86, .97, 1.1) * (.86 + .28 * h(id + 3.1));
-      c = c * 2.3 + vec3(.010, .017, .034); gl_FragColor = vec4(c, 1.); }`,
+      vec3 d = normalize(vW - cameraPosition); d.xy += min(.6, 1.3 / distance(vW, cameraPosition)) * (k * .035 + .007 * vec2(sin(vW.y * 31. + vW.x * 13.), sin(vW.x * 37. - vW.y * 9.)));
+      vec2 u = vec2(d.x / -d.z * .75 + .5, d.y / -d.z * .90 + .44); vec3 c = texture2D(t, clamp(u, .01, .99)).rgb; c *= c; c *= vec3(.86, .97, 1.1) * (.86 + .28 * h(id + 3.1));
+      c = c * 2.3 + vec3(.005, .009, .018); gl_FragColor = vec4(c, 1.); }`,
 });
 
 /** moonlight standing in the dusty air: the slanted prism under the window, marched in a few steps */
