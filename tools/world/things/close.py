@@ -1,6 +1,6 @@
-"""The props seen from half a metre, in your own hands or on Mary's lap: the barley loaf, the cedar chest of myrrh, the small child.
+"""The props seen from half a metre, in your own hands: the barley loaf and the cedar chest of myrrh (the child has his own file, child.py).
 blender -b --factory-startup -P tools/world/things/close.py  ->  public/world/things/close.glb
-Loaf and chest are modelled here and their colour and relief baked to one picture each (on the processor); the child is painted point by point.
+Loaf and chest are modelled here and their colour and relief baked to one picture each (on the processor).
 three's axes throughout: x right, y up, z towards the viewer."""
 import bpy, bmesh, os, math, sys, subprocess
 import numpy as np
@@ -87,96 +87,7 @@ def chest():
     for o in wood + [gap]: o.data.materials.append(n.m); o.data.materials.append(m.m)
     for o in br: o.data.materials.append(n.m); o.data.materials.append(m.m); o.data.polygons.foreach_set("material_index", [1] * len(o.data.polygons))
     return bake(join("chest", *wood, gap, *br), [n, m], 1024, [(.72, 0), (.46, .55)])
-def ball(x, y, z, r, s=(1, 1, 1), sub=2):
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
-    for v in bm.verts: v.co = B(x + v.co.x * r * s[0], y + v.co.z * r * s[1], z - v.co.y * r * s[2])
-    return ob("b", bm)
-
-# --- the young child, not yet two, sitting on his mother's lap in a small linen tunic
-def lumps(chains, vox, it=6):
-    bm = bmesh.new()
-    for pts in chains:
-        for p, q in zip(pts, pts[1:]):
-            p, q = np.array(p, float), np.array(q, float); k = max(1, int(np.linalg.norm(q[:3] - p[:3]) / (min(p[3], q[3]) * .35)))
-            for i in range(k + 1):
-                c = p + (q - p) * i / k
-                for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=c[3])["verts"]: v.co += B(*c[:3])
-    o = ob("l", bm); ap(o, "REMESH", mode="VOXEL", voxel_size=vox); ap(o, "SMOOTH", factor=.5, iterations=it); [setattr(p, "use_smooth", True) for p in o.data.polygons]; return o
-def three(o): v = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", v); v = v.reshape(-1, 3); return np.c_[v[:, 0], v[:, 2], -v[:, 1]]
-def dye(o, c): a = o.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", np.c_[np.clip(c, 0, 1), np.ones(len(c))].astype(np.float32).ravel()); return o
-fb = lambda p, s, o=4: np.array([noise.fractal(Vector(q) * s, 1, 2, o) for q in p])
-SKIN = np.array((.50, .285, .175)); HC = np.array((0, .378, .012))
-EYE = {}
-def head():
-    nr, ns = 84, 144; th = np.concatenate([np.linspace(.004, 1.05, 62), np.linspace(1.05, math.pi - .01, nr - 61)[1:]]); T, A = np.meshgrid(th, np.linspace(0, 2 * math.pi, ns, endpoint=False), indexing="ij"); d = np.stack([np.sin(T) * np.cos(A), np.sin(T) * np.sin(A), np.cos(T)], -1).reshape(-1, 3)
-    def ell(c, r): c, r = np.array(c), np.array(r); a = ((d / r) ** 2).sum(1); b = (d * c / r ** 2).sum(1); return (b + np.sqrt(np.maximum(b * b - a * (((c / r) ** 2).sum() - 1), 1e-9))) / a
-    k = 130; r = np.log(np.exp(k * ell((0, .018, -.012), (.0675, .072, .082))) + np.exp(k * ell((0, -.032, .018), (.0560, .0490, .0525))) + np.exp(k * ell((0, -.004, .018), (.0605, .060, .053)))) / k - .0035; p = d * r[:, None]; x, y = p[:, 0], p[:, 1]; front = sm(.0, .035, p[:, 2]); g = lambda cx, cy, sx, sy: np.exp(-((np.abs(x) - cx) / sx) ** 2 - ((y - cy) / sy) ** 2) if cx else np.exp(-(x / sx) ** 2 - ((y - cy) / sy) ** 2)
-    ex, ey = .0250, -.0085; z = .003 * g(0, .040, .045, .030) - .0078 * g(ex, ey + .001, .0155, .0115) + .0022 * g(.024, .0125, .017, .006) + .0030 * g(0, -.010, .0065, .016) + .0045 * g(0, -.024, .0062, .011) + .0098 * g(0, -.0325, .0076, .0066) + .0055 * g(.0088, -.0350, .0046, .0046) - .0045 * g(.0046, -.0400, .0026, .0017) + .0085 * g(.034, -.038, .019, .017) - .0020 * g(.0195, -.047, .0060, .0100) * 0
-    ly = -.0545 + 6 * x * x; z += .0030 * g(0, -.0545, .017, .011) + .0032 * np.exp(-(x / .0135) ** 4 - ((y - ly - .0034 + .0010 * np.exp(-(x / .0028) ** 2)) / .0027) ** 2) + .0040 * np.exp(-(x / .0115) ** 4 - ((y - ly + .0040) / .0033) ** 2) - .0034 * np.exp(-(x / .0155) ** 4 - ((y - ly) / .0011) ** 2) - .0012 * g(0, -.0465, .0022, .0045) - .0026 * g(0, -.0655, .011, .0035) + .0050 * g(0, -.0745, .0125, .0085) - .0018 * g(.0168, -.0540, .0028, .0035); p[:, 2] += z * front
-    # eyes: the lids are drawn over a ball that sits behind them
-    Rb = .0106; ax = np.abs(x) - ex; i0 = np.argmin((p[:, 0] - ex) ** 2 + (y - ey) ** 2 + 9 * (p[:, 2] < 0)); cz = p[i0, 2] - Rb + .0012; rr = ax ** 2 + (y - ey) ** 2; tilt = ey + .035 * ax; u = np.clip(1 - (ax / .0101) ** 2, 0, 1); hi, lo = .0041 * u ** .66, .0032 * u ** .85; ins = np.where(np.abs(ax) < .0101, np.minimum(tilt + hi - y, y - tilt + lo), -np.hypot(np.abs(ax) - .0101, y - tilt)); ins = np.where(p[:, 2] < 0, -1, ins); lid = np.where(rr < (Rb + .0016) ** 2, cz + np.sqrt(np.maximum((Rb + .0014) ** 2 - rr, 0)), -1); near = np.exp(-np.maximum(-ins, 0) / .0055); out = ins <= 0
-    p[:, 2] = np.where(out & (p[:, 2] > 0), np.maximum(p[:, 2], lid * near + p[:, 2] * (1 - near)) - .0011 * np.exp(-((y - tilt - hi - .0030) / .0009) ** 2) * (np.abs(ax) < .012), p[:, 2]); p[:, 2] = np.where(~out, cz + np.sqrt(np.maximum(Rb ** 2 - rr, 0)) - .0022 * sm(0, .0008, ins) + .0010 * (1 - sm(0, .0008, ins)), p[:, 2])
-    c = np.tile(SKIN, (len(p), 1)); fr = front[:, None]; mixc = lambda c, q, w: c * (1 - (w * front)[:, None]) + np.array(q) * (w * front)[:, None]
-    mott = fb(p, 55, 3); c *= 1 + (.13 * fb(p, 30) + .06 * fb(p, 210, 2))[:, None] * np.array((1, 1.05, 1.1)); c = c * (1 + np.array((.05, -.06, -.07)) * mott[:, None]); c = mixc(c, (.43, .27, .175), .35 * g(0, -.052, .026, .016)); c = mixc(c, (.55, .33, .20), .30 * g(0, .040, .035, .025)); c = mixc(c, (.58, .235, .155), np.clip(.55 + .35 * mott, 0, 1) * g(.034, -.036, .018, .014)); c = mixc(c, (.58, .25, .17), .45 * g(0, -.034, .008, .007)); c = mixc(c, (.40, .20, .13), .40 * g(ex, ey - .001, .016, .010)); lipw = np.maximum(np.exp(-(x / .0125) ** 4 - ((y - ly - .0030) / .0024) ** 4), np.exp(-(x / .0112) ** 4 - ((y - ly + .0040) / .0032) ** 4)); c = mixc(c, (.47, .175, .130), .66 * lipw); c = mixc(c, (.20, .05, .04), .85 * np.exp(-(x / .0145) ** 4 - ((y - ly) / .0009) ** 2)); c = mixc(c, (.16, .06, .04), .8 * g(.0046, -.0402, .0021, .0014)); c = mixc(c, (.045, .024, .016), .80 * np.exp(-np.maximum(-ins, 0) / .0010) * (y > tilt) + .45 * np.exp(-np.maximum(-ins, 0) / .0006) * (y <= tilt)); c = mixc(c, (.34, .17, .11), .5 * np.exp(-((y - tilt - hi - .0030) / .0010) ** 2) * (np.abs(ax) < .012))
-    by = ey + .0165 + .0022 * np.sin(np.clip((ax + .016) / .030, 0, 1) * math.pi) - .0015 * sm(.0, .014, ax); brow = np.exp(-((y - by) / (.0027 - .0010 * sm(-.004, .015, ax))) ** 2) * sm(-.0155, -.009, ax) * sm(.0165, .008, ax); c = mixc(c, (.085, .045, .026), .40 * brow * (.70 + .6 * fb(p * np.array((1, .3, 1)), 420, 2)))
-    line = .050 - .10 * np.maximum(0, np.abs(x) - .030) - 1.1 * np.maximum(0, np.abs(x) - .046) - .6 * np.maximum(0, .02 - p[:, 2]) * (np.abs(x) > .045) + .003 * fb(p, 90); hairy = sm(-.004, .003, y - line) * (y > -.045); hairy = np.maximum(hairy, sm(.012, -.004, p[:, 2]) * sm(-.050, -.040, y)); c = c * (1 - hairy[:, None]) + np.array((.016, .009, .006)) * hairy[:, None]
-    p += d * (hairy * .0060)[:, None]
-    bm = bmesh.new(); V = [bm.verts.new(B(*q)) for q in p + HC]
-    for i in range(nr - 1):
-        for j in range(ns): a, b = i * ns + j, i * ns + (j + 1) % ns; bm.faces.new((V[a], V[a + ns], V[b + ns], V[b]))
-    bm.faces.new(V[:ns]); bm.faces.new(V[-ns:]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = dye(ob("head", bm), c); eyes = []
-    for s in (1, -1):
-        e = ball(s * ex, ey + HC[1], cz + HC[2], Rb, sub=5); act(e); eb = bmesh.new(); eb.from_mesh(e.data); bmesh.ops.delete(eb, geom=[v for v in eb.verts if -v.co.y < cz + HC[2] + Rb * .45], context='VERTS'); eb.to_mesh(e.data); eb.free(); q = three(e) - np.array((s * ex, ey + HC[1], cz + HC[2])); q /= Rb; g0 = np.array((-s * .02, 0, 1)); g0 /= np.linalg.norm(g0); a = np.arccos(np.clip(q @ g0, -1, 1)) * Rb; w = np.tile(np.array((.54, .48, .43)), (len(q), 1)); iris = np.array((.115, .052, .022)) * (.75 + .5 * sm(.0016, .0047, a))[:, None]; k1 = sm(.0058, .0051, a)[:, None]; w = w * (1 - k1) + iris * k1; k1 = np.exp(-((a - .0054) / .0006) ** 2)[:, None] * .8; w = w * (1 - k1) + np.array((.03, .015, .01)) * k1; k1 = sm(.0026, .0021, a)[:, None]; w = w * (1 - k1) + .004 * k1; w *= (.30 + .70 * sm(.0050, .0010, q[:, 1] * Rb))[:, None]; eyes.append(dye(e, w))
-    # hair: short soft ringlets, each a small tapering coil rooted on the scalp
-    pts = p[(hairy > .7)]; pick = [int(np.argmax(pts[:, 1]))]; far = np.linalg.norm(pts - pts[pick[0]], axis=1)       # evenly over the scalp: each new one where the gap is widest
-    while len(pick) < 250: i = int(np.argmax(far)); pick.append(i); far = np.minimum(far, np.linalg.norm(pts - pts[i], axis=1))
-    coils, cols = [], []
-    for i in pick:
-        q = pts[i]; n = q - np.array((0, .005, -.01)); n /= np.linalg.norm(n); down = np.array((0, -1., .25 * (q[2] > .02))) + rng.normal(0, .45, 3); t = down - n * np.dot(down, n); t /= np.linalg.norm(t) + 1e-9; b = np.cross(n, t); L = rng.uniform(.018, .028); rad = rng.uniform(.0042, .0060); turn = rng.uniform(.95, 1.25) * rng.choice((1, -1)); ph = rng.uniform(0, 6.28); P = []
-        for k in np.linspace(0, 1, 6): a = ph + turn * 2 * math.pi * k; P.append(q + n * (.0015 + .0050 * math.sin(k * 2.6) + rad * .55 * (1 + math.sin(a))) + b * rad * math.cos(a) + t * L * k)
-        # three sides, five rings and a tip: 27 triangles a ringlet, open at the root where the scalp hides it
-        P = np.array(P) + HC; bm = bmesh.new(); rows = []; u = n
-        for i in range(5):
-            f = P[i + 1] - P[max(0, i - 1)]; f /= np.linalg.norm(f); u = u - f * np.dot(u, f); u /= np.linalg.norm(u); w = np.cross(f, u); R0 = .0060 * (1 - .62 * (i / 5) ** 2); rows.append([bm.verts.new(B(*(P[i] + R0 * (u * math.cos(h) + w * math.sin(h))))) for h in (0, 2.0944, 4.1888)])
-        tip = bm.verts.new(B(*P[5]))
-        for i in range(4): [bm.faces.new((rows[i][j], rows[i][(j + 1) % 3], rows[i + 1][(j + 1) % 3], rows[i + 1][j])) for j in range(3)]
-        [bm.faces.new((rows[4][j], rows[4][(j + 1) % 3], tip)) for j in range(3)]; o2 = ob("curl", bm); shade = rng.uniform(.6, 1.5); kk = np.append(np.repeat(np.linspace(0, .8, 5), 3), 1); dye(o2, np.array((.024, .0125, .0075))[None] * shade * (.55 + .85 * kk)[:, None]); coils.append(o2)
-    # under them a coarse cap of the same dull hair, so that no shine of skin shows between two curls
-    G, H = (p + d * .0020 + HC).reshape(nr, ns, 3), hairy.reshape(nr, ns); bm = bmesh.new(); ri, ci = [*range(20, 62, 6), *range(62, nr - 1, 2), nr - 1], list(range(0, ns, 6)); V = {(i, j): bm.verts.new(B(*G[i, j])) for i in ri for j in ci}
-    for i, i2 in zip(ri, ri[1:]):
-        for j in ci:
-            j2 = (j + 6) % ns
-            if min(H[i, j], H[i2, j], H[i, j2], H[i2, j2]) > .9: bm.faces.new((V[i, j], V[i2, j], V[i2, j2], V[i, j2]))
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); cap = ob("cap", bm); dye(cap, np.tile((.013, .0072, .0046), (len(cap.data.vertices), 1))); coils.append(cap); print("CAP", len(cap.data.polygons) * 2)
-    print("CURLS", len(coils)); ears = []
-    for s in (1, -1):
-        e = ball(s * .0655, HC[1] - .016, HC[2] - .012, 1, (.0065, .0165, .0105), 4); q = three(e); r = q - np.array((s * .0655, HC[1] - .016, HC[2] - .012)); dent = np.exp(-(r[:, 1] / .0095) ** 2 - ((r[:, 2] - .001) / .0055) ** 2) * (r[:, 0] * s > 0); q[:, 0] -= s * dent * .0055; q[:, 0] += s * np.maximum(0, -r[:, 2]) * .45; [setattr(v, "co", B(*a)) for v, a in zip(e.data.vertices, q)]; ears.append(dye(e, SKIN * (1 - .45 * dent)[:, None] * np.array((1.08, .92, .9))))
-    EYE.update({s: np.array((s * ex, ey + HC[1], cz + HC[2])) for s in (1, -1)}); return [o, *ears], eyes, coils
-def child():
-    face, eyes, hair = head()
-    tun = lumps([[(0, .07, -.01, .085), (0, .16, -.008, .078), (0, .235, -.006, .060), (0, .268, -.004, .040)], *[[(s * .050, .255, -.004, .032), (s * .088, .215, .012, .034), (s * .100, .165, .045, .034)] for s in (1, -1)], *[[(s * .040, .055, .02, .060), (s * .060, .062, .09, .053), (s * .066, .052, .140, .050)] for s in (1, -1)], [(0, .05, .03, .055), (0, .05, .12, .046)]], .0055, 12); p = three(tun); n = np.array([v.normal[:] for v in tun.data.vertices]); fold = np.sin(p[:, 0] * 120 + 3 * fb(p, 9, 2) + p[:, 1] * 22) * sm(.25, .10, p[:, 1]) + .7 * np.sin((p[:, 1] * 95 + np.abs(p[:, 0]) * 70) + 4 * fb(p, 12, 2)); amt = .0022 * fold + .0012 * fb(p, 18, 2)
-    neck = np.hypot(p[:, 0], (p[:, 2] + .001) * 1.05); top = (p[:, 1] > .262) & (neck < .040)
-    for v, a, k in zip(tun.data.vertices, n, amt): v.co += Vector(a) * float(k)
-    w = .5 + .5 * np.sin(p[:, 0] * 2100) * np.sin((p[:, 1] + p[:, 2]) * 2100); lin = np.array((.56, .47, .34))[None] * (.86 + .16 * w + .10 * fb(p, 14))[:, None] * (.72 + .28 * sm(-1.2, .8, fold))[:, None]; hem = np.exp(-((p[:, 2] - .172) / .0035) ** 2) + np.exp(-((p[:, 1] - .252 + .10 * neck) / .0028) ** 2) * (neck < .06); lin = lin * (1 - .75 * np.clip(hem, 0, 1))[:, None] + np.array((.24, .055, .035)) * (.75 * np.clip(hem, 0, 1))[:, None]; dye(tun, lin)
-    def hand(w, f, up, s):                                                    # wrist, where the fingers point, back of the hand
-        w, f, up = np.array(w), np.array(f, float), np.array(up, float); f /= np.linalg.norm(f); up -= f * np.dot(up, f); up /= np.linalg.norm(up); a = np.cross(up, f) * s; P = lambda x, y, z, r: (*(w + a * x + up * y + f * z), r); c = [[P(0, 0, -.004, .0150), P(0, 0, .014, .0135)], [P(-.007, 0, .018, .0095), P(.007, 0, .018, .0095)]]
-        for i, L in enumerate((.021, .025, .024, .019)): x = -.0115 + i * .0077; c.append([P(x, 0, .024, .0054), P(x * 1.12, -.001 - .002 * i % 2, .024 + L * .55, .0050), P(x * 1.15, -.006, .024 + L, .0043)])
-        c.append([P(-.013, -.003, .006, .0070), P(-.021, -.005, .018, .0057), P(-.023, -.006, .029, .0048)]); return c
-    arms = [[(.099, .172, .042, .0215), (.094, .150, .074, .0185), (.080, .140, .104, .0150)], *hand((.079, .139, .107), (-.55, -.18, .8), (.1, 1, .2), 1), [(-.099, .172, .042, .0215), (-.092, .176, .080, .0185), (-.076, .192, .110, .0150)], *hand((-.075, .193, .113), (.25, .55, .8), (-.2, .8, -.6), -1)]
-    legs = []
-    for s in (1, -1): legs += [[(s * .067, .046, .150, .034), (s * .070, .010, .182, .0315), (s * .071, -.035, .192, .0255), (s * .071, -.068, .192, .0195)], [(s * .071, -.076, .188, .0185), (s * .074, -.080, .215, .0165), (s * .077, -.085, .236, .0135)], *[[(s * (.0665 + .0062 * i), -.086 - .0005 * i, .244 - .0016 * i, .0058 if i else .0072), (s * (.0665 + .0066 * i), -.088, .252 - .0024 * i, .0050 if i else .0066)] for i in range(5)]]
-    sk = lumps([*arms, *legs, [(0, .25, -.004, .031), (0, .300, .002, .0285), (0, .325, .004, .030)]], .0021, 4); p = three(sk); c = SKIN[None] * (1 + .10 * fb(p, 30))[:, None]; tip = np.maximum(sm(.215, .262, p[:, 2]), sm(.105, .160, p[:, 2]) * (p[:, 1] > .1)); knee = .7 * np.exp(-((p[:, 1] - .02) / .035) ** 2 - ((p[:, 2] - .19) / .05) ** 2); c = c * (1 - .45 * np.maximum(tip, knee))[:, None] + np.array((.56, .24, .165)) * (.45 * np.maximum(tip, knee))[:, None]; crease = np.exp(-((p[:, 1] + .062) / .003) ** 2) * (p[:, 2] < .205); c *= 1 + (.10 * fb(p, 70, 3))[:, None] * np.array((.8, 1.1, 1.2)); dye(sk, c); ap(sk, "DECIMATE", ratio=min(1, 10000 / (len(sk.data.polygons) * 2))); ap(tun, 'DECIMATE', ratio=min(1, 12000 / (len(tun.data.polygons) * 2)))
-    def mat(name, rough): m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = rough; v = t.nodes.new("ShaderNodeVertexColor"); v.layer_name = "Color"; t.links.new(v.outputs[0], b.inputs["Base Color"]); return m
-    for name, rough, os_ in (("skin", .58, [sk, *face]), ("eyes", .10, eyes), ("hair", .85, hair), ("linen", .95, [tun])):
-        m = mat("child_" + name, rough)
-        for o in os_: o.data.materials.clear(); o.data.materials.append(m)
-    # he can turn his head and his eyes: body > head (turns at the top of the neck) > two eyes
-    def pivot(o, c): o.data.transform(__import__("mathutils").Matrix.Translation(-B(*c))); o.location = B(*c); return o
-    body, hd = join("child", sk, tun), join("child_head", *face, *hair); nk = np.array((0, .305, 0)); pivot(hd, nk); hd.parent = body
-    for e, s, n in zip(eyes, (1, -1), "LR"): e.name = e.data.name = "child_eye" + n; pivot(e, EYE[s]); e.location = B(*(EYE[s] - nk)); e.parent = hd
-    return body
-want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; out = [f() for f in (loaf, chest, child) if not want or f.__name__ in want]
-out += [o for o in S.objects if o.name.startswith("child_")]
+want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; out = [f() for f in (loaf, chest) if not want or f.__name__ in want]
 for o in out: ap(o, "TRIANGULATE"); print("CLOSE", o.name, len(o.data.polygons), [round(x, 3) for x in o.dimensions])
 act(*out); dst = os.environ.get("OUT") or f"{R}/public/world/things/close.glb"; bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=88, export_vertex_color="MATERIAL")
-subprocess.run(["node", f"{R}/tools/world/things/pack.mjs", dst, "--limit", "child_head/child_skin=4080,child_eyeL=350,child_eyeR=350"], check=True)
+subprocess.run(["node", f"{R}/tools/world/things/pack.mjs", dst], check=True)

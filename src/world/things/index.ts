@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import layout from '../../../content/world/judea.json';
 import type { Ctx, Land, Part, Solid } from '../types';
+import { soften, wear } from '../people/cloth';
+import { faceDrive } from '../people/face';
 import { Beast, type Mode, type Nature } from './beast';
 import { loadHeld } from './held';
 import { Herd, hairs, loader } from './rig';
@@ -19,15 +21,22 @@ const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .4, curl: 11 },
   camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 6.5 },
 };
-/** The young child looks at you: his eyes first, then his head, and now and then away for a moment, as small children do. */
+/** The young child looks at you: his eyes first, then his head, and now and then away for a moment, as small children do. He blinks and breathes. */
 function child(o: THREE.Object3D) {
-  const head = o.getObjectByName('child_head') as THREE.Mesh, eyes = ['L', 'R'].map(k => o.getObjectByName('child_eye' + k)!), v = new THREE.Vector3(), at = new THREE.Vector3(); if (!head) return o; let last = 0, yaw = 0, pitch = 0, ey = 0, ep = 0, away = 0, next = 6; const C = THREE.MathUtils.clamp;
-  let any: THREE.Mesh | null = null; head.traverse(m => { any ??= (m as THREE.Mesh).isMesh ? m as THREE.Mesh : null; }); if (any) (any as THREE.Mesh).onBeforeRender = (_r, _s, cam) => {
+  const head = o.getObjectByName('child_head'), face = o.getObjectByName('child_face') as THREE.SkinnedMesh | undefined, body = o as THREE.SkinnedMesh; if (!head || !face) return o; const v = new THREE.Vector3(), at = new THREE.Vector3(); let last = 0, yaw = 0, pitch = 0, ey = 0, ep = 0, away = 0, next = 6, wink = 2, shut = 0; const C = THREE.MathUtils.clamp, drive = faceDrive(face);
+  body.onBeforeRender = (_r, _s, cam) => {
     const now = performance.now() / 1000, dt = last ? Math.min(.1, now - last) : 0; if (last && dt < .004) return; last = now; next -= dt; if (next < 0) { away = away ? 0 : (Math.random() - .5) * 1.1; next = away ? .9 + Math.random() : 5 + Math.random() * 5; }
-    o.worldToLocal(at.copy(cam.getWorldPosition(v))).sub(head.position); const Y = C(Math.atan2(at.x, at.z) + away, -.9, .9), P = C(-Math.atan2(at.y - .07, Math.hypot(at.x, at.z)) + (away ? .2 : 0), -.55, .5), k = 1 - Math.exp(-dt * 2.6), q = 1 - Math.exp(-dt * 14);
-    yaw += (Y * .78 - yaw) * k; pitch += (P * .75 - pitch) * k; ey += (C(Y - yaw, -.42, .42) - ey) * q; ep += (C(P - pitch, -.25, .3) - ep) * q; head.rotation.set(pitch, yaw, Math.sin(now * .37) * .035, 'YXZ'); for (const e of eyes) e?.rotation.set(ep, ey, 0, 'YXZ');
+    if ((wink -= dt) < 0) { shut = 1; wink = Math.random() < .15 ? .3 : 2.2 + Math.random() * 3.5; } shut = Math.max(0, shut - dt * 5.5);
+    o.worldToLocal(at.copy(cam.getWorldPosition(v))).sub(head.position); const Y = C(Math.atan2(at.x, at.z) + away, -.95, .95), P = C(-Math.atan2(at.y - .075, Math.hypot(at.x, at.z)) + (away ? .16 : 0), -.5, .4), k = 1 - Math.exp(-dt * 2.4), q = 1 - Math.exp(-dt * 14);
+    yaw += (Y * .74 - yaw) * k; pitch += (P * .7 - pitch) * k; ey += (C(Y - yaw, -.42, .42) - ey) * q; ep += (C(P - pitch, -.25, .3) - ep) * q; const b = Math.sin(now * 1.9); head.rotation.set(pitch + b * .006, yaw, .05 + Math.sin(now * .37) * .03, 'YXZ'); o.scale.set(1 + b * .0022, 1 + b * .0012, 1 + b * .0035); drive.set({ jaw: 0, round: 0, wide: 0, blink: Math.sin(Math.min(1, shut) * Math.PI), smile: .22 + .18 * Math.sin(now * .23), brow: away ? .25 : 0, gx: ey, gy: ep });
   };
   return o;
+}
+/** His clothes, skin and curls take the light the way the people's do (people/cloth.ts); colours are kept as square roots in the file. */
+function childLooks(o: THREE.Object3D) {
+  const seen = new Set<THREE.Material>(); o.traverse(n => { const m = n as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.name === 'child'; const w = m.material as THREE.MeshStandardMaterial; if (seen.has(w)) return; seen.add(w); if (w.name === 'child_face') return;
+    if (w.name === 'child_hair') { w.alphaTest = .38; w.alphaToCoverage = true; w.transparent = false; w.depthWrite = true; w.side = THREE.DoubleSide; w.onBeforeCompile = s => { s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', '#include <common>\nfloat vSoft = .5;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection;'); }; w.customProgramCacheKey = () => 'curls1'; return; }
+    wear(m as THREE.SkinnedMesh); const was = w.onBeforeCompile, key = w.customProgramCacheKey(); w.onBeforeCompile = (s, r) => { was.call(w, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * vColor.rgb;'); }; w.customProgramCacheKey = () => key + 'child'; });
 }
 /** The staff comes with the child's own hand round it, which is only there while the staff hangs from the camera; in anybody else's hand it is just a stick. Foot on 0, grip .92 up. */
 function staff(o: THREE.Object3D) {
@@ -40,7 +49,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
   await Promise.all([hairs(url).catch(e => console.warn('hair missing', e)), ...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
-    ...['props', 'close', 'staff'].map(n => loader.loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { if (n === 'props' && o.name === 'staff') continue; o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
+    ...['props', 'close', 'staff', 'child'].map(n => loader.loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { if (n === 'props' && o.name === 'staff') continue; o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); if (o.name === 'child') childLooks(o); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   // the rooms under a roof, and how high their floors are: an animal stands on that floor and takes the room's light, whatever the hill beneath it does
   const rooms = await fetch(`${ctx.base}world/town/town.json`).then(r => r.json()).then((D: { rooms: Record<string, number[]>; floors: { x: number; z: number; y: number }[] }) => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
   const roof = (x: number, z: number) => rooms.find(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.yaw), n = Math.sin(r.yaw); return Math.abs(dx * c - dz * n) < r.w / 2 && Math.abs(dx * n + dz * c) < r.d / 2; });

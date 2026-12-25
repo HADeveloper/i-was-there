@@ -31,10 +31,11 @@ for (const file of a) {
         else if (/^COLOR/.test(k)) { const q = new Uint16Array(uniq * 4); for (let i = 0; i < uniq; i++) for (let c = 0; c < A.n; c++) { const v = Math.round(Math.min(1, Math.max(0, d[i * A.n + c])) * 4095); q[i * 4 + c] = v << 4 | v >> 8; } o = { bufferView: packed(bytes(q), uniq, 8, 'ATTRIBUTES'), componentType: 5123, normalized: true, type: A.A.type }; }
         else if (/^JOINTS/.test(k)) o = { bufferView: packed(bytes(Uint8Array.from(d)), uniq, 4, 'ATTRIBUTES'), componentType: 5121, type: 'VEC4' };
         else if (/^WEIGHTS/.test(k)) { const q = new Uint16Array(uniq * 4); for (let i = 0; i < d.length; i++) { const v = Math.round(d[i] * 1023); q[i] = v << 6 | v >> 4; } o = { bufferView: packed(bytes(q), uniq, 8, 'ATTRIBUTES'), componentType: 5123, normalized: true, type: 'VEC4' }; }
+        else if (k[0] === '_') { const n = A.n * 4; o = { bufferView: packed(bytes(d), uniq, n, 'ATTRIBUTES'), componentType: 5126, type: A.A.type }; }
         else throw new Error('what is ' + k);
         acc.push({ ...o, count: uniq }); attr[k] = acc.length - 1;
       }
-      const big = uniq > 65535, ix = big ? idx : Uint16Array.from(idx); acc.push({ bufferView: packed(bytes(ix), idx.length, big ? 4 : 2, 'TRIANGLES'), componentType: big ? 5125 : 5123, type: 'SCALAR', count: idx.length }); p.attributes = attr; p.indices = acc.length - 1;
+      const big = uniq > 65535, ix = big ? idx : Uint16Array.from(idx); acc.push({ bufferView: packed(bytes(ix), idx.length, big ? 4 : 2, 'TRIANGLES'), componentType: big ? 5125 : 5123, type: 'SCALAR', count: idx.length }); p.attributes = attr; p.indices = acc.length - 1; if (p.targets) p.targets = p.targets.map(t => { const d = take(read(t.POSITION)), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < d.length; i++) { if (Math.abs(d[i]) < 2e-5) d[i] = 0; lo[i % 3] = Math.min(lo[i % 3], d[i]); hi[i % 3] = Math.max(hi[i % 3], d[i]); } acc.push({ bufferView: packed(E.encodeFilterExp(d, uniq, 12, 12, 'Separate'), uniq, 12, 'ATTRIBUTES', 'EXPONENTIAL'), componentType: 5126, type: 'VEC3', min: lo, max: hi, count: uniq }); return { POSITION: acc.length - 1 }; });
     }
   }
   for (const s of j.skins || []) if (s.inverseBindMatrices !== undefined) s.inverseBindMatrices = plain(s.inverseBindMatrices);
