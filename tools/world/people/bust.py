@@ -12,11 +12,11 @@ NECK = dict(man=.0560, woman=.0480, heavy=.0640, old=.0500)
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 
 
-def place(P, L, h0, size=1.):
+def place(P, L, h0, size=1., drop=0., back=0.):
     """Landmarks of the portrait -> places on the body: the head is 1/7.5 of the height, the ear over the shoulder, the face upright."""
     fh = .1 * h0 * size; s = fh / (P[152, 1] - P[10, 1]); eye = (P[33] + P[263]) / 2; xc = (P[234, 0] + P[454, 0] + P[33, 0] + P[263, 0]) / 4; M = np.c_[(P[:, 0] - xc) * s, -(P[:, 1] - eye[1]) * s, -P[:, 2] * s]
     c = M[[234, 454]].mean(0); an = np.arctan2((M[10, 2] - M[152, 2]) - .018 * fh / .17, M[10, 1] - M[152, 1]); an = float(np.clip(an, -.22, .22)); d = M - c; y, z = d[:, 1].copy(), d[:, 2].copy(); M[:, 1] = c[1] + y * np.cos(an) + z * np.sin(an); M[:, 2] = c[2] - y * np.sin(an) + z * np.cos(an)
-    e = (M[33] + M[263]) / 2; ey = h0 * (1 - .5 / 7.5) - (1 - size) * .05 * h0; ty, tz_ = ey - e[1], .012 - M[[234, 454], 2].mean(); M[:, 1] += ty; M[:, 2] += tz_; return M, s, ey, dict(an=an, xc=xc, eyepx=eye[1], eyeun=ty, pivot=c + [0, ty, tz_])
+    e = (M[33] + M[263]) / 2; ey = h0 * (1 - .5 / 7.5) - (1 - size) * .05 * h0 - drop; ty, tz_ = ey - e[1], .012 - back - M[[234, 454], 2].mean(); M[:, 1] += ty; M[:, 2] += tz_; return M, s, ey, dict(an=an, xc=xc, eyepx=eye[1], eyeun=ty, pivot=c + [0, ty, tz_])
 
 
 def solid(M, L, kind, u, look):
@@ -37,7 +37,7 @@ def solid(M, L, kind, u, look):
     for a, b in lad: rr = .0135 * u; f.cap(M[a] + [-.013 * u, rr * .82, -.011 * u], M[b] + [.013 * u, rr * .82, -.011 * u], rr, rr, .014)
     f.cap(M[152] + [0, .012 * u, -.018 * u], [0, jy + .006, .0], .0125 * u, .016 * u, .016)
     # neck: leaning a little forward, the two muscles from behind the ears to the hollow, the windpipe, the hood of the shoulders
-    n = NECK[kind]; ny = .818 * h; zt, zb = tz - .043, -.048; nz = zb + n * .95 + .001; f.cap([0, .815 * h, zb], [0, jy + .004, zt], n * 1.03, n * .985, .022, (1, 1, .94)); f.cap([0, jy + .03, zt - .012], [0, jy - .04, zt - .016], n * .80, n * .84, .024)
+    n = NECK[kind] * look.get('neck', 1.); ny = .818 * h; zt, zb = tz - .043, -.048; nz = zb + n * .95 + .001; f.cap([0, .815 * h, zb], [0, jy + .004, zt], n * 1.03, n * .985, .022, (1, 1, .94)); f.cap([0, jy + .03, zt - .012], [0, jy - .04, zt - .016], n * .80, n * .84, .024)
     cc = np.array([0, .735 * h, -.018]); cr = np.array([K['chest'] * 1.24, .150, K['chest'] * .80]); f.put(ell(cc, cr), cc - cr - .03, cc + cr + .03, .02)
     for k in (1, -1): f.cap([.05 * k, .812 * h, -.034], [K['sh'] * k * .97, .823 * h, -.014], .040, .047, .035)
     ear = [np.array([k * (fw + .001 * u), M[454 if k > 0 else 234, 1] - .002 * u, tz - .017 * u]) for k in (1, -1)]

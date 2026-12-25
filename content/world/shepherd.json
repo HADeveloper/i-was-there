@@ -102,13 +102,13 @@
    "babe": true,
    "fence": {"at": "manger", "r": 5},
    "cast": {
-    "joseph": {"at": ["manger_joseph", -0.75, -0.1], "face": "manger"},
+    "joseph": {"at": ["manger", -0.98, 0.04], "face": "manger"},
     "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"},
     "shimon": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", -0.9, -0.5], "pose": "kneel", "face": "manger"},
     "mattan": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", 0.95, -0.3], "pose": "kneel", "face": "manger"}
    }
   },
-  "baby": {"babe": true, "cast": {"joseph": {"at": ["manger_joseph", -0.75, -0.1], "pose": "kneel", "face": "manger"}}, "goal": ["manger", -0.1, 1.35], "r": 0.4, "crouch": 0.5, "zoom": 1.45, "gaze": ["manger", 0.42, 0], "gazeY": 0.2},
+  "baby": {"babe": true, "cast": {"joseph": {"at": ["manger", -0.98, 0.04], "pose": "kneel", "face": "manger"}}, "goal": ["manger", -0.1, 1.35], "r": 0.4, "crouch": 0.5, "zoom": 1.45, "gaze": ["manger", 0.42, 0], "gazeY": 0.2},
   "dawn": {
    "doors": {"door_left": 1, "door_right": 1},
    "place": "door_left",

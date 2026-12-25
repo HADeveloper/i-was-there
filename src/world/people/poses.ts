@@ -106,6 +106,9 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
         s.R = hand(2, [.05 + .03 * Math.cos(q), .3 * k, .52 + z * .075], [.8, .3, -1], [.35, .2, 0], .75); s.L = hand(2, [.1 - .02 * Math.cos(q), .27 * k, .47 + z * .03], [.8, .2, -1], [.3, -.2, 0], .4); s.look = [.5, 1]; s.talk = .3;
       } else if (at) {                                  // Mary by the manger: leaning over him, one hand reaching in, the other at her breast
         const b = Math.sin(t * .5 + seed) * .01; s.hipR = [.16, .06, .03]; s.spine = [.22 + b, .05, .03]; s.chest = [.18, .05, .02]; s.head = [.20, 0, .09]; s.look = [.5, .4]; s.L = hand(2, [.17, .485, .42 + b], [1, -.5, -.5], [.25, -.1, .2], .5); s.R = hand(0, [-.26, -.40, .34], [.9, -.8, -.4], [0, -.1, .4], .6); s.talk = .3;
+      } else if (id === 'joseph') {                      // Joseph by the manger: back on his heels, bent over the child, one hand on the rim, the other at rest on his thigh
+        const b = Math.sin(t * .45 + seed) * .008; s.hips = [0, .265 * k, -.12 * k]; s.hipR = [.17, -.05, 0]; s.spine = [.25 + b, -.04, .02]; s.chest = [.22, -.03, .02]; s.head = [-.10, 0, .06]; s.look = [.35, .4]; s.footL = [.12 * k, .075 * k, -.17 * k, 1.45, .16]; s.footR = [-.12 * k, .075 * k, -.17 * k, 1.45, -.16]; s.kneeL = [.36, .1, 1]; s.kneeR = [-.36, .1, 1];
+        s.R = hand(2, [.15, .50, .47 + b], [1, -.6, -.4], [.25, .1, -.15], .45); s.L = hand(1, [-.03, .095, -.12], [1, -.2, -.6], [.25, -.3, .1], .35); s.talk = .4;
       } else { s.L = hand(1, [-.02, .085, -.17], [1, -.3, -.7], [.2, -.35, .1], .35); s.R = hand(1, [-.03, .085, -.15], [1, -.3, -.7], [.2, .35, 0], .35); }
       break;
     }

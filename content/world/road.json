@@ -77,7 +77,7 @@
    "you": {"at": "manger_in", "face": "manger"},
    "cast": {
     "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"},
-    "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_joseph", -0.75, -0.1], "pose": "kneel", "face": "manger"},
+    "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger", -0.98, 0.04], "pose": "kneel", "face": "manger"},
     "tirzah": {"at": ["manger_in", -1.4, -0.4], "face": "manger"}
    }
   },
