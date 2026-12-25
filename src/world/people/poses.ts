@@ -83,7 +83,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
   const seat = .44, thighs = d.thigh, shin = d.shin;
   const p = pose as Pose | Heaven | Carry;
   switch (p) {
-    case 'stand': if (id) atEase(s, d, t, seed, id, sh, out, womb); if (womb) { s.L.at[2]! += womb * .13; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
+    case 'stand': if (id) atEase(s, d, t, seed, id, sh, out, womb); if (womb) { s.L.at[2]! += womb * .19; s.L.at[1]! += womb * .03; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
     case 'sit': {
       s.plant = false; s.hips = [0, seat + d.robeHip * .55, -.04]; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, sh * .02]; s.chest = [.1, 0, 0]; s.head = [-.12, 0, 0];
       const z = thighs + d.hipZ - .02; s.footL = [.13 * k, a, z, 0, .2]; s.footR = [-.12 * k, a, z - .07, 0, -.16]; s.kneeL = [.32, .6, 1]; s.kneeR = [-.32, .6, 1];
