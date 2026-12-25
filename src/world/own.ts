@@ -26,4 +26,4 @@ export interface Own {
   /** how near the picture is, when it is not what the staging says */ zoom?: number;
   update(dt: number): void; stop(): void;
 }
-export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), loaves: () => import('./loaves').then(m => m.loaves), roof: () => import('./roof').then(m => m.roof), jonah: () => import('./jonah').then(m => m.jonah), jericho: () => import('./war/jericho').then(m => m.jericho), carmel: () => import('./war/carmel').then(m => m.carmel), esther: () => import('./esther').then(m => m.esther) };
+export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), loaves: () => import('./loaves').then(m => m.loaves), roof: () => import('./roof').then(m => m.roof), jonah: () => import('./jonah').then(m => m.jonah), jericho: () => import('./war/jericho').then(m => m.jericho), carmel: () => import('./war/carmel').then(m => m.carmel), esther: () => import('./esther').then(m => m.esther), joanna: () => import('./joanna').then(m => m.joanna) };

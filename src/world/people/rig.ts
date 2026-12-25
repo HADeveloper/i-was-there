@@ -120,7 +120,7 @@ export class Rig implements Person {
   }
 
   private feet(s: Shape, dt: number) {
-    const moving = this.speed > .08, cyc = clamp(1.32 - .2 * this.speed, .72, 1.4), st = .62; if (moving) this.phase = (this.phase + dt / cyc) % 1;
+    const moving = this.speed > .08, cyc = clamp(1.32 - .2 * this.speed, .72, 1.4), st = clamp(.62 - .13 * (this.speed - 1.3), .3, .62); if (moving) this.phase = (this.phase + dt / cyc) % 1;
     for (const k of ['L', 'R'] as const) {
       const f = this.foot[k], want = s['foot' + k as 'footL'], lat = k === 'L' ? 1 : -1;
       if (moving) {

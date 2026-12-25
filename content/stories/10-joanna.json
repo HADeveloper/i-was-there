@@ -197,7 +197,7 @@
     { "t": "think", "text": "He wants something to eat. The men are all looking at one another." },
     { "t": "think", "text": "Lord, You've asked the right woman." },
     { "t": "shot", "to": "among", "how": "cut" },
-    { "t": "act", "kind": "give", "ask": "Give Him the last piece of fish", "at": "the standing man's open hands", "n": 1, "sfx": "dish" },
+    { "t": "act", "kind": "give", "ask": "Give Him the last piece of fish", "at": "the standing man's held-out hand", "n": 1, "sfx": "dish" },
     { "t": "narr", "text": "And he took it, and did eat before them.", "src": "Luke 24:43" },
     { "t": "wait", "s": 2.5 },
     { "t": "think", "text": "I have never been so glad to see an empty dish." },
@@ -217,6 +217,7 @@
       "Joanna's thoughts, her long illness, Herod's doctors, and what the women said to one another.",
       "The everyday words of Mary Magdalene and of Mary the mother of James, and the man who told Joanna to sit down.",
       "The women remembering Jairus's daughter and the storm. Both events are in Luke 8; their talk about them is ours.",
+      "Where Joanna stood that day, how she counted the third day for herself, and that she watched Peter from the city gate.",
       "The crooked fig tree, the men rolling the stone shut, and which of the women carried what.",
       "That Joanna was in the room that evening, and that it was she who gave Him the fish. Luke says only “they”.",
       "Matthew, Mark and John also tell of this morning, each in his own way. We followed Luke. Read the others too."

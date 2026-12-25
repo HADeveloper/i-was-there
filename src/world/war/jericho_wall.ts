@@ -4,7 +4,7 @@ import { rng } from './camp';
 
 // The city of Jericho (Joshua 2 and 6): a ring of mudbrick on a foot of stone, houses packed inside it, and what is left when it "fell down flat". Everything here is in metres from the plain under the middle of Rahab's house (x east, z south).
 // The wall is a lattice of blocks that share their corners, so it stands as one face. When it goes, each block leans out with its stretch of wall, breaks loose, falls, and lies where it fell: the graphics chip works the whole way out from one clock (`uF`, seconds since it began).
-const V = THREE.Vector3, ss = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
+const V = THREE.Vector3, /** also the other way round, from more to less, which three's own does not do */ ss = (x: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = THREE.MathUtils.lerp;
 export const STREET = 5.4, FOOT = 3.2, WALK = 8.2, THICK = 2.8;
 type P2 = [number, number];
 const NORTH: P2[] = [[.8, -3.4], [2.0, -10], [4, -20], [6.4, -30], [8.2, -38]], ROUND: P2[] = [[8.2, -54], [3, -61], [-8, -72], [-20, -78], [-35, -81], [-50, -78], [-63, -69], [-73, -56], [-79, -40], [-82.5, -20], [-83, 0], [-81.5, 22], [-77, 42], [-69, 57], [-58, 68], [-46, 75], [-33, 76], [-21, 72], [-10, 63], [-4, 53], [-1.2, 42], [.6, 30], [1.2, 18], [1.0, 9], [.8, 3.4]];

@@ -1,0 +1,105 @@
+{
+ "id": "joanna_people",
+ "cast": {
+  "magdalene": {
+   "look": "a Galilean woman of about thirty-five, strong angular brown face with high cheekbones, tired steady dark brown eyes, natural unplucked eyebrows, dark wavy hair parted in the middle and showing at the temples under a faded madder-red wool head covering, plain brown wool dress"
+  },
+  "maryj": {
+   "look": "a short stout Galilean woman of about sixty, round lined brown face, plump cheeks, grey hair parted in the middle under an undyed cream wool head covering, heavy grey-brown wool cloak"
+  },
+  "arimathea": {
+   "look": "a dignified Judean man of about sixty, long narrow brown face, long well-kept silver beard, silver hair to the neck, bare head, fine dark wool cloak with a deep red border over a cream tunic"
+  },
+  "follower": {
+   "look": "a Galilean man of about forty, long hollow-cheeked brown face, closely trimmed black beard, short black hair, bare head, faded indigo blue wool cloak over an undyed tunic"
+  },
+  "peter": {
+   "look": "a broad-shouldered Galilean fisherman of about forty, broad weathered sun-browned face, strong nose, thick curly dark beard going grey, short thick curly dark hair going grey at the temples, bare head, rust-brown wool tunic"
+  },
+  "shining_a": {
+   "look": "a tall man of about thirty-five with a calm noble brown face, dark brown eyes, short neat dark beard, dark brown wavy hair to the neck brushed back from the face, bare head, plain pure white linen tunic"
+  },
+  "shining_b": {
+   "look": "a young man of about twenty-five with a clear brown face, clean-shaven, light brown eyes, short curly dark brown hair, bare head, plain pure white linen tunic"
+  }
+ },
+ "shots": {
+  "magdalene_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Galilean woman of about thirty-five, strong angular brown face with high cheekbones, tired steady dark brown eyes, natural unplucked eyebrows, dark wavy hair parted in the middle and showing at the temples under a faded madder-red wool head covering, plain brown wool dress. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Loyal, brave and warm, someone you would trust with anything. No make-up. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "magdalene"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "maryj_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a short stout Galilean woman of about sixty, round lined brown face, plump cheeks, grey hair parted in the middle under an undyed cream wool head covering, heavy grey-brown wool cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Motherly and humorous, with laughter lines round the eyes. No make-up. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "maryj"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "arimathea_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a dignified Judean man of about sixty, long narrow brown face, long well-kept silver beard, silver hair to the neck, bare head, fine dark wool cloak with a deep red border over a cream tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Thoughtful, honourable and tender. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "arimathea"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "follower_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Galilean man of about forty, long hollow-cheeked brown face, closely trimmed black beard, short black hair, bare head, faded indigo blue wool cloak over an undyed tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Tired, patient and well-meaning. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "follower"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "peter_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a broad-shouldered Galilean fisherman of about forty, broad weathered sun-browned face, strong nose, thick curly dark beard going grey, short thick curly dark hair going grey at the temples, bare head, rust-brown wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Big-hearted, open and honest. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "peter"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "shining_a_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a tall man of about thirty-five with a calm noble brown face, dark brown eyes, short neat dark beard, dark brown wavy hair to the neck brushed back from the face, bare head, plain pure white linen tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Calm, deeply joyful and serene. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "shining_a"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "shining_b_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a young man of about twenty-five with a clear brown face, clean-shaven, light brown eyes, short curly dark brown hair, bare head, plain pure white linen tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Glad and radiant, as if he had the best news in the world. Mouth closed, lips together, both eyes open and looking straight into the camera.. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "shining_b"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}
