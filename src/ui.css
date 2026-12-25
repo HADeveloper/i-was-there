@@ -47,3 +47,4 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 @media (pointer:coarse){.place{bottom:auto;top:calc(12vh + var(--safe-t))}}@media (pointer:coarse) and (orientation:landscape){.sub{width:min(620px,46vw)}.panel.choice{width:min(520px,46vw)}}@media (pointer:coarse) and (orientation:portrait){.place{top:calc(24vh + var(--safe-t))}.sub{bottom:calc(400*.56px)}.panel.choice{bottom:calc(400*.56px)}.near{bottom:calc(400*.56px)}}
 .panel.choice button.sel{background:var(--wax)}
 .cover .card p{margin-inline:auto}.cover .card .load{margin:0 auto 24px}
+.cover.front .btn+.btn{margin-top:14px}

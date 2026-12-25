@@ -1,5 +1,7 @@
 // Voices, music, places and sounds. One AudioContext, four buses, and music that ducks under speech.
 
+import { small } from './lite';
+
 type Bus = 'voice' | 'music' | 'amb' | 'sfx';
 const LEVEL: Record<Bus, number> = { voice: 1, music: 0.5, amb: 0.55, sfx: 0.8 };
 
@@ -37,7 +39,7 @@ export class Sound {
   get volume() { return this._vol; }
 
   // Unpacked sound is some twenty times its file, and a phone that runs out of memory drops the page. So only the next few
-  // lines are unpacked ahead; a line, a tune or a place is let go when it ends, and only the short sounds are kept.
+  // lines are unpacked ahead; a line is let go when it ends, and so is a tune or a place on a phone; a computer keeps those, to start them at once.
   /** Fetches a sound ahead of time. */
   load(url: string): Promise<ArrayBuffer | null> {
     let p = this.raw.get(url);
@@ -69,13 +71,15 @@ export class Sound {
   /** How open the speaker's mouth is, from the sound itself. */
   mouth() { if (!this.voiceSrc) return 0; this.an.getFloatTimeDomainData(this.anBuf); let s = 0; for (const v of this.anBuf) s += v * v; return Math.min(1, Math.max(0, Math.sqrt(s / this.anBuf.length) * 6.5 - .06)); }
 
+  /** Unpacks a sound once and keeps it. */
+  private async hold(url: string) { let p = this.kept.get(url); if (!p) this.kept.set(url, p = this.open(url)); const b = await p; if (!b) this.kept.delete(url); return b; }
   async sfx(id: string, gain = 1, rate = 1) {
-    const url = `audio/sfx/${id}.mp3`; let p = this.kept.get(url); if (!p) this.kept.set(url, p = this.open(url)); const b = await p; if (!b) { this.kept.delete(url); return; } const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06);
+    const url = `audio/sfx/${id}.mp3`; const b = await this.hold(url); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06);
     const g = this.ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(this.bus.sfx); s.start(); return b.duration;
   }
   /** A bed that loops without a seam: each pass overlaps the last by `x` seconds. */
   private async loop(url: string, id: string, bus: Bus, gain: number, fade: number): Promise<Loop | null> {
-    const b = await this.open(url); if (!b) return null; const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.bus[bus]); g.gain.setTargetAtTime(gain, c.currentTime, fade);
+    const b = await (small ? this.open(url) : this.hold(url)); if (!b) return null; const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.bus[bus]); g.gain.setTargetAtTime(gain, c.currentTime, fade);
     const x = Math.min(3, b.duration / 4); let next = c.currentTime + .03, on = true, first = true; const live = new Set<AudioBufferSourceNode>();
     const tick = () => { if (!on) return; while (next < c.currentTime + 2) { const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.connect(e); e.connect(g); e.gain.setValueAtTime(first ? 1 : 0, next); e.gain.linearRampToValueAtTime(1, next + (first ? .01 : x)); e.gain.setValueAtTime(1, next + b.duration - x); e.gain.linearRampToValueAtTime(0, next + b.duration); s.start(next); live.add(s); s.onended = () => live.delete(s); next += b.duration - x; first = false; } };
     tick(); const h = setInterval(tick, 500);
