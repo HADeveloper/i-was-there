@@ -10,5 +10,7 @@
  "amb/village_night": "village_night.medium.0.wav",
  "amb/morning": "morning.medium.0.wav",
  "amb/stable": "stable.medium.8.wav",
- "sfx/glory_hit": "glory_hit.synth.0.wav"
+ "sfx/glory_hit": "glory_hit.synth.0.wav",
+ "music/waiting": "waiting.medium.0.wav",
+ "music/dread": "dread.medium.0.wav"
 }

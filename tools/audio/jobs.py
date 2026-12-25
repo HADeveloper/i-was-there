@@ -24,5 +24,9 @@ for i in ('glory', 'host', 'glory_hit'):          # our own choir, sung again by
         for c, sg in enumerate((.55, .75)):
             p = 'TrackType: SFX, a sudden bloom of heavenly light, a wordless choir and a deep warm low note swelling at once, shimmering, cathedral reverb' if kind == 'sfx' else spec.MUSIC[i]['p'][0]
             jobs.append(dict(out=f'{RAW}/{kind}/{i}.init.{c}.wav', prompt=p, seconds=6 if kind == 'sfx' else 74 if i == 'glory' else 80, seed=seed(i, 50 + c), dit='medium', init=f, sigma=sg, kind=kind, id=i, c=c, o='0'))
+for kind, d in spec.ALT.items():
+    for i, p in d.items():
+        for dit, cnt in (('medium', 4 if i == '_shofar' else 2 if kind == 'sfx' else 1), ('sm-sfx', 0 if i == '_shofar' else 2)):
+            for c in range(cnt): jobs.append(dict(out=f'{RAW}/{kind}/{i}.{dit}.a{c}.wav', prompt=('TrackType: SFX, ' if kind == 'sfx' else 'TrackType: SFX, Ambience, ') + p, seconds=(spec.SFX if kind == 'sfx' else {i: dict(gen=36)})[i]['gen'], seed=seed(i, 70 + c), dit=dit, kind=kind, id=i, c=3 + c, o='1.5'))
 jobs.sort(key=lambda j: (j['o'], j['c'], j['dit'] == 'medium', {'sfx': 0, 'music': 2, 'amb': 1}[j['kind']]))   # one take of everything first, then more
 json.dump(jobs, sys.stdout, indent=0)

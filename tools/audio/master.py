@@ -87,7 +87,7 @@ def fit_loud(x, target, ceil=-1.5):
 def cut_music(x, sec):
     """keep a stretch whose end can cross into its start, with the model's own fade-out left off"""
     x = filt(x, 'high', 30); e = short(x, 1.0); med = np.median(e); on = np.where(e > med - 16)[0]; a = max(0, int((on[0] * .25 - .05) * SR)) if len(on) else 0
-    last = (np.where(e > med - 9)[0][-1] * .25 + 1.0) * SR; end = int(min(last, x.shape[1])); hi = min(end, a + int((sec + 14) * SR)); lo = min(hi, a + int(max(46, sec - 8) * SR)); st = spectrum(x[:, a:a + 3 * SR]); best = (1e9, hi)
+    last = (np.where(e > med - 9)[0][-1] * .25 + 1.0) * SR; end = int(min(last, x.shape[1])); hi = min(end, a + int((sec + 8) * SR)); lo = min(hi, a + int(max(46, sec - 8) * SR)); st = spectrum(x[:, a:a + 3 * SR]); best = (1e9, hi)
     es = db(np.sqrt((x[:, a:a + 3 * SR] ** 2).mean()))
     for z in range(lo, hi + 1, SR // 2):
         t = x[:, z - 3 * SR:z]; c = np.abs(spectrum(t) - st).mean() * .5 + abs(db(np.sqrt((t ** 2).mean())) - es) * .5
@@ -130,10 +130,10 @@ def layered(i, pick):
         def put(x, at, g, p, lp=None): x = filt(x, 'low', lp) if lp else x; place(o, np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])[:, None] * x, at, g)
         if i == 'horn_long':
             for k in range(3): put(v(.7), .0 + .05 * k, .6, r.uniform(.2, .8), 5200)
-            return room(o, 2.8, 3600, .3, .05, 6).mean(0)
-        N, sp, lp = (7, .9, 1500) if i == 'horns_far' else (34, 1.7, 4600)
+            return room(o, 2.2, 4200, .18, .05, 6).mean(0)
+        N, sp, lp = (7, 1.6, 2600) if i == 'horns_far' else (26, 2.6, 6500)
         for k in range(N): put(v(3), 0 if k < 2 else r.uniform(0, sp), r.uniform(.4, 1) * (.5 if k else 1), r.uniform(0, 1), lp * r.uniform(.6, 1.2))
-        return room(o, 3.6 if i == 'horns_far' else 3.0, 2200 if i == 'horns_far' else 4200, .55 if i == 'horns_far' else .35, .08, 7).mean(0)
+        return room(o, 2.4, 2800 if i == 'horns_far' else 4800, .3 if i == 'horns_far' else .2, .08, 7).mean(0)
     if i == 'great_shout':
         b = cut_sfx(load(pick('_roar')[0]), 6, 'all'); o = np.zeros((1, int(6 * SR)))
         for k in range(4): x = synth.vary(b, r, 2.5); place(o, x, 0 if k == 0 else .03 + .06 * k, 1 if k == 0 else .55)
