@@ -302,7 +302,7 @@ export class Rig implements Person {
     const closed = this.cur === 'lie' ? 1 : this.cur === 'shield' || this.cur === 'bow' ? .85 : 0, m = this.say, t = this.t; this.smile = damp(this.smile, ov.smile, 5, dt);
     const vary = .5 + .5 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2), jaw = clamp(m * (.75 + .35 * vary) + ov.jaw + (this.cur === 'awe' ? .22 : 0), 0, 1), round = clamp(m * 1.3 * Math.max(0, Math.sin(t * 4.1 + Math.sin(t * 1.7) * 3)), 0, 1);
     this.b.get('jaw')!.quaternion.setFromAxisAngle(X, jaw * .2 * (this.faceDrive ? .75 : 1.2));
-    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * .7, 0, 1), blink: Math.max(b, closed), smile: this.smile, brow: (this.cur === 'awe' ? .8 : 0) + this.energy * (.2 + .25 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
+    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * .7, 0, 1), blink: Math.max(b, closed), smile: Math.max(this.smile, this.id === 'mary' ? .12 : 0), brow: (this.id === 'mary' ? .14 : 0) + (this.cur === 'awe' ? .8 : 0) + this.energy * (.2 + .25 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
   }
 
   /** Named gestures and the small talk of hands, as places for the hands to be drawn to. */

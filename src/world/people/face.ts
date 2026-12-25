@@ -11,7 +11,7 @@ const SELF = `uniform mat3 uHead; varying vec4 vA0, vA1, vA2, vA3; const vec3 WA
   float seen(vec3 l) { l = normalize(uHead * l); float s = 0., t = 0.; for (int i = 0; i < 4; i++) { vec4 w = exp(9. * (vec4(dot(l, WAYS[i * 4]), dot(l, WAYS[i * 4 + 1]), dot(l, WAYS[i * 4 + 2]), dot(l, WAYS[i * 4 + 3])) - 1.)); s += dot(w, i == 0 ? vA0 : i == 1 ? vA1 : i == 2 ? vA2 : vA3); t += w.x + w.y + w.z + w.w; } return mix(.26, 1., smoothstep(.10, .80, s / t)); }
   float openness() { return clamp(dot(vA0 + vA1 + vA2 + vA3, vec4(1. / 16.)) * 1.55, 0., 1.); }
   #define SELF(l) seen(l)\n`;
-export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
+export function faceDrive(m: THREE.SkinnedMesh, own = true, lid = .17): FaceDrive {
   const mat = (own ? (m.material as THREE.MeshStandardMaterial).clone() : m.material) as THREE.MeshStandardMaterial; m.material = mat; const gaze = { value: new THREE.Vector2() }, open = { value: 0 }, shut = { value: 0 }, turned = { value: new THREE.Matrix3() }, own_ = !!m.geometry.attributes._a0, bone = m.skeleton?.bones.find(b => b.name === 'head'), inv = bone ? m.skeleton.boneInverses[m.skeleton.bones.indexOf(bone)]! : null, M4 = new THREE.Matrix4();
   if (own_ && bone) m.onBeforeRender = (_r, _s, cam) => { M4.copy(cam.matrixWorldInverse).multiply(bone.matrixWorld).multiply(inv!); turned.value.setFromMatrix4(M4).transpose(); };
   mat.side = THREE.DoubleSide; mat.roughness = .66; mat.metalness = 0; if (mat.map) { mat.map.anisotropy = 8; mat.bumpMap = mat.map; mat.bumpScale = 1.0; }
@@ -33,7 +33,7 @@ export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
   mat.customProgramCacheKey = () => 'face12' + own_;
   const d = m.morphTargetDictionary ?? {}, w = m.morphTargetInfluences ?? [], put = (n: string, v: number) => { const i = d[n]; if (i !== undefined) w[i] = v; };
   return { set(p) {
-    const jaw = p.jaw < .05 ? 0 : p.jaw; put('jaw', jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, Math.max(.17 - .17 * Math.max(0, p.brow), p.blink) + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
+    const jaw = p.jaw < .05 ? 0 : p.jaw; put('jaw', jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, Math.max(lid * (1 - Math.max(0, p.brow)), p.blink) + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
     gaze.value.set(p.gx, p.gy); open.value = p.jaw; shut.value = p.blink;
   } };
 }

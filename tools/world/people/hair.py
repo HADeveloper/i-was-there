@@ -2,16 +2,18 @@
 u: whole part = which strip, fraction = across it; v: 0 at the root, 1 at the tip."""
 import numpy as np, trimesh
 from scipy.spatial import cKDTree
+from PIL import Image
 import head
 sm = head.sm
 unit = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
 
 
-def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None):
+def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None, back=False):
     """hairy: 0..1 for every point of the head, where hair grows. cloth: (points, normals) the hair lies on. gather: a point the hair is drawn back to."""
     g = np.random.default_rng(seed); HN = head.normals(HV, HF); tree = cKDTree(HV); ey = L['eyey']; cz = float(np.median(HV[:, 2])); crown = HV[:, 1].max()
     P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(HV, HF, process=False), 40000, seed=seed); h = hairy[HF[fi]].mean(1); y = P[:, 1] - ey; ok = h > .5
-    if style == 'part': ok &= (y > .045) & (np.abs(P[:, 0]) < .062) if top is None else (np.abs(y - top) < .016)
+    if style == 'part' and back: ok &= ((y > .045) & (np.abs(P[:, 0]) < .062)) | ((P[:, 2] < cz - .02) & (y > -.035))
+    elif style == 'part': ok &= (y > .045) & (np.abs(P[:, 0]) < .062) if top is None else (np.abs(y - top) < .016)
     elif gather is not None: ok &= P[:, 1] > gather[1] - .03
     if keep is not None: ok &= keep(P)
     P = P[ok]; pick = [int(np.argmax(P[:, 2]))]; d = np.linalg.norm(P - P[pick[0]], axis=1)          # spread evenly
@@ -27,6 +29,7 @@ def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width
         C.append(p.copy()); N.append(N_)
         if style == 'part':
             side = sm(.0, .075, np.abs(p[:, 0])); v = np.c_[s * (1.1 - side), -.15 - 1.5 * side, -.55 + .35 * side] + jit * .8; v = v + np.c_[p[:, 0] * 0, p[:, 0] * 0, -(1 - hh) * 1.4 * (p[:, 1] > chin) * (1 - free)]; v = v * (1 - free)[:, None] + (np.array([0, -1., 0]) + jit * .35 + out * (.10 * sm(L['shoulder'][1] + .10, L['shoulder'][1], p[:, 1]))[:, None]) * free[:, None]
+            if back: k_ = sm(-.02, -.06, p[:, 2] - cz)[:, None] * (1 - free)[:, None]; v = v * (1 - k_) + (np.c_[p[:, 0] * 3., -1.2 + p[:, 0] * 0, -.25 * sm(ey, ey + .09, p[:, 1])] + jit * .8) * k_
         elif gather is not None: v = unit(np.asarray(gather) - p) + np.c_[p[:, 0] * 0, .25 * sm(.03, .10, p[:, 2] - cz), -.6 * sm(-.02, .06, p[:, 2] - cz)] + jit * .5
         else: a = sm(-.02, -.09, p[:, 2] - cz); v = np.c_[p[:, 0] * 2., -.25 - 1.1 * a - .8 * sm(.055, .08, np.abs(p[:, 0])), -1.1 + 1.0 * a] + jit * 1.6
         v = v - N_ * (v * N_).sum(1, keepdims=True) * (1 - .9 * free)[:, None]; v = unit(v); T = unit(T * .45 + v) if k else v; S = np.cross(T, N_); p = p + (T + S * (np.cos(k * 1.25 * fr + ph) * wave / .030 * (.3 + t))[:, None]) * step[:, None]
@@ -45,17 +48,30 @@ def join(a, b):
     return dict({q: np.vstack([a[q], b[q]]) for q in ('V', 'N', 'UV', 'C')}, F=np.vstack([a['F'], b['F'] + n]), W=np.vstack([wa, wb]))
 
 
-def beard(V, F, C, M, B, length, cloth=None, n=200, width=(.010, .017), nr=5, seed=4, lip=.0075, tint=None, tone=None, lift=(.0004, .0026), light=1.15):
+def grows(V, M, B):
+    """Where a beard grows, 0..1: cheeks, jaw and throat up to the cheek line, never on the lips."""
+    u = B['u']; mx = abs(M[291, 0] - M[61, 0]) / 2; my = (M[291, 1] + M[61, 1]) / 2; cx = M[13, 0]; ck = abs(M[425, 0] - M[205, 0]) / 2; ex = abs(M[454, 0] - M[234, 0]) / 2; nose = M[2, 1]; eye = B['e'][1]
+    x = np.abs(V[:, 0] - cx); y, z = V[:, 1], V[:, 2]; line = np.interp(x, [0, mx * .55, mx, ck, ex * .80, ex * .93, ex], [nose - .003, nose - .005, my + .010 * u, my + .012 * u, my + .026 * u, eye - .030 * u, eye - .016 * u]); low = np.interp(z, [B['tz'] - .02, B['tz'], M[152, 2] - .01], [B['jy'] + .004, B['jy'] - .012, M[152, 1] - .014]); lc = (M[0, 1] + M[17, 1]) / 2; lh = (M[0, 1] - M[17, 1]) / 2 + .0015
+    return sm(line + .002, line - .005, y) * sm(low - .006, low + .004, y) * sm(B['tz'] - .008, B['tz'] + .004, z - .008 * sm(my, my + .02, y)) * (np.hypot((V[:, 0] - cx) / (mx + .001), (y - lc) / lh) > 1.) * (np.hypot((V[:, 0] - cx) / (mx * .8), (y - M[17, 1]) / .004) > 1)
+
+
+def ground(f, M, B, tint, k=.80, much=.88):
+    """Under a full beard the skin itself is painted in the beard's colour, running out in single hairs over the cheek."""
+    from bust import raster, vnoise
+    n, off = f['skin'], f['bust']; V, UV, tri = f['V'], f['UV'], f['F'][(f['F'] < n).all(1) | (f['F'] >= off).all(1)]; im = np.asarray(f['tex'], np.float32) / 255; H, W = im.shape[:2]; w = grows(V, M, B); pos, _, have = raster(V, np.c_[w, w, w], tri, UV, W, H); g = _[..., 0]; ys, xs = np.nonzero(have & (g > .003)); q = pos[ys, xs].astype(float)
+    st = vnoise(q * [1, .3, 1], .0011, 21); a = np.clip(sm(.0, .8, g[ys, xs] * 1.7 - st * .7), 0, 1)[:, None] * much; im = im.copy(); im[ys, xs] = im[ys, xs] * (1 - a) + np.asarray(tint) * k * (.72 + .56 * st)[:, None] * a; f['tex'] = Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8))
+
+
+def beard(V, F, C, M, B, length, cloth=None, n=200, width=(.010, .017), nr=5, seed=4, lip=.0075, tint=None, tone=None, lift=(.0004, .0026), light=1.15, core=False):
     """A beard of strips over cheeks, jaw and throat, in the colours of the portrait. length: metres at the sideburn, along the jaw, at the chin. The cheek line and the lips come from the landmarks.
     W: per point how much of it is still at the root (goes with the head) and the place of its root is kept in R."""
     g = np.random.default_rng(seed); u = B['u']; N = head.normals(V, F); mx = abs(M[291, 0] - M[61, 0]) / 2; my = (M[291, 1] + M[61, 1]) / 2; cx = M[13, 0]; ck = abs(M[425, 0] - M[205, 0]) / 2; ex = abs(M[454, 0] - M[234, 0]) / 2; nose = M[2, 1]; eye = B['e'][1]
-    x = np.abs(V[:, 0] - cx); y, z = V[:, 1], V[:, 2]; line = np.interp(x, [0, mx * .55, mx, ck, ex * .80, ex * .93, ex], [nose - .003, nose - .005, my + .010 * u, my + .012 * u, my + .026 * u, eye - .030 * u, eye - .016 * u]); low = np.interp(z, [B['tz'] - .02, B['tz'], M[152, 2] - .01], [B['jy'] + .004, B['jy'] - .012, M[152, 1] - .014]); lc = (M[0, 1] + M[17, 1]) / 2; lh = (M[0, 1] - M[17, 1]) / 2 + .0015
-    grow = sm(line + .002, line - .005, y) * sm(low - .006, low + .004, y) * sm(B['tz'] - .008, B['tz'] + .004, z - .008 * sm(my, my + .02, y)) * (np.hypot((V[:, 0] - cx) / (mx + .001), (y - lc) / lh) > 1.) * (np.hypot((V[:, 0] - cx) / (mx * .8), (y - M[17, 1]) / .004) > 1)
+    y = V[:, 1]; grow = grows(V, M, B)
     E = trimesh.Trimesh(V, F, process=False).edges_unique; Cs = C.copy(); deg = np.bincount(E.ravel(), minlength=len(V))[:, None] + 1e-9
     for _ in range(4): a = np.zeros_like(Cs); np.add.at(a, E[:, 0], Cs[E[:, 1]]); np.add.at(a, E[:, 1], Cs[E[:, 0]]); Cs = Cs * .4 + a / deg * .6
-    P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 60000, seed=seed); ok = grow[F[fi]].mean(1) > .55; P, fi = P[ok], fi[ok]; pick = [int(g.integers(len(P)))]; d = np.linalg.norm(P - P[pick[0]], axis=1)
+    P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 60000, seed=seed); ok = (grow[F[fi]].mean(1) > .55) & ((P[:, 1] < my - .002) if core else True); P, fi = P[ok], fi[ok]; pick = [int(g.integers(len(P)))]; d = np.linalg.norm(P - P[pick[0]], axis=1)
     for _ in range(min(n, len(P)) - 1): i = int(np.argmax(d * g.uniform(.7, 1, len(P)))); pick.append(i); d = np.minimum(d, np.linalg.norm(P - P[i], axis=1))
-    p = P[pick].copy(); fi = fi[pick]; m = len(p); R0 = p.copy(); tree = cKDTree(V); ax = np.abs(p[:, 0] - cx); s = np.sign(p[:, 0] - cx + 1e-6); lipz = (p[:, 1] > my + .002) & (ax < mx * 1.05); chin = sm(mx * 1.25, mx * .5, ax) * sm(my, my - .012, p[:, 1]); side = sm(my - .004, my + .020, p[:, 1]); ln = length[1] * (1 - chin) + length[2] * chin; ln = ln * (1 - side) + length[0] * side; ln = np.where(lipz, lip, ln) * g.uniform(.72, 1.15, m); wd = np.minimum(g.uniform(*width, m), .0045 + ln * g.uniform(.25, .40, m)) * np.where(lipz, .8, 1); up = g.uniform(*lift, m); jit = g.normal(0, .14, (m, 3)); long_ = sm(.03, .09, ln); step = ln / (nr - 1); Cc, Nn = [], []; T = np.zeros((m, 3)); ph = g.uniform(0, 6.28, m)
+    p = P[pick].copy(); fi = fi[pick]; m = len(p); R0 = p.copy(); tree = cKDTree(V); ax = np.abs(p[:, 0] - cx); s = np.sign(p[:, 0] - cx + 1e-6); lipz = (p[:, 1] > my + .002) & (ax < mx * 1.05); chin = sm(mx * 1.25, mx * .5, ax) * sm(my, my - .012, p[:, 1]); side = sm(my - .004, my + .020, p[:, 1]); ln = length[1] * (1 - chin) + length[2] * chin; ln = ln * (1 - side) + length[0] * side; ln = np.where(lipz, lip, ln) * g.uniform(.72, 1.15, m); wd = np.minimum(g.uniform(*width, m), .0045 + ln * g.uniform(.25, .40, m) * (2.2 if core else 1)) * np.where(lipz, .8, 1); up = g.uniform(*lift, m); jit = g.normal(0, .14, (m, 3)); long_ = sm(.03, .09, ln); step = ln / (nr - 1); Cc, Nn = [], []; T = np.zeros((m, 3)); ph = g.uniform(0, 6.28, m)
     for k in range(nr):
         t = k / (nr - 1); dd, ii = tree.query(p, 6); w = 1 / (dd + 1e-4); w /= w.sum(1, keepdims=True); nn = unit(np.einsum('ij,ijk->ik', w, N[ii])); sd = np.einsum('ijk,ijk->ij', p[:, None] - V[ii], N[ii]).mean(1); p = p + nn * np.where(dd[:, 0] < .03, np.clip(up * (.3 + .7 * min(1, t * 3)) - sd, 0, .02), 0)[:, None]
         if cloth is not None and k > 1:
@@ -66,7 +82,7 @@ def beard(V, F, C, M, B, length, cloth=None, n=200, width=(.010, .017), nr=5, se
     Cc, Nn = np.stack(Cc, 1), np.stack(Nn, 1)
     for _ in range(3 if nr > 5 else 1): Cc[:, 1:-1] = Cc[:, 1:-1] * .5 + (Cc[:, :-2] + Cc[:, 2:]) * .25; Cc[:, -1] = Cc[:, -1] * .5 + (2 * Cc[:, -2] - Cc[:, -3]) * .5; Nn[:, 1:-1] = unit(Nn[:, 1:-1] * .5 + (Nn[:, :-2] + Nn[:, 2:]) * .25)
     T = unit(np.gradient(Cc, axis=1)); S = unit(np.cross(T, Nn)); Nn = unit(np.cross(S, T)); t = np.linspace(0, 1, nr); w = wd[:, None] * np.interp(t, [0, .25, .7, 1], [.8, 1, .9, .45]) * (1 + .6 * long_)[:, None]
-    X = np.stack([Cc - S * w[..., None] / 2 - Nn * (w * .14)[..., None], Cc, Cc + S * w[..., None] / 2 - Nn * (w * .14)[..., None]], 2); Nv = np.stack([unit(Nn - S * .5), Nn, unit(Nn + S * .5)], 2); uu = np.broadcast_to(np.arange(m)[:, None, None] % 60 + np.where(ln < .030, 64, 0)[:, None, None] + np.array([.01, .5, .99]), (m, nr, 3)); vv = np.broadcast_to(t[None, :, None], (m, nr, 3))
+    X = np.stack([Cc - S * w[..., None] / 2 - Nn * (w * .14)[..., None], Cc, Cc + S * w[..., None] / 2 - Nn * (w * .14)[..., None]], 2); Nv = np.stack([unit(Nn - S * .5), Nn, unit(Nn + S * .5)], 2); uu = np.broadcast_to(np.arange(m)[:, None, None] % 60 + np.where(ln < .030, 64, 0)[:, None, None] * (not core) + 128 * core + np.array([.01, .5, .99]), (m, nr, 3)); vv = np.broadcast_to(t[None, :, None], (m, nr, 3))
     c = Cs[F[fi]].mean(1); q = np.linalg.norm(c - (np.median(Cs[V[:, 1] > eye + .02], 0) if tone is None else tone), axis=1); med = np.median(c[q >= np.percentile(q, 55)], 0) if tint is None else np.array(tint); hw_ = np.clip(q / (np.percentile(q, 70) + 1e-3), 0, 1)[:, None] * (.6 - .35 * long_[:, None]); c = c * hw_ + med * (1 - hw_) if tint is None else c.mean(1, keepdims=True) / (c.mean() + .01) * med * .5 + med * .5; c = c * light; tone = c[:, None, None] * (g.uniform(.75, 1.25, m)[:, None] * np.interp(t, [0, .3, 1], [.92, 1., 1.05])[None])[:, :, None, None] * np.ones((1, 1, 3, 1)); i = (np.arange(m)[:, None, None] * nr + np.arange(nr - 1)[None, :, None]) * 3 + np.arange(2)[None, None]; i = i.ravel(); f_ = np.vstack([np.c_[i, i + 3, i + 1], np.c_[i + 1, i + 3, i + 4]])
     hang = np.broadcast_to((t[None] ** 1.4 * long_[:, None] * .6)[:, :, None], (m, nr, 3)).ravel(); jw = np.broadcast_to(np.arange(m)[:, None, None], (m, nr, 3)).ravel(); from body import jaw_weight as JW; import skel; W0 = np.zeros((m, len(skel.IDX))); W0[:, skel.IDX['head']] = 1; JW(R0, dict(face=M, jaw=[0, float(M[234, 1]) - .012, float(M[234, 2]) - .008]), W0); print('   beard', m, 'strips, colour', med.round(2))
     return dict(V=X.reshape(-1, 3), F=f_, N=Nv.reshape(-1, 3), UV=np.stack([uu, vv], -1).reshape(-1, 2), C=np.clip(tone.reshape(-1, 3), 0, 1) ** 2.2, W=np.c_[hang, W0[jw, skel.IDX['jaw']]])
