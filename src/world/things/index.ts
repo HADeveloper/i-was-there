@@ -3,7 +3,7 @@ import layout from '../../../content/world/judea.json';
 import type { Ctx, Land, Part, Solid } from '../types';
 import { Beast, type Mode, type Nature } from './beast';
 import { loadHeld } from './held';
-import { Herd, loader } from './rig';
+import { Herd, hairs, loader } from './rig';
 
 // Animals and hand props. Animals are drawn per kind (rig.ts) and thought about one by one (beast.ts); this file gives them company and manners.
 export type Kind = 'sheep' | 'lamb' | 'goat' | 'donkey' | 'ox' | 'camel';
@@ -34,7 +34,7 @@ const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x -
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(); let held: (() => THREE.Object3D) | null = null;
-  await Promise.all([...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
+  await Promise.all([hairs(url).catch(e => console.warn('hair missing', e)), ...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : 0, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
     ...['props', 'close'].map(n => loader.loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { o.position.set(0, 0, 0); o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { q.castShadow = q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
   // the rooms under a roof, and how high their floors are: an animal stands on that floor and takes the room's light, whatever the hill beneath it does
   const rooms = await fetch(`${ctx.base}world/town/town.json`).then(r => r.json()).then((D: { rooms: Record<string, number[]>; floors: { x: number; z: number; y: number }[] }) => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
@@ -49,7 +49,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pn = new THREE.Vector3(), ps = new THREE.Vector3(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), yq = new THREE.Quaternion();
   const ground = (b: Beast) => { if (patch.count >= PATCH - 1) return; const p = b.group.position, S = b.herd.shape.rest, len = (S[2].z - S[1].z) * b.size, wide = S[11].x * 2 * b.size, y = b.group.rotation.y, lie = b.lying, H = (x: number, z: number) => b.indoor ? p.y : land.height(x, z), e = .35; pn.set(H(p.x - e, p.z) - H(p.x + e, p.z), e * 2, H(p.x, p.z - e) - H(p.x, p.z + e)).normalize(); pq.setFromUnitVectors(up, pn).multiply(yq.setFromAxisAngle(up, y));
     for (const k of lie > .5 ? [1.9, 1.35] : [2.3]) { if (patch.count >= PATCH) return; pp.set(p.x, H(p.x, p.z) + .012, p.z); ps.set(wide * k * (1.35 + lie * .9), 1, len * k * (1.15 + lie * .1)); patch.setMatrixAt(patch.count++, pm.compose(pp, pq, ps)); } };
-  const eye = new THREE.Vector3(), feet = new THREE.Vector3(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), W = new THREE.Matrix4(), lit = new THREE.Color(), LAMPLIT: Partial<Record<Kind, THREE.Color>> = { ox: new THREE.Color(1.5, 1.85, 1.45), donkey: new THREE.Color(.66, .71, .74) }; let frame = 0;
+  const eye = new THREE.Vector3(), feet = new THREE.Vector3(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), W = new THREE.Matrix4(), lit = new THREE.Color(), LAMPLIT: Partial<Record<Kind, THREE.Color>> = { ox: new THREE.Color(.58, .66, .50), donkey: new THREE.Color(.26, .247, .192) }; let frame = 0;
   const flee = (b: Beast, from: THREE.Vector3, far: number, speed: number, home?: { at: [number, number]; r: number }) => { const p = b.group.position, a0 = Math.atan2(p.x - from.x, p.z - from.z); for (let i = 0; i < 9; i++) { const a = a0 + R(-1, 1) * (.35 + i * .2), x = p.x + Math.sin(a) * far, z = p.z + Math.cos(a) * far; if (!clear(x, z, .5) || home && Math.hypot(x - home.at[0], z - home.at[1]) > home.r * 1.35 + 1 || all.some(o => o !== b && Math.hypot(o.group.position.x - x, o.group.position.z - z) < .75)) continue; void b.walkTo([[x, z]], speed); return true; } return false; };
   const things: Things = {
     group, ids: [...props.keys()],
@@ -78,7 +78,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
         if (b.walking || b.mode === 'held' || seen && (near || (frame + i) % (d < 70 ? 2 : 5) === 0) || near && (frame + i) % 3 === 0 || !b.group.userData.on) { const gap = b.group.userData.gap ?? 0; b.update(Math.min(.1, dt + gap), feetEye, near); b.group.userData.gap = 0; b.group.userData.on = true; } else b.group.userData.gap = (b.group.userData.gap ?? 0) + dt;
         if (b.dead) { all.splice(i, 1); free.get(k)!.push(b.row); continue; }
         if (!b.group.parent || !(seen || d < 26)) continue; if (!root) b.group.updateWorldMatrix(true, false); const lod = root ? 0 : d < (high ? 3.4 : 2) * big ? 0 : d < (high ? 13 : 8) * big ? 1 : 2;
-        W.copy(b.group.matrixWorld); const tint = b.indoor && LAMPLIT[k] ? lit.copy(b.tint).multiply(LAMPLIT[k]!) : b.tint; b.herd.put(b.row, lod, W, tint, b.indoor); if (d < 40) ground(b); if (d < 3.8 * big && seen) b.herd.fluff(b.row, W, tint, b.indoor, d < 1.5 * big ? 0 : d < 2.5 * big ? 1 : 2);
+        W.copy(b.group.matrixWorld); const tint = b.indoor && LAMPLIT[k] ? lit.copy(b.tint).multiply(LAMPLIT[k]!) : b.tint; b.herd.put(b.row, lod, W, tint, b.indoor); if (d < 40) ground(b); if (seen && d < (k === 'sheep' ? 11 : 3.8 * big)) b.herd.fluff(b.row, W, tint, b.indoor, d < 1.5 * big ? 0 : d < 2.5 * big ? 1 : d < 3.8 * big ? 2 : d < 7 ? 3 : 4);
       }
       herds.forEach(h => h.end()); patch.visible = patch.count > 0; patch.instanceMatrix.needsUpdate = true;
     },
