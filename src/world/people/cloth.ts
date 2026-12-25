@@ -5,9 +5,9 @@ export const kindly = { value: .3 };
 /** `kindly` is how much light a face or a hand is given at the least; the hour sets it. It comes from the watcher's side, as a kind photographer would add: no face is a dark hole, and by night skin keeps the colour of the living. */
 export const KIND = `uniform float uKind;
   void kindSkin(inout ReflectedLight R, vec3 dc, float facing, float o) {
-    float al = max(dot(dc, vec3(.3, .6, .1)), .02), got = dot(R.directDiffuse + R.indirectDiffuse, vec3(.3, .6, .1)) / al, want = uKind * mix(.55, 1., clamp(facing, 0., 1.)) * mix(.6, 1., o); vec3 warm = vec3(1.10, .98, .86);
+    float al = max(dot(dc, vec3(.3, .6, .1)), .02), got = dot(R.directDiffuse + R.indirectDiffuse, vec3(.3, .6, .1)) / al, want = uKind * mix(.42, 1., clamp(facing, 0., 1.)) * mix(.42, 1., o); vec3 warm = vec3(1.10, .98, .86);
     R.indirectDiffuse += dc * warm * max(0., want - got) * .72;
-    vec3 sum = R.directDiffuse + R.indirectDiffuse; float ls = dot(sum, vec3(.3, .6, .1)); vec3 living = dc / al * ls * warm; float cold = smoothstep(0., .5, 1. - (sum.r / max(sum.b, 1e-4)) / max(dc.r / max(dc.b, 1e-3), 1e-3)); R.indirectDiffuse += (living - sum) * cold * .75; R.directSpecular *= .55; }\n`;
+    vec3 sum = R.directDiffuse + R.indirectDiffuse; float ls = dot(sum, vec3(.3, .6, .1)); vec3 living = dc / al * ls * warm; float cold = smoothstep(0., .5, 1. - (sum.r / max(sum.b, 1e-4)) / max(dc.r / max(dc.b, 1e-3), 1e-3)); R.indirectDiffuse += (living - sum) * cold * .75; R.directSpecular *= .48; float isl = dot(R.indirectSpecular, vec3(.3, .6, .1)); R.indirectSpecular = isl * vec3(1.06, .98, .88) * .75; }\n`;
 export function soften(fragment: string) {
   const c = THREE.ShaderChunk.lights_physical_pars_fragment, from = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', at = c.lastIndexOf(from), line = 'vec3 irradiance = dotNL * directLight.color;';
   if (at < 0 || c.indexOf(line, at) < 0) return fragment;
@@ -20,8 +20,17 @@ export function soften(fragment: string) {
   #endif`;
   return fragment.replace('#include <lights_physical_pars_fragment>', out).replace('#include <lights_fragment_begin>', back).replace('#include <opaque_fragment>', 'if (!(dot(abs(outgoingLight), vec3(1.)) < 60.)) outgoingLight = diffuseColor.rgb * .2; outgoingLight = min(outgoingLight, vec3(4.));\n#include <opaque_fragment>');
 }
-const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+/** Whether skin and cloth show what only a near eye sees; a phone goes without. */
+export const fine = { on: true };
+export const NOISE = `float h3(vec3 p) { p = fract(p * .3183099 + vec3(.1, .2, .3)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+
+/** Skin near by: pores and the fine crossed lines between them, as height; `P` is a place on the resting body, in metres. */
+export const SKIN = `float pore(vec3 p) { return n3(p * 780.) * .6 + n3(p * 1750. + 7.) * .4 + abs(n3(p * vec3(330., 520., 330.) + 3.) - .5) * .9; }
+  vec2 poreSlope(vec3 p, float deep) { vec3 a = dFdx(p), b = dFdy(p); float f = 1. - smoothstep(.35, 1.3, max(length(a), length(b)) * 780.); if (f < .02) return vec2(0.); float h = pore(p); return vec2(pore(p + a) - h, pore(p + b) - h) * deep * f; }
+  // sun-browned, never chalk; and blotched a little, redder here, darker there, as skin is
+  vec3 tan_(vec3 c, vec3 p, float much) { float l = dot(c, vec3(.3, .6, .1)); vec3 k = c * mix(vec3(1.), vec3(.80, .72, .66), smoothstep(.16, .46, l)); float a = n3(p * 85.), b = n3(p * 31. + 11.), f = n3(p * 780.); return mix(c, k * (1. + vec3(.13, .02, -.02) * (a - .5) + vec3(.10) * (b - .5) + vec3(.16) * (f - .5)), much); }
+  vec3 leanBy(vec3 N, vec3 P, vec2 dH, float face) { vec3 dx = dFdx(P), dy = dFdy(P), r1 = cross(dy, N), r2 = cross(N, dx); float dt = dot(dx, r1) * face; return normalize(abs(dt) * N - sign(dt) * (dH.x * r1 + dH.y * r2)); }\n`;
 
 export function wear(m: THREE.SkinnedMesh, asleep = false, child?: { value: number }, msaa = true): { value: number } | null {
   const breath = { value: 0 };
@@ -32,14 +41,15 @@ export function wear(m: THREE.SkinnedMesh, asleep = false, child?: { value: numb
 #define EDGE_MIN ${EDGE}
 ${NOISE}
 ${KIND}
+${SKIN}
       float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 4400.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vSoft = vK < .5 ? 1. : .5; float edgeA = 1.; float isCloth = step(.6, vK) * step(vK, 1.5), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55 && vK < 1.395) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; float cut = e - .60 - .55 * th, wide = max(fwidth(cut), .02); if (fwidth(vK) < 30. * length(fwidth(vP))) edgeA = clamp(.5 - cut / wide, 0., 1.); if (edgeA < EDGE_MIN) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); } if (!gl_FrontFacing && isCloth > .5) diffuseColor.rgb *= vK > 1.42 ? .42 : .55; diffuseColor.a = edgeA;`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n if (vK < .5) kindSkin(reflectedLight, material.diffuseColor, normal.z, .75);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .66 : vK > 2.6 && vK < 3.4 ? .42 : .95;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if (vK > 2.6 && vK < 3.4) metalnessFactor = .55;')
+      vSoft = vK < .5 ? 1. : .5; if (vK < .5) { diffuseColor.rgb = tan_(diffuseColor.rgb, vP, 1.); float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.40, .90, .60), .70) * .68; } float edgeA = 1.; float isCloth = step(.6, vK) * step(vK, 1.5), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55 && vK < 1.395) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; float cut = e - .60 - .55 * th, wide = max(fwidth(cut), .02); if (fwidth(vK) < 30. * length(fwidth(vP))) edgeA = clamp(.5 - cut / wide, 0., 1.); if (edgeA < EDGE_MIN) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); } if (!gl_FrontFacing && isCloth > .5) diffuseColor.rgb *= vK > 1.42 ? .42 : .55; diffuseColor.a = edgeA;`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n if (vK < .5) kindSkin(reflectedLight, material.diffuseColor, normal.z, .55); else if (isCloth > .5) { float e_ = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); reflectedLight.directDiffuse *= 1. + .55 * e_ * e_ * e_; reflectedLight.indirectDiffuse *= 1. + .80 * e_ * e_ * e_; }').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .52 + .14 * (n3(vP * 210.) - .5) : vK > 2.6 && vK < 3.4 ? .42 : .95;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if (vK > 2.6 && vK < 3.4) metalnessFactor = .55;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00016, hy = dFdy(wv) * .00016; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
+      if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); ${fine.on ? 'float cr = n3(vP * vec3(46., 24., 46.)) * .0010 + n3(vP * vec3(120., 70., 120.) + 5.) * .0004;' : 'float cr = 0.;'} float hx = dFdx(wv) * .00020 + dFdx(cr), hy = dFdy(wv) * .00020 + dFdy(cr); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }${fine.on ? ' else if (vK < .5) { normal = leanBy(normal, -vViewPosition, poreSlope(vP, .00012) + vec2(dFdx(n3(vP * vec3(210., 90., 210.))), dFdy(n3(vP * vec3(210., 90., 210.)))) * .00022, faceDirection); }' : ''}`);
   };
-  mat.customProgramCacheKey = () => 'wear17' + asleep + !!child + msaa; return breath;
+  mat.customProgramCacheKey = () => 'wear23' + fine.on + asleep + !!child + msaa; return breath;
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
