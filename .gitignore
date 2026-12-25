@@ -12,5 +12,15 @@ art/tmp/
 board/up
 dist
 node_modules
-public/stories/
+# made by tools/pack.py, except the spoken lines, which are kept
+public/stories/*
+!public/stories/*/
+public/stories/*/*
+!public/stories/*/v/
 dist-pack
+# scratch and helpers
+art/film
+art/review
+art/live.json
+art/voice_check.json
+tools/.q.mjs
