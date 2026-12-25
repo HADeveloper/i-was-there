@@ -8,7 +8,7 @@ export const REACH = { out: 0, touch: 0 }; const mix = (a: number[], b: number[]
 const up = (s: Shape) => { s.spine = [.02, 0, 0]; s.chest = [-.03, 0, 0]; s.head = [.02, 0, 0]; };
 Object.assign(WAYS, {
   /** on the throne: straight, one hand on his knee, one round the sceptre */
-  su_throne(s, d, t, q) { const b = Math.sin(t * .5 + q) * .004, k = ease(REACH.out); up(s); s.spine[0]! += .10 * k; s.L = hand(1, [.02, .09, -.06], [1, -.3, -.7], [.15, -.2, .1], .35); s.R = hand(2, mix([.40, .80 * d.k + b, .36], [.16, 1.04 * d.k, .70], k), [1, -.5, -.6], mix([-.1, .1, -.1], [-.15, 0, -.2], k), 1.15); s.look = [.6, .4]; s.talk = .15; },
+  su_throne(s, d, t, q) { const b = Math.sin(t * .5 + q) * .004, k = ease(REACH.out); up(s); s.spine[0]! += .10 * k; s.L = hand(1, [.02, .09, -.06], [1, -.3, -.7], [.15, -.2, .1], .35); s.R = hand(2, mix([.40, .80 * d.k + b, .36], [.16, 1.04 * d.k, .70], k), [1, -.5, -.6], mix([-.1, .1, -.1], [-.15, 0, -.2], k), 1.15); s.look = [.6, .4]; s.talk = .15 * (1 - k); },
   /** her hands held before her, and held still */
   su_still(s, _d, t, q) { const b = Math.sin(t * .9 + q) * .005; up(s); s.L = hand(0, [-.235, -.63 + b, .40], [1, -.4, -.5], [-.05, -.30, .30], .60); s.R = hand(0, [-.225, -.67 + b, .37], [1, -.4, -.5], [-.05, -.35, .20], .75); s.talk = .15; },
   /** she reaches out and touches the top of the sceptre */

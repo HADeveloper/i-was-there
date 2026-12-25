@@ -1,0 +1,105 @@
+{
+ "id": "esther_people",
+ "cast": {
+  "esther": {
+   "look": "a young Jewish woman of twenty-four, olive-brown skin, large dark watchful eyes, strong straight nose, long black hair parted in the middle and drawn back behind the ears into one thick braid, bare head, small plain gold earrings, high round neckline of a deep-red wool robe"
+  },
+  "mordecai": {
+   "look": "a Jewish man of about sixty, lined brown face, heavy grey eyebrows, wise tired dark eyes, long full grey beard, short untidy grey hair, bare head, a coarse black goat-hair garment"
+  },
+  "ahasuerus": {
+   "look": "a tall powerful Persian king of about forty-five, brown skin, straight nose, long thick square black beard in rows of tight small curls, neat curled black moustache, thick black curled hair to the nape, bare head, purple wool robe"
+  },
+  "haman": {
+   "look": "a sleek well-fed Persian court official of about fifty, smooth olive-brown face, neatly trimmed oiled dark brown beard in small curls, thin arched eyebrows, dark hair combed back, bare head, saffron yellow robe"
+  },
+  "harbonah": {
+   "look": "a very old Persian palace chamberlain of about seventy-five, thin deeply lined brown face, clean-shaven, no beard, no moustache, pale grey close-cropped hair, bare head, plain cream linen robe"
+  },
+  "kashaya": {
+   "look": "a Persian maid of fifteen, round light-brown young face, lively dark eyes, dark brown hair parted in the middle and tied back, bare head, plain sea-green wool dress with a high round neckline"
+  },
+  "susa_guard": {
+   "look": "a Persian palace guard of about thirty-five, long brown face, heavy sleepy eyelids, short curled black beard, short curled black hair held by a plain twisted cord of ochre cloth around the forehead, ochre yellow robe"
+  }
+ },
+ "shots": {
+  "esther_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a young Jewish woman of twenty-four, olive-brown skin, large dark watchful eyes, strong straight nose, long black hair parted in the middle and drawn back behind the ears into one thick braid, bare head, small plain gold earrings, high round neckline of a deep-red wool robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "esther"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "mordecai_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Jewish man of about sixty, lined brown face, heavy grey eyebrows, wise tired dark eyes, long full grey beard, short untidy grey hair, bare head, a coarse black goat-hair garment. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "mordecai"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "ahasuerus_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a tall powerful Persian king of about forty-five, brown skin, straight nose, long thick square black beard in rows of tight small curls, neat curled black moustache, thick black curled hair to the nape, bare head, purple wool robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks grave, calm and dignified: relaxed smooth forehead, no frown lines, steady eyes, relaxed mouth with neither a smile nor a scowl. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "ahasuerus"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "haman_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a sleek well-fed Persian court official of about fifty, smooth olive-brown face, neatly trimmed oiled dark brown beard in small curls, thin arched eyebrows, dark hair combed back, bare head, saffron yellow robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks proud, cool and self-satisfied: relaxed smooth forehead, no frown lines, eyebrows slightly raised, lips calm and level. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "haman"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "harbonah_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a very old Persian palace chamberlain of about seventy-five, thin deeply lined brown face, clean-shaven, no beard, no moustache, pale grey close-cropped hair, bare head, plain cream linen robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks calm and mild: relaxed smooth forehead, no frown lines, soft eyes, relaxed neutral mouth. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "harbonah"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "kashaya_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Persian maid of fifteen, round light-brown young face, lively dark eyes, dark brown hair parted in the middle and tied back, bare head, plain sea-green wool dress with a high round neckline. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "kashaya"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "susa_guard_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Persian palace guard of about thirty-five, long brown face, heavy sleepy eyelids, short curled black beard, short curled black hair held by a plain twisted cord of ochre cloth around the forehead, ochre yellow robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks calm and mild: relaxed smooth forehead, no frown lines, soft eyes, relaxed neutral mouth. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "susa_guard"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}

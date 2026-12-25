@@ -1,0 +1,38 @@
+{
+ "id": "shushan",
+ "cast": {},
+ "shots": {
+  "lion": {
+   "prompt": "a flat straight-on museum photograph of an ancient Achaemenid Persian glazed brick relief from Susa: one striding lion in profile facing left, filling the frame from nose to tail, body in cream white and pale gold glaze with stylised blue-green muscles and a curly golden mane, mouth open, tail raised, on a plain deep turquoise blue glazed brick ground, thin fine brick joints, soft even light, no shadows, nothing else in the picture, photorealistic, very sharp",
+   "size": [
+    1024,
+    640
+   ],
+   "plain": true
+  },
+  "archer": {
+   "prompt": "a flat straight-on museum photograph of an ancient Achaemenid Persian glazed brick relief from Susa: one royal guard standing in profile facing left, full length from headband to shoes, holding a tall spear upright in both hands before him, bow and quiver on his shoulder, long pleated robe with wide sleeves in golden yellow patterned with small white and blue rosettes, curled dark beard, twisted headband, on a plain deep turquoise green glazed brick ground, thin fine brick joints, soft even light, no shadows, nothing else, photorealistic, very sharp",
+   "size": [
+    512,
+    1024
+   ],
+   "plain": true
+  },
+  "carpet": {
+   "prompt": "a flat straight-down photograph of an ancient Persian knotted wool carpet filling the whole frame, square, deep madder red field with a grid of small eight-petalled flowers in cream, gold and dark blue, borders of walking deer and rosettes in cream and gold on red, perfectly symmetrical, worn wool texture, soft even light, no shadows, photorealistic, very sharp",
+   "size": [
+    1024,
+    1024
+   ],
+   "plain": true
+  },
+  "bull": {
+   "prompt": "a flat straight-on museum photograph of a white limestone Persepolis column capital, two kneeling bulls joined back to back facing left and right, side view, plain dark grey backdrop, soft even light, photorealistic, very sharp",
+   "size": [
+    1024,
+    640
+   ],
+   "plain": true
+  }
+ }
+}
