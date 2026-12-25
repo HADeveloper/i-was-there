@@ -8,8 +8,8 @@ sm = head.sm
 unit = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
 
 
-def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None, back=False, seam=0, over=.011):
-    """hairy: 0..1 for every point of the head, where hair grows. cloth: (points, normals) the hair lies on. gather: a point the hair is drawn back to."""
+def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None, back=False, seam=0, over=.011, line=None):
+    """hairy: 0..1 for every point of the head, where hair grows. cloth: (points, normals) the hair lies on. gather: a point the hair is drawn back to. line: the hairline; in front, no strip hangs or lies across it, for the side of a strip is a ruled edge."""
     g = np.random.default_rng(seed); HN = head.normals(HV, HF); tree = cKDTree(HV); ey = L['eyey']; cz = float(np.median(HV[:, 2])); crown = HV[:, 1].max()
     P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(HV, HF, process=False), 40000, seed=seed); h = hairy[HF[fi]].mean(1); y = P[:, 1] - ey; ok = h > .5
     if style == 'part' and back: ok &= ((y > .045) & (np.abs(P[:, 0]) < .062)) | ((P[:, 2] < cz - .02) & (y > -.035))
@@ -35,14 +35,52 @@ def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width
             side = sm(.0, .075, np.abs(p[:, 0])); v = np.c_[s * (1.1 - side), -.15 - 1.5 * side, -.55 + .35 * side] + jit * .8; v = v + np.c_[p[:, 0] * 0, p[:, 0] * 0, -(1 - hh) * 1.4 * (p[:, 1] > chin) * (1 - free)]; v = v * (1 - free)[:, None] + (np.array([0, -1., 0]) + jit * .35 + out * (.10 * sm(L['shoulder'][1] + .10, L['shoulder'][1], p[:, 1]))[:, None]) * free[:, None]
             if back: k_ = sm(-.02, -.06, p[:, 2] - cz)[:, None] * (1 - free)[:, None]; v = v * (1 - k_) + (np.c_[p[:, 0] * 3., -1.2 + p[:, 0] * 0, -.25 * sm(ey, ey + .09, p[:, 1])] + jit * .8) * k_
         elif gather is not None: v = unit(np.asarray(gather) - p) + np.c_[p[:, 0] * 0, .25 * sm(.03, .10, p[:, 2] - cz), -.6 * sm(-.02, .06, p[:, 2] - cz)] + jit * .5
-        else: a = sm(-.02, -.09, p[:, 2] - cz); v = np.c_[p[:, 0] * 2., -.25 - 1.1 * a - .8 * sm(.055, .08, np.abs(p[:, 0])), -1.1 + 1.0 * a] + jit * 1.6
+        else: a = sm(-.02, -.09, p[:, 2] - cz); v = np.c_[p[:, 0] * 2., -.25 - 1.1 * a - .8 * sm(.055, .08, np.abs(p[:, 0])), -1.1 + 1.0 * a] + jit * (np.full(m, 1.6) if line is None else 1.6 - 1.1 * sm(cz + .035, cz + .065, p[:, 2]))[:, None]
         v = v - N_ * (v * N_).sum(1, keepdims=True) * (1 - .9 * free)[:, None]; v = unit(v); T = unit(T * .45 + v) if k else v; S = np.cross(T, N_); p = p + (T + S * (np.cos(k * 1.25 * fr + ph) * wave / .030 * (.3 + t))[:, None]) * step[:, None]
     C, N = np.stack(C, 1), np.stack(N, 1)
     for _ in range(2): C[:, 1:-1] = C[:, 1:-1] * .5 + (C[:, :-2] + C[:, 2:]) * .25; C[:, -1] = C[:, -1] * .3 + (2 * C[:, -2] - C[:, -3]) * .7; N[:, 1:-1] = unit(N[:, 1:-1] * .5 + (N[:, :-2] + N[:, 2:]) * .25); N[:, -1] = N[:, -2]
     T = unit(np.gradient(C, axis=1)); S = unit(np.cross(T, N)); N = unit(np.cross(S, T)); N = N * np.sign((N * np.stack([unit(c - [0, 0, cz]) for c in C])).sum(-1, keepdims=True) + 1e-9) if False else N; t = np.linspace(0, 1, nr); w = wd[:, None] * np.interp(t, [0, .12, .6, 1], [.75, 1, 1, .55])
     V = np.stack([C - S * w[..., None] / 2 - N * (w * .16)[..., None], C, C + S * w[..., None] / 2 - N * (w * .16)[..., None]], 2); Nv = np.stack([unit(N - S * .55), N, unit(N + S * .55)], 2); u = np.broadcast_to(np.arange(m)[:, None, None] % 64 + np.array([.01, .5, .99]), (m, nr, 3)); vv = np.broadcast_to(t[None, :, None], (m, nr, 3))
     tone = np.array(colour)[None, None, None] * (g.uniform(.72, 1.25, m)[:, None, None] * np.interp(t, [0, .2, 1], [.70, 1., tips])[None, :, None] * np.interp(up, lift, [.72, 1.1])[:, None, None])[..., None] * np.ones((1, 1, 3, 1)); i = (np.arange(m)[:, None, None] * nr + np.arange(nr - 1)[None, :, None]) * 3 + np.arange(2)[None, None]; i = i.ravel(); F = np.vstack([np.c_[i, i + 3, i + 1], np.c_[i + 1, i + 3, i + 4]])
+    if line is not None: q = V.reshape(-1, 3); low = ((q[:, 1] < line(q) + .0015) & (q[:, 2] > cz + .045)).reshape(m, -1).any(1); F = F[~low[F[:, 0] // (nr * 3)]]; print('   crossing the hairline', int(low.sum()), 'of', m)
     return dict(V=V.reshape(-1, 3), F=F, N=Nv.reshape(-1, 3), UV=np.stack([u, vv], -1).reshape(-1, 2), C=np.clip(tone.reshape(-1, 3), 0, 1) ** 2.2)
+
+
+def roots(f, M, B, line, colour, down=0.):
+    """Where hair begins, painted hair by hair over face and skull alike, so that the edge of the face is not the edge of the hair. down: how far the sideburn comes down before the ear."""
+    from bust import raster, vnoise
+    n, off = f['skin'], f['bust']; V, UV, tri = f['V'], f['UV'], f['F'][(f['F'] < n).all(1) | (f['F'] >= off).all(1)]; im = np.asarray(f['tex'], np.float32) / 255; H, W = im.shape[:2]; pos, _, have = raster(V, V * 0 + [0, 0, 1.], tri, UV, W, H); ys, xs = np.nonzero(have); q = pos[ys, xs].astype(float); u = B['u']; ez = B['ear'][0][2]
+    k = (q[:, 1] > M[13, 1]) & (q[:, 2] > ez - .004); ys, xs, q = ys[k], xs[k], q[k]; ln = line(q) - down * np.exp(-((q[:, 2] - (B['tz'] + .021 + ez + .003) / 2) / max(.0085, (B['tz'] + .018 - ez) / 2)) ** 4); d = q[:, 1] - ln; side = sm(.045, .062, np.abs(q[:, 0])); way = np.where(side[:, None] > .5, q * [1, .9, .35], np.c_[q[:, 0], q[:, 1] * .22, q[:, 2] * .3]); st = vnoise(way, .0010, 23) * .6 + vnoise(way, .0026, 24) * .4; a = np.clip(sm(.0, .75, sm(-.0085, .0100, d) * 1.75 - st * 1.0), 0, 1)[:, None] * .94
+    im = im.copy(); im[ys, xs] = im[ys, xs] * (1 - a) + np.clip(np.asarray(colour) * (.55 + .95 * st)[:, None], 0, 1) * a; f['tex'] = Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8))
+
+
+def wisps(HV, HF, line, z0, colour, n=170, length=(.013, .026), width=(.007, .012), seed=21, cz=None, low=.0035):
+    """The short fine hairs that grow along the hairline, so that it is never an edge. line: height of the hairline above a point of the skull; z0: only in front of this depth."""
+    g = np.random.default_rng(seed); HN = head.normals(HV, HF); tree = cKDTree(HV); cz = float(np.median(HV[:, 2])) if cz is None else cz; P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(HV, HF, process=False), 60000, seed=seed); y = P[:, 1] - line(P); P = P[(y > -low * g.uniform(.15, 1, len(P)) ** 2) & (y < .0035) & (P[:, 2] > z0)]
+    if len(P) < 20: return None
+    pick = [0]; d = np.linalg.norm(P - P[0], axis=1)
+    for _ in range(min(n, len(P)) - 1): i = int(np.argmax(d * g.uniform(.6, 1, len(P)))); pick.append(i); d = np.minimum(d, np.linalg.norm(P - P[i], axis=1))
+    p = P[pick].copy(); m = len(p); nr = 4; ln = g.uniform(*length, m); wd = g.uniform(*width, m); s = np.sign(p[:, 0] + 1e-6); jit = g.normal(0, .42, m); C, N = [], []; T = None
+    for k in range(nr):
+        dd, ii = tree.query(p, 6); w = 1 / (dd + 1e-4); w /= w.sum(1, keepdims=True); nn = unit(np.einsum('ij,ijk->ik', w, HN[ii])); q = np.einsum('ij,ijk->ik', w, HV[ii]); p = q + nn * (.0006 + .0022 * (k / (nr - 1)) * g.uniform(.5, 1.5, m))[:, None]; C.append(p.copy()); N.append(nn); x = np.abs(p[:, 0])
+        side = sm(.040, .066, x); v = np.c_[s * (.35 - .2 * side), 1. - .8 * side, -.9 - .5 * side]; v = unit(v - nn * (v * nn).sum(1, keepdims=True)); b = np.cross(nn, v); v = v * np.cos(jit)[:, None] + b * np.sin(jit * (1 + .3 * k))[:, None]; T = v if T is None else unit(T * .5 + v); p = p + T * (ln / (nr - 1))[:, None]
+    C, N = np.stack(C, 1), np.stack(N, 1); T = unit(np.gradient(C, axis=1)); S = unit(np.cross(T, N)); N = unit(np.cross(S, T)); t = np.linspace(0, 1, nr); w = wd[:, None] * np.interp(t, [0, .3, 1], [.8, 1, .7]); V = np.stack([C - S * w[..., None] / 2, C, C + S * w[..., None] / 2], 2); Nv = np.stack([unit(N - S * .4), N, unit(N + S * .4)], 2)
+    u = np.broadcast_to(np.arange(m)[:, None, None] % 60 + 192 + np.array([.01, .5, .99]), (m, nr, 3)); vv = np.broadcast_to(t[None, :, None], (m, nr, 3)); tone = np.array(colour)[None, None, None] * (g.uniform(.8, 1.2, m)[:, None] * np.interp(t, [0, 1], [.95, 1.05])[None])[:, :, None, None] * np.ones((1, 1, 3, 1)); i = (np.arange(m)[:, None, None] * nr + np.arange(nr - 1)[None, :, None]) * 3 + np.arange(2)[None, None]; i = i.ravel(); F = np.vstack([np.c_[i, i + 3, i + 1], np.c_[i + 1, i + 3, i + 4]])
+    return dict(V=V.reshape(-1, 3), F=F, N=Nv.reshape(-1, 3), UV=np.stack([u, vv], -1).reshape(-1, 2), C=np.clip(tone.reshape(-1, 3), 0, 1) ** 2.2)
+
+
+def mass(s, keep, wide, rows, seed=6):
+    """The same strips for someone far away: fewer, wider, closed, in few triangles. -> V, F, C (colour as painted)"""
+    if not s or not len(s['F']): return None
+    g = np.random.default_rng(seed); V, N, C, UV = [s[q].reshape(-1, 3, s[q].shape[1]) for q in ('V', 'N', 'C', 'UV')]; card = np.floor(UV[:, 1, 0]); at = np.flatnonzero(UV[:, 1, 1] < 1e-6); end = np.r_[at[1:], len(V)]; used = np.zeros(len(s['V']), bool); used[s['F'].ravel()] = True; used = used.reshape(-1, 3).all(1); top = (card[at] < 64) | (card[at] >= 128) & (card[at] < 192); ln = np.array([np.linalg.norm(np.diff(V[a:b, 1], axis=0), axis=1).sum() for a, b in zip(at, end)]); ok = np.flatnonzero(top & used[at] & (end - at > 1) & ((card[at] < 64) | (ln > .055))); ok = ok if len(ok) <= keep else np.sort(g.permutation(ok)[:keep]); Vo, Fo, Co = [], [], []; n = 0
+    if not len(ok): return None
+    for j in ok:
+        a, b = at[j], end[j]; r = np.unique(np.linspace(a, b - 1, rows).round().astype(int)); mid = V[r, 1]; e = (V[r, 2] - V[r, 0]) / 2 * (.62 if card[a] >= 128 else 1.); k = len(r); f = np.interp(np.linspace(0, 1, k), [0, .3, .75, 1], [.9, 1., .9, .30])[:, None]; L_, R_ = mid - e * wide * f - N[r, 1] * .0015, mid + e * wide * f - N[r, 1] * .0015
+        P = np.stack([L_, R_], 1).reshape(-1, 3); w = 2; q = []
+        for i in range(k - 1):
+            for c in range(w - 1): o = i * w + c; q += [[o, o + w, o + 1], [o + 1, o + w, o + w + 1]]
+        q = np.array(q); fn = np.cross(P[q[:, 1]] - P[q[:, 0]], P[q[:, 2]] - P[q[:, 0]]).sum(0); q = q if fn @ N[r, 1].sum(0) > 0 else q[:, ::-1]; Vo.append(P); Fo.append(q + n); Co.append(np.repeat(np.clip(C[r, 1], 0, 1) ** (1 / 2.2), w, 0) * g.uniform(.90, 1.08)); n += len(P)
+    return np.vstack(Vo), np.vstack(Fo), np.vstack(Co)
 
 
 def join(a, b):

@@ -8,8 +8,8 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.interpolate import LinearNDInterpolator
 import skel, head, body as B, mannequin as MQ
-from hair import cards, beard, join, ground
-import bust as BU, cloths as CL
+from hair import cards, beard, join, ground, wisps, mass, roots
+import bust as BU, cloths as CL, hand as HD
 R, TMP, OUT, sm = B.R, B.TMP, B.OUT, head.sm
 LINEN, WOOL, DARK = (.56, .47, .36), (.30, .215, .15), (.085, .075, .07)
 WRAPS = ('joseph', 'mary', 'elder', 'stout', 'levite', 'king')
@@ -84,7 +84,7 @@ LOOKS = {   # clothes set, tunic, second cloth, belt; colours as the eye sees th
  # Jerusalem, the first day of the week (Luke 23-24)
  'magdalene': dict(bust=True, gentle=True, close=True, veil=(.345, .062, .072), part=True, own=True, plain=True, set='mary', end=True, folds=1.7, T=(.235, .165, .115), S=(.345, .062, .072), belt=(.33, .25, .16), h=1.62, pleat=1.1, hood=True),
  'maryj': dict(bust=True, gentle=True, close=True, veil=(.66, .61, .50), part=True, own=True, plain=True, set='elder', end=True, folds=1.6, hood=True, T=(.33, .285, .235), S=(.255, .225, .20), belt=None, h=1.53),
- 'arimathea': dict(bust=True, under=.5, scalp=-.30, hairc=(.42, .40, .37), beard=dict(core=True, tint=(.78, .75, .70), length=(.014, .036, .074), n=560, nr=8, lip=.0085, width=(.007, .015)), own=True, plain=True, set='mantle', end=True, folds=1.6, T=(.60, .54, .43), C=(.085, .075, .085), stripe=('C', (.36, .055, .065), [(.045, .034)]), belt=(.30, .09, .08), h=1.73, pleat=1.),
+ 'arimathea': dict(bust=True, under=1.15, scalp=.002, hairc=(.60, .58, .54), hair=True, mane=dict(style='short', n=760, length=(.040, .080), width=(.011, .019), lift=(.002, .014), wave=.022, nr=7, tips=1.1), beard=dict(core=True, tint=(.78, .75, .70), length=(.014, .036, .074), n=560, nr=8, lip=.0085, width=(.007, .015)), own=True, plain=True, set='mantle', end=True, folds=1.6, T=(.60, .54, .43), C=(.085, .075, .085), stripe=('C', (.36, .055, .065), [(.045, .034)]), belt=(.30, .09, .08), h=1.73, pleat=1.),
  'follower': dict(bust=True, under=.5, scalp=.002, hairc=(.095, .082, .075), mane=dict(style='short', n=820, length=(.014, .028), width=(.011, .018), lift=(.001, .007), wave=.012, nr=4, tips=1.05), beard=dict(length=(.008, .017, .028), n=440, nr=5), own=True, plain=True, set='stout', end=True, folds=1.6, hair=True, T=(.40, .35, .27), S=(.105, .135, .275), belt=(.27, .18, .11), h=1.74, pleat=1.),
  'peter': dict(bust=True, under=.5, scalp=-.012, hairc=(.20, .185, .17), mane=dict(style='short', n=640, length=(.034, .066), width=(.011, .018), lift=(.003, .018), wave=.040, nr=7, tips=1.12), beard=dict(core=True, tint=(.25, .235, .22), length=(.012, .028, .052), n=560, nr=8, lip=.0085, width=(.007, .014)), own=True, plain=True, set='stout', end=True, folds=1.5, hair=True, T=(.40, .155, .075), S=(.27, .20, .14), belt=(.24, .16, .10), h=1.80, pleat=1.1),
  'shining_a': dict(bust=True, under=.5, scalp=.004, hairc=(.115, .088, .072), mane=dict(style='short', n=820, length=(.055, .110), width=(.011, .019), lift=(.002, .012), wave=.028, nr=8, tips=1.1), beard=dict(length=(.007, .013, .020), n=420, nr=4), own=True, plain=True, set='mantle', end=True, folds=1.6, hair=True, T=(.84, .80, .72), C=(.88, .85, .78), belt=None, h=1.88, pleat=1.1),
@@ -391,9 +391,10 @@ def make(id_):
     V, F = sub(BV, BF, keepb) if not bu else BU._pack(SV, SF[(SV[SF][:, :, 1] < BS['jy']).all(1)]); V = V if bu else V - head.normals(V, F) * (.012 * sm(L['neck'][1] - .01, L['neck'][1] - .06, V[:, 1]) + .022 * sm(.066, .088, np.abs(V[:, 0])))[:, None]; layers.append(['neck', V, F, np.tile(skin * .9, (len(V), 1)) * N3(V, .14), 500, 0])
     belt = float(Z['belt']); hem = L['hem']; short = hem > .3
     lim = np.array(L['elbow']); arms_bare = look['set'] in ('shimon', 'giant'); Zs = MQ.KIND[kind]['limb']
-    for V, F, C in MQ.hands(L, Zs, 1.13 * (h0 / 1.72) * (.93 if kind == 'woman' else 1)):
+    palms = {}; hs_ = 1.13 * (h0 / 1.72) * (.93 if kind == 'woman' else 1); grown_ = hs_ > 1.0
+    for V, F, C in MQ.hands(L, Zs, hs_ * .92, .92 if kind == 'woman' else 1.06 if kind in ('giant', 'heavy') else 1., palms):
         if not arms_bare: s = np.sign(V[:, 0].mean()); W = np.array(L['wrist']) * [s, 1, 1]; E = np.array(L['elbow']) * [s, 1, 1]; V, F = sub(V, F, (V - (E + (W - E) * .12)) @ (W - E) > 0) if True else (V, F); C = np.tile([.5, .5, .5], (len(V), 1))
-        C = limb_ * N3(V, .16, .02); layers.append(['hand', V, F, C, 1750, 0])
+        C = limb_ * N3(V, .16, .02); layers.append(['hand', V, F, C, 2500, 0])
     if arms_bare: k2 = (np.abs(BV[:, 0]) > .15) & (BV[:, 1] > .7) & ((BV - np.array(L['wrist'])) @ (np.array(L['wrist']) - L['elbow']) < 0) if False else (np.abs(BV[:, 0]) > .175) & (BV[:, 1] > np.array(L['wrist'])[1] + .03); k2 = k2 & (by_arm(BV, L) if look['set'] == 'giant' else True); V, F = sub(BV, BF, k2); Nk = head.normals(V, F); V = slope(V, L); sh_ = np.array(L['shoulder']); sg = np.sign(V[:, :1]); t_ = np.sum((V * np.c_[sg, sg * 0 + 1, sg * 0 + 1] - sh_) * ((np.array(L['elbow']) - sh_) / np.linalg.norm(np.array(L['elbow']) - sh_)), 1); V = V - Nk * (.030 * sm(.15, .07, t_))[:, None]; layers.append(['arms', V, F, np.tile(limb_, (len(V), 1)) * N3(V, .16), 1300, 0])
     if arms_bare: k4 = (np.abs(BV[:, 0]) < .175) & (BV[:, 1] > belt + .05) & (BV[:, 1] < np.array(L['shoulder'])[1] - (.13 if look['set'] == 'giant' else .015)); V, F = sub(BV, BF, k4); V = V - head.normals(V, F) * (.040 if look['set'] == 'giant' else .017); h_ = trimesh.convex.convex_hull(V[np.abs(V[:, 0]) < .158]); V, F = trimesh.remesh.subdivide_to_size(h_.vertices, h_.faces, .035); m_ = trimesh.Trimesh(V, F, process=True); V, F = np.asarray(m_.vertices, float), np.asarray(m_.faces); layers.append(['under', V, F, np.tile(np.array(look['T']) * .95, (len(V), 1)) * N3(V, .16), 700, 1])      # a shirt, seen through the open side of the tunic when he bows
     ftop = min(MQ.foot(L, s, h0 / 1.72 * (.92 if kind == 'woman' else 1))[0][:, 1].max() for s in (1, -1))
@@ -494,7 +495,7 @@ def make(id_):
         if look.get('mane'):
             q_ = dict(look['mane']); Vs_, Fs_, _ = f['far']; high_ = q_.pop('high', 0.); hy_ = sm(high_, high_ + .006, Vs_[:, 1] - BU.hairline(BS, M)(Vs_)); wv_ = [l for l in layers if l[0] in ('tunic', 'shawl', 'cloak', 'end')]; wp_ = np.vstack([l[1] for l in wv_]); wn_ = np.vstack([head.normals(l[1], l[2]) for l in wv_])
             if q_.pop('tied', None): q_['gather'] = np.array([0, L['eyey'] - .045, float(np.percentile(HV[:, 2], 1.5)) + .012])
-            strips = join(strips, cards(Vs_, Fs_, hy_, dict(L, chin=M[152].tolist()), (cKDTree(wp_), wp_, wn_), colour=np.array(look['hairc']) * q_.pop('light', 1.2), **q_))
+            strips = join(strips, cards(Vs_, Fs_, hy_, dict(L, chin=M[152].tolist()), (cKDTree(wp_), wp_, wn_), colour=np.array(look['hairc']) * q_.pop('light', 1.2), line=(lambda P, l_=BU.hairline(BS, M): l_(P) + high_) if q_.get('style') == 'short' else None, **q_))
         if look.get('nape_hair'):                                  # hair from under the turban down to the collar
             Vs_, Fs_, _ = f['far']; hy_ = sm(.000, .006, Vs_[:, 1] - BU.hairline(BS, M)(Vs_)); wv_ = [l for l in layers if l[0] in ('tunic', 'shawl', 'cloak', 'end')]; wp_ = np.vstack([l[1] for l in wv_]); wn_ = np.vstack([head.normals(l[1], l[2]) for l in wv_]); ea_ = BS['ear'][0]
             strips = join(strips, cards(Vs_, Fs_, hy_, dict(L, chin=M[152].tolist()), (cKDTree(wp_), wp_, wn_), colour=np.array(look['hairc']) * look.get('nape_light', .62), style='short', n=460 if look.get('nape_light') else 260, length=look['nape_hair'], width=(.005, .009) if look.get('nape_light') else (.010, .018), lift=(.002, .006) if look.get('nape_light') else (.002, .010), wave=.012, nr=7, tips=1.15, seed=12, keep=lambda P: (P[:, 2] < ea_[2] - .012) & (P[:, 1] < ea_[1] + .016)))
@@ -502,6 +503,12 @@ def make(id_):
             q_ = dict(look['beard']) if isinstance(look['beard'], dict) else dict(length=look['beard']); wv_ = [l for l in layers if l[0] in ('tunic', 'shawl', 'cloak', 'end')]; wp_ = np.vstack([l[1] for l in wv_]); wn_ = np.vstack([head.normals(l[1], l[2]) for l in wv_]); core_ = q_.pop('core', False); cl_ = (cKDTree(wp_), wp_, wn_); far_ = f['far']
             if core_: ground(f, M, BS, q_['tint']); strips = join(strips, beard(*far_, M, BS, cloth=cl_, tone=f['tone'], **dict(q_, length=tuple(np.array(q_['length']) * .86), n=190, width=(.022, .034), lift=(.0002, .0010), light=.80, seed=9, core=True)))
             strips = join(strips, beard(*far_, M, BS, cloth=cl_, tone=f['tone'], **(dict(q_, n=int(q_['n'] * 1.2)) if core_ else q_)))
+        if look.get('hairc') or look.get('mane') or look.get('veil') or look.get('beard'): roots(f, M, BS, BU.hairline(BS, M), np.array(f['hairc']) * (1.05 if dict(look.get('mane') or {}).get('style') == 'short' else .8 if look.get('under') is None else np.array([.8, .64, .52]) * look['under'] * 1.15), 0. if kind in ('woman',) or look.get('veil') else (.066 if look.get('beard') else .030) * BS['u'])
+        if look.get('mane') and not look.get('scalp', 0) > .02 or look.get('part') and look.get('veil'):
+            Vs_, Fs_, _ = f['far']; ln_ = BU.hairline(BS, M); hi_ = dict(look.get('mane') or {}).get('high', 0.); ws_ = wisps(Vs_, Fs_, lambda P: ln_(P) + min(hi_, .004), BS['ear'][0][2] + .004, np.array(f['hairc']) * (.85 if look.get('mane') else .8), n=look.get('wisps', 260 if dict(look.get('mane') or {}).get('style') == 'short' else 190), **(dict(low=.0085) if dict(look.get('mane') or {}).get('style') == 'short' else {}))
+            if ws_ and look.get('veil'): vl_ = next(l for l in layers if l[0] == 'veil'); was_ = ws_['V']; ws_['V'] = CL.beneath(was_, vl_[1], vl_[2]); off_ = (np.linalg.norm(ws_['V'] - was_, axis=1) > .0025).reshape(-1, 12).any(1); ws_['V'] = was_; ws_['F'] = ws_['F'][~off_[ws_['F'][:, 0] // 12]]
+            if ws_: strips = join(strips, ws_)
+        BM_ = mass(strips, 230, 2.0, 3 if dict(look.get('mane') or {}).get('length', (0, 1))[1] < .11 else 4) if strips else None
         tx_ = np.asarray(f['tex'], np.float32) / 255; uv_ = np.clip((f['UV'][:f['bust']] * [tx_.shape[1], tx_.shape[0]]).astype(int), 0, [tx_.shape[1] - 1, tx_.shape[0] - 1]); Fb_ = f['F'][(f['F'] >= f['bust']).all(1)]; HV, HF, HC = f['V'], f['F'], np.vstack([tx_[uv_[:, 1], uv_[:, 0]], tx_[np.clip((f['UV'][f['bust']:, 1] * tx_.shape[0]).astype(int), 0, tx_.shape[0] - 1), np.clip((f['UV'][f['bust']:, 0] * tx_.shape[1]).astype(int), 0, tx_.shape[1] - 1)]]); HK = 2.
     elif look.get('hood'):                                         # the hood goes in under the wrap at the shoulders, and the neck stays inside both
         wv, wn = [np.vstack(x) for x in zip(*[(l[1], head.normals(l[1], l[2])) for l in layers if l[0] in ('shawl', 'cloak')])]; wt = cKDTree(wv)
@@ -510,7 +517,9 @@ def make(id_):
             for _ in range(3): ds, i_ = wt.query(V, 4); sd = np.einsum('ijk,ijk->ij', V[:, None] - wv[i_], wn[i_]).max(1); bad = np.where((ds[:, 0] < .035) & (V[:, 1] < M[152, 1] + .01), np.clip(gap + sd, 0, .03), 0); bad = np.maximum(bad, gaussian_free(bad, E, 3)); V = V - wn[i_[:, 0]] * bad[:, None]
             return V
         HV = under_(HV, HF, .007); ni = next(i for i, l in enumerate(layers) if l[0] == 'neck'); layers[ni][1] = under_(layers[ni][1], layers[ni][2], .016)
-    layers.append(['head', HV, HF, HC, 9000 if bu else 7600 if look.get('hood') else 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
+    if bu and BM_: layers.append(['locks', *BM_, 0, 2.])
+    palms = {i: palms['L' if l[1][:, 0].mean() > 0 else 'R'] for i, l in enumerate(layers) if l[0] == 'hand'}
+    layers.append(['head', HV, HF, HC, 9000 if bu else 7600 if look.get('hood') else 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers if l[0] != 'locks'])
     # soft inner shade for every layer, then samples to paint the light bodies from
     class RawL:
         def near(self, P, n=1): return self.offset + self.tree.query(P, n)[1]
@@ -536,6 +545,7 @@ def make(id_):
     def paint(q, n, li, c):
         nm = names[li]
         if bu and nm in ('head', 'neck'): return c
+        if nm == 'hand': return HD.marks(q, n, c, palms[li], BU.vnoise, .55 if kind == 'woman' else 1.)
         if nm == 'tunic' and look.get('mail'):                     # every scale drawn at the fineness of the picture, not of the cloth
             l = layers[li]; i_ = cKDTree(l[1]).query(q)[1]; c_, on_ = CL.bronze(q, l[6][i_], L0, look['mail']); s_ = np.clip(l[3].mean(1) / (np.array(look['mail']['colour']).mean() * .85), .35, 1.1); s_ = gaussian_free(s_, trimesh.Trimesh(l[1], l[2], process=False).edges_unique, 14)[i_]; return np.where((on_ & (l[5][i_] > 2))[:, None], c_ * s_[:, None], c)
         if nm not in ('head', 'neck', 'tunic', 'shawl', 'cloak') or (look.get('plain') and nm in (('tunic', 'shawl', 'cloak') if look['plain'] is True else look['plain'])): return c
@@ -551,7 +561,11 @@ def make(id_):
         return c
     y0_ = L['shoulder'][1] - .16
     def stretch(V):                                              # more of the picture for what you see up close: chest and head
-        y = V[:, 1]; k_ = 1 + 1.5 * sm(y0_ - .12, y0_ + .06, y); o = np.argsort(y); yy = y[o].copy(); yy[1:] = yy[0] + np.cumsum(np.diff(y[o]) * (k_[o][1:] + k_[o][:-1]) / 2); Y = np.empty_like(yy); Y[o] = yy; return np.c_[V[:, 0] * k_, Y, V[:, 2] * k_]
+        y = V[:, 1]; k_ = 1 + 1.5 * sm(y0_ - .12, y0_ + .06, y); o = np.argsort(y); yy = y[o].copy(); yy[1:] = yy[0] + np.cumsum(np.diff(y[o]) * (k_[o][1:] + k_[o][:-1]) / 2); Y = np.empty_like(yy); Y[o] = yy; out = np.c_[V[:, 0] * k_, Y, V[:, 2] * k_]
+        if getattr(raw, 'small', False): return out
+        for li, m_ in palms.items():
+            p_ = (V - m_['W']) @ m_['B'] / m_['s']; u = (cKDTree(layers[li][1]).query(V)[0] < .003) & (p_[:, 1] > -.05); g_ = 1.7 * sm(-.05, .0, p_[:, 1]); out[u] += (V[u] - m_['W']) * g_[u, None]
+        return out
     raw.stretch = stretch; raw.paint = paint; B.finish(id_, L, raw, layers, f, k, por)
 def strap_(layers, strap, h0):
     """A leather strap from the right shoulder to the left hip, lying on whatever he wears, as the tightest cord round that section would."""

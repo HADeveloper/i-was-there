@@ -149,6 +149,7 @@ def finish(id_, L, raw, layers, f, k, por):
         Vs, Fs, VL, n = [], [], [], 0
         for i, (nm, V, F, C, tris, kd, *_) in enumerate(layers):
             if nm == 'locks' and sc == 1 or nm == 'head' and sc == 1 and getattr(raw, 'bust', None) or nm in ('edge', 'veiledge') and sc < 1: continue
+            if nm == 'head' and sc < 1 and getattr(raw, 'bust', None): V, F = _shell(V, F, int(tris * .30)); tris = 0
             if tris and len(F) > tris * sc: V, F = fast_simplification.simplify(V.astype('f4'), F.astype('i4'), target_count=int(tris * sc), agg=4); V, F = np.asarray(V, float), np.asarray(F, int)
             if nm in ('knot', 'locks') and sc < 1 and len(F) > 1500: F = F[(np.arange(len(F)) // 80) % 2 == 0]; u = np.unique(F); V, F = V[u], np.searchsorted(u, F)      # every other lock is enough from afar
             Vs.append(V); Fs.append(F + n); VL.append(np.full(len(V), i)); n += len(V)
@@ -180,9 +181,35 @@ def finish(id_, L, raw, layers, f, k, por):
     for i, l in enumerate(layers): v = VL == i; kinds[v] = l[5] if np.isscalar(l[5]) else l[5][cKDTree(l[1]).query(V[v])[1]]
     kinds = kinds
     m = g.material('body', tex=g.image(col, 86), normal=g.image(nm, 82), roughness=.93); p = g.prim(V[vm] * k, idx, m, N=_layer_normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm], extra={'_K': kinds[vm]}); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=0, skin=sk)); _face_prim(g, f, L, Jn, k, raw, nodes, sk); _hair_prim(g, L, k, getattr(raw, 'strips', None), nodes, sk)
-    Vl, Fl, VLl = lighter(.24); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384, VLl); O, Q = skel.pack(weigh(Vl, Fl, VLl, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm] * k, idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
+    raw.small = True; raw.names = [l[0] for l in layers]; Vl, Fl, VLl = lighter(.24)
+    if getattr(raw, 'bust', None): vm, idx, uv, col, Nf = _far_bake(raw, Vl, Fl, VLl, f, L, len(layers) - 1)
+    else: vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384, VLl); Nf = head.normals(Vl, Fl)[vm]
+    O, Q = skel.pack(weigh(Vl, Fl, VLl, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm] * k, idx, mm, N=Nf, UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
     T_ = next(l for l in layers if l[0] == 'tunic')[1]; hipr = np.percentile(np.abs(T_[np.abs(T_[:, 1] - L['hip'][1]) < .03][:, 0]), 90); hemr = np.percentile(np.hypot(*T_[T_[:, 1] < L['hem'] + .05][:, [0, 2]].T), 80); g.j['nodes'][root]['extras'] = {'hem': L['hem'] * k, 'rad': [float(hipr * k), float(hemr * k)], 'top': raw.h, 'eye': [v * k for v in L['eye']], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out); import subprocess; subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), out], check=True)
     import fcntl; lk = open(f'{TMP}/index.lock', 'w'); fcntl.flock(lk, fcntl.LOCK_EX); ids = json.load(open(f'{OUT}/index.json')); json.dump(sorted({*ids, id_}), open(f'{OUT}/index.json', 'w')); print(id_, 'dressed: near', len(F), 'face', len(f['F']), 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", os.path.basename(por), flush=True)
+
+
+def _shell(V, F, n):
+    """The head as seen from outside: nothing of the mouth and the backs of the eyes, no open seams, few triangles."""
+    m = trimesh.Trimesh(V, F, process=False); ray = trimesh.ray.ray_pyembree.RayMeshIntersector(m); c, fn = m.triangles_center, m.face_normals; g = np.random.default_rng(2); seen = np.zeros(len(F), bool)
+    for _ in range(18): i = np.flatnonzero(~seen); d = g.normal(size=(len(i), 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); d = d + fn[i] * 1.02; d /= np.linalg.norm(d, axis=1, keepdims=True); seen[i] = ~ray.intersects_any(c[i] + fn[i] * .0004, d)
+    F = F[seen]; m = trimesh.Trimesh(V, F, process=False); cc = trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(F)), min_len=1); _, inv = np.unique(np.round(V / 2e-5).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); W = np.zeros((inv.max() + 1, 3)); W[inv] = V; F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; u, G = np.unique(F, return_inverse=True); W, F = W[u], G.reshape(-1, 3)
+    if len(F) > n: W, F = fast_simplification.simplify(W.astype('f4'), F.astype('i4'), target_count=n, agg=3); W, F = np.asarray(W, float), np.asarray(F, int)
+    return W, F
+
+
+def _far_bake(raw, V, F, VL, f, L, hi, size=384, pw=192):
+    """The distant body: clothes on the left of the picture, and on the right the front of the head, looked at from all round and laid out flat, so that a face keeps its eyes at thirty steps."""
+    from scipy.ndimage import map_coordinates
+    M = L['face']; cz = float(raw.bust['zt']) if 'zt' in raw.bust else float(M[234, 2]); y1 = float(M[10, 1]) + .055; y0 = float(M[152, 1]) - .030; wide = np.radians(112); ax = .36
+    where = lambda P: (np.arctan2(P[:, 0], P[:, 2] - cz) / wide, (y1 - P[:, 1]) / (y1 - y0)); squeeze = lambda t: .5 + .5 * ((1 + ax) * t - ax * np.sign(t) * np.abs(t) ** 3) if False else .5 + .5 * np.sign(t) * ((1 + ax) * np.abs(t) - ax * np.abs(t) ** 2)
+    t, v = where(V); head_ = VL[F[:, 0]] == hi; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12; c = V[F].mean(1); out = np.c_[c[:, 0], 0 * c[:, 0], c[:, 2] - cz]; out /= np.linalg.norm(out, axis=1, keepdims=True); a = head_ & (np.abs(t)[F] < .985).all(1) & (v[F] > .008).all(1) & (v[F] < .992).all(1) & ((fn * out).sum(1) > -.35)
+    rest = F[~a]; u = np.unique(rest); re = -np.ones(len(V), int); re[u] = np.arange(len(u)); vm, idx, uv, col, _ = bake(raw, V[u], re[rest], size, VL[u]); vm = u[vm]
+    # the head's own picture, by looking in from outside along every direction
+    Hv, Hf, Huv = f['V'], f['F'], f['UV']; ray = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(Hv, Hf, process=False)); ss = 3; gx = (np.arange(pw * ss) + .5) / (pw * ss) * 2 - 1; tt = np.linspace(0, 1, 2001); g_ = np.interp(np.abs(gx), (1 + ax) * tt - ax * tt ** 2, tt) * np.sign(gx) * wide; gy = y1 - (np.arange(size * ss) + .5) / (size * ss) * (y1 - y0); A, Y = np.meshgrid(g_, gy); D = np.stack([np.sin(A), 0 * A, np.cos(A)], -1).reshape(-1, 3); O = np.array([0, 0, cz]) + D * .4; O[:, 1] = Y.ravel(); h = ray.intersects_first(O, -D); ok = h >= 0; T = Hv[Hf[h[ok]]]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); s = ((T[:, 0] - O[ok]) * n).sum(1) / ((-D[ok] * n).sum(1) + 1e-15); P = O[ok] - D[ok] * s[:, None]; bc = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(T, P), nan=.33), 0, 1); q = np.einsum('ij,ijk->ik', bc, Huv[Hf[h[ok]]]); tex = np.asarray(f['tex'].convert('RGB'), np.float32) / 255; im = np.zeros((size * ss * pw * ss, 3), np.float32); im[ok] = np.stack([map_coordinates(tex[..., i], [q[:, 1] * tex.shape[0] - .5, q[:, 0] * tex.shape[1] - .5], order=1, mode='nearest') for i in range(3)], -1); im = im.reshape(size * ss, pw * ss, 3); have = ok.reshape(size * ss, pw * ss); ind = distance_transform_edt(~have, return_distances=False, return_indices=True); im = im[ind[0], ind[1]].reshape(size, ss, pw, ss, 3).mean((1, 3)); im = np.clip(im + (im - np.dstack([gaussian_filter(im[..., i], 1.6) for i in range(3)])) * .55, 0, 1)
+    pic = Image.fromarray(np.hstack([np.asarray(col), (im * 255 + .5).astype(np.uint8)])); W = size + pw; Fa = F[a]; ua = np.unique(Fa); ra = -np.ones(len(V), int); ra[ua] = np.arange(len(ua)); uvA = np.c_[(size + np.clip(squeeze(t[ua]), .006, .994) * pw) / W, v[ua]]; N = head.normals(V, F); hv = np.flatnonzero(VL == hi); Nh = _whole_normals(f); dd, ii = cKDTree(f['V'][:f['skin']]).query(V[hv], 4); w = 1 / (dd + 5e-4); w /= w.sum(1, keepdims=True); nn = np.einsum('ij,ijk->ik', w, Nh[ii]); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; nr = (dd[:, 0] < .006) & ((nn * N[hv]).sum(1) > .3); N[hv[nr]] = nn[nr]
+    lk = np.isin(VL, [i for i, nm in enumerate(raw.names) if nm == 'locks']); o_ = V[lk] - [0, float(M[10, 1]) - .06, cz - .01]; o_ /= np.linalg.norm(o_, axis=1, keepdims=True) + 1e-9; m_ = N[lk] * .45 + o_; N[lk] = m_ / (np.linalg.norm(m_, axis=1, keepdims=True) + 1e-9)
+    return np.r_[vm, ua], np.vstack([idx, ra[Fa] + len(vm)]), np.vstack([uv * [size / W, 1], uvA]), pic, N[np.r_[vm, ua]]
 
 
 def _hair_prim(g, L, k, s, nodes, sk):

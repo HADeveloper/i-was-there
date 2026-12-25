@@ -67,10 +67,13 @@ def foot(L, side, s=1.):
     f.D = np.minimum(skin, g.D); V, F = f.mesh(3600); i = tuple(np.clip(((V - f.lo) / f.h).round().astype(int), 0, f.n - 1).T); return V, F, g.D[i] < skin[i]
 
 
-def hands(L, limb, s):
+def hands(L, limb, s, slim=1., marks=None):
+    from hand import grown
     out = []
     for side in (1, -1):
-        m = np.array([side, 1, 1]); W, E = np.array(L['wrist']) * m, np.array(L['elbow']) * m; fd = W - E; fd = fd / np.linalg.norm(fd); V, F, N, C, UV, _ = arm(W, E, np.array([-.88, -.40, -.12]) * m, fd + np.array([0, 0, .06]), -side, [.46, .52, .58, .66], .30, scale=s, sleeve=False, tris=2600); out.append((V, F, C))
+        m = np.array([side, 1, 1]); W, E = np.array(L['wrist']) * m, np.array(L['elbow']) * m; fd = W - E; fd = fd / np.linalg.norm(fd); V, F, info = grown(W, E, np.array([-.88, -.40, -.12]) * m, fd + np.array([0, 0, .06]), -side, [.40, .46, .52, .62] if side > 0 else [.46, .50, .60, .70], .30, scale=s, slim=slim)
+        if marks is not None: marks['L' if side > 0 else 'R'] = info
+        out.append((V, F, np.tile([.5, .5, .5], (len(V), 1))))
     return out
 
 

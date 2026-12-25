@@ -162,7 +162,11 @@ def gentle(path, out):
 
 def hairline(B, M):
     """How high the hair begins, by how far forward a point of the skull lies."""
-    E = B['ear'][0]; u = B['u']; z = np.array([-.12 * u, E[2] - .024 * u, E[2] - .010 * u, B['tz'] + .002, B['tz'] + .013 * u, M[21, 2], M[54, 2], M[103, 2], M[10, 2] + .002]); y = np.array([B['jy'] + .006 * u, B['jy'] + .014 * u, E[1] + .012 * u, E[1] + .020 * u, E[1] + .006, M[21, 1], M[54, 1] + .001, M[103, 1] + .004, M[10, 1] + .007 * u]); o = np.argsort(z); return lambda q: np.interp(q[:, 2], z[o], y[o])
+    E = B['ear'][0]; u = B['u']; z = np.array([-.12 * u, E[2] - .024 * u, E[2] - .010 * u, B['tz'] + .002, B['tz'] + .013 * u, M[21, 2], M[54, 2], M[103, 2], M[10, 2] + .002]); y = np.array([B['jy'] + .006 * u, B['jy'] + .014 * u, E[1] + .012 * u, E[1] + .020 * u, E[1] + .006, M[21, 1], M[54, 1] + .001, M[103, 1] + .004, M[10, 1] + .007 * u]); o = np.argsort(z); man = B['kind'] not in ('woman',); sd = int(abs(M[10, 1] * 1e5)) % 50
+    def line(q):                                                  # never a drawn line: it wanders, and on a man it stands back over the temples
+        x = np.abs(q[:, 0]) / u; fr = sm(B['tz'] + .012 * u, B['tz'] + .034 * u, q[:, 2]); p = np.c_[q[:, 0], q[:, 1] * 0, q[:, 2]]; w = (vnoise(p, .0085, sd) - .5) * .0075 + (vnoise(p, .0032, sd + 1) - .5) * .0050
+        return np.interp(q[:, 2], z[o], y[o]) + fr * (w + (.0075 * np.exp(-((x - .041) / .013) ** 2) - .0025 * np.exp(-(x / .009) ** 2)) * u * (1. if man else .35))
+    return line
 
 
 _a = lambda az, el: [np.sin(np.radians(az)) * np.cos(np.radians(el)), np.sin(np.radians(el)), np.cos(np.radians(az)) * np.cos(np.radians(el))]
