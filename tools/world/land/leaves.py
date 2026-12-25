@@ -1,4 +1,4 @@
-"""paints the leaf sprigs: olive x2, thorn, cypress -> public/world/land/tex/leaves.webp (2x2 atlas with alpha). Painted 4x too big and shrunk."""
+"""paints the leaf sprigs: olive x2, thorn tree, cypress -> public/world/land/tex/leaves.webp (2x2 atlas with alpha). Painted 4x too big and shrunk."""
 import pathlib, numpy as np, cv2
 from PIL import Image
 OUT = pathlib.Path(__file__).resolve().parents[3] / "public/world/land/tex"; R = np.random.default_rng(8); K = 2048
@@ -26,17 +26,20 @@ def olive(n, seed):
         leaf(im, al, pts[-1], a, 150, 16, (120, 130, 96), (160, 166, 132))
     return im, al
 def thorn():
-    im, al = tile(); im[:] = (96, 82, 60)
-    def br(x, y, a, L, w, d):
+    """an open spray: a few thin twigs, small oval leaves set apart on them; more sky than leaf, so that it stays ragged far off"""
+    im, al = tile(); im[:] = (66, 76, 42); G = np.random.default_rng(33); lv = []; tw = (84, 68, 52)
+    def twig(x, y, a, n, w, d):
         pts = [(x, y)]
-        for i in range(int(L / 80)): a += R.normal(0, .22); x += np.cos(a) * 80; y += np.sin(a) * 80; pts.append((x, y))
-        stem(im, al, pts, w, (118, 98, 76))
-        for p in pts[1:]:
-            for sd in (-1, 1): t = a + sd * R.uniform(.8, 1.4); q = (p[0] + np.cos(t) * 90, p[1] + np.sin(t) * 90); cv2.line(im, tuple(map(int, p)), tuple(map(int, q)), (190, 172, 140), 7, cv2.LINE_AA); cv2.line(al, tuple(map(int, p)), tuple(map(int, q)), 255, 7, cv2.LINE_AA)
-            for _ in range(3):
-                if R.random() < .55: leaf(im, al, p, R.uniform(0, 6.28), R.uniform(70, 120), 20, (112, 108, 62), (150, 146, 96))
-            if d and R.random() < .75: br(p[0], p[1], a + R.choice([-1, 1]) * R.uniform(.5, 1.1), L * .5, w * .6, d - 1)
-    br(K / 2, K * .97, -np.pi / 2, 1650, 24, 2); return im, al
+        for i in range(n): a += G.normal(0, .13) + (-np.pi / 2 - a) * .015; x += np.cos(a) * 118; y += np.sin(a) * 118; pts.append((x, y))
+        pts = [p for p in pts if 190 < p[0] < K - 190 and p[1] > 210]; stem(im, al, pts, w, tw)
+        for i, p in enumerate(pts[1:]):
+            for sd in (-1, 1):
+                if G.random() < (.80 if d == 0 else .30): lv.append((p, a + sd * G.uniform(.5, 1.3), G.uniform(150, 225)))
+            if d and i > 0 and i % 2: twig(p[0], p[1], a + (-1) ** (i // 2) * G.uniform(.7, 1.15), int(G.uniform(4, 7)), w * .6, d - 1)
+        if len(pts) > 1: lv.append((pts[-1], a, 210))
+    twig(K / 2, K * .98, -np.pi / 2, 14, 20, 1)
+    for k in G.permutation(len(lv)): p, d, L = lv[k]; t = G.random(); leaf(im, al, p, d, L, L * G.uniform(.19, .25), (98, 108, 62) if t < .2 else (52, 68, 34) if t < .6 else (70, 86, 42), (126, 132, 84), G.uniform(-.25, .25))
+    return im, al
 def cypress():
     im, al = tile(); im[:] = (44, 54, 34)
     def br(x, y, a, L, w, d):

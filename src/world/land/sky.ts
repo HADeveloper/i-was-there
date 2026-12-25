@@ -97,7 +97,7 @@ export class Sky {
   /** the wise men's star; a world position (far things are fine), or null to put it away */
   star(pos: THREE.Vector3 | null, level = 1) { if (pos) this.starAt = pos.clone(); this.starL.value = pos ? level : 0; this.bright.visible = !!pos && level > 0; if (pos) this.bright.position.copy(pos); }
   /** how brightly far windows show */
-  get lamps() { const n = this.now; return Math.min(1, n.stars * 1.2 + (n.glory ? .3 : 0)); }
+  get lamps() { const n = this.now; return Math.min(1, n.stars * 1.2 + (n.glory ? .3 : 0) + (this.time === 'dusk' ? .5 : 0)); }
   setTime(t: Time, sec = 0) { this.time = t; this.from = this.now; this.to = S[t]; this.dur = sec; this.k = sec > 0 ? 0 : 1; if (this.k === 1) { this.now = S[t]; this.ramp = 1; this.apply(this.now, 1); this.baked = -1; } }
   private apply(s: State, ramp: number) {
     const u = this.u, set = (k: string, v: number[]) => (u[k].value as THREE.Vector3).fromArray(v); set('uZen', s.zen); set('uMid', s.mid); set('uHor', s.hor); set('uGlow', s.glow); set('uLit', s.lit); set('uDark', s.dark); set('uFog', s.fog); set('uGnd', s.gnd); u.uMoon.value = s.moon; u.uSun.value = s.sun; u.uCloud.value = s.cloud; u.uGlory.value = s.glory; u.uStars.value = s.stars;

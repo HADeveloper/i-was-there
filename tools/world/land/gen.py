@@ -151,3 +151,4 @@ gy, gx = np.gradient(H, C); sh = np.clip((.55 - gx * .6 - gy * .5) / np.sqrt(1 +
 px = lambda x, z: (int((x + 480) / C), int((z + 480) / C)); [cv2.line(col, px(w[0], w[1]), px(w[3], w[4]), (90, 40, 30), 1) for w in walls]; [cv2.circle(col, px(t[1], t[2]), 3, ((70, 100, 50), (120, 90, 30), (20, 60, 30))[t[0]], -1) for t in trees]
 for i in range(int(lo_) // 4 * 4, int(hi), 4): cs, _ = cv2.findContours((H > i).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE); cv2.drawContours(col, cs, -1, (120, 100, 90), 1)
 [cv2.putText(col, k, px(a["x"], a["z"]), 0, .7, (200, 0, 0), 2) for k, a in A.items()]; (ROOT / "tools/world/land/shots").mkdir(exist_ok=True); cv2.imwrite(str(ROOT / "tools/world/land/shots/map.jpg"), col[..., ::-1])
+import runpy; runpy.run_path(str(pathlib.Path(__file__).with_name("lamps.py")))   # the lamps again, on the real houses
