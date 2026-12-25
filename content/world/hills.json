@@ -1,20 +1,94 @@
 {
- "id": "hills", "place": "hills",
+ "id": "hills",
+ "place": "hills",
  "shots": {
-  "house": {"place": "hills", "time": "day", "you": {"at": "hills_court", "face": ["hills_court", 0, -3], "pitch": -0.2}, "cast": {"elizabeth": {"at": ["hills_court", -1.7, -1.7], "face": "you"}, "zechariah": {"at": ["hills_court", 1.9, -2.4], "face": "you"}}, "doors": {"hills_gate": 0}},
+  "house": {
+   "place": "hills",
+   "time": "day",
+   "you": {"at": "hills_court", "face": ["hills_court", 0, -3], "pitch": -0.2},
+   "cast": {"elizabeth": {"at": ["hills_court", -1.7, -1.7], "face": "you"}, "zechariah": {"at": ["hills_court", 1.9, -2.4], "face": "you"}},
+   "doors": {"hills_gate": 0}
+  },
   "tablet": {"cast": {"zechariah": {"at": ["hills_court", 1.0, -1.3], "pose": "hold", "face": "you"}}, "prop": {"zechariah": "tablet"}},
   "tablet_clean": {},
-  "door": {"goal": "hills_gate", "r": 2.2, "doors": {"hills_gate": 1}, "cast": {"mary": {"at": ["hills_gate", 0, -1.0], "face": "you"}, "elizabeth": {"at": ["hills_court", -0.9, -3.0], "face": "you"}}, "prop": {"zechariah": null}},
-  "greeting": {"cast": {"elizabeth": {"at": ["hills_gate", -1.15, 0.6], "face": "@mary"}, "mary": {"at": ["hills_gate", 0.1, 0.3], "face": "@elizabeth"}, "zechariah": {"at": ["hills_gate", 1.6, 1.3], "face": "@mary"}}},
-  "evening": {"place": "hills", "time": "dusk", "veil": true, "you": {"at": ["hills_table", 0, 1.35], "face": "hills_table"}, "crouch": 0.72, "gaze": ["hills_table", 0, -1.15], "gazeY": 0.62, "lamps": {"hills": 0.68}, "carry": "loaf", "cast": {"mary": {"at": ["hills_table", 0, -1.15], "pose": "sit_ground", "face": "hills_table"}, "elizabeth": {"at": ["hills_table", -1.15, -0.1], "pose": "sit_ground", "face": "hills_table"}, "zechariah": {"at": ["hills_table", 1.15, -0.1], "pose": "sit_ground", "face": "hills_table"}}},
-  "nazareth": {"place": "naz_you", "time": "dark", "gaze": "naz_mary", "gazeY": 1.3, "you": {"at": "naz_you", "face": "naz_mary"}, "carry": null, "crouch": 0, "cast": {"mary": {"at": "naz_mary", "pose": "stand", "face": "naz_angel"}, "angel": {"at": "naz_angel", "face": "naz_mary", "light": 1}}},
+  "door": {
+   "goal": "hills_gate",
+   "r": 2.2,
+   "doors": {"hills_gate": 1},
+   "cast": {"mary": {"at": ["hills_gate", 0, -1.0], "face": "you"}, "elizabeth": {"at": ["hills_court", -0.9, -3.0], "face": "you"}},
+   "prop": {"zechariah": null}
+  },
+  "greeting": {
+   "cast": {
+    "elizabeth": {"at": ["hills_gate", -1.15, 0.6], "face": "@mary"},
+    "mary": {"at": ["hills_gate", 0.1, 0.3], "face": "@elizabeth"},
+    "zechariah": {"at": ["hills_gate", 1.6, 1.3], "face": "@mary"}
+   }
+  },
+  "evening": {
+   "place": "hills",
+   "time": "dusk",
+   "veil": true,
+   "you": {"at": ["hills_table", 0, 1.35], "face": "hills_table"},
+   "crouch": 0.72,
+   "gaze": ["hills_table", 0, -1.15],
+   "gazeY": 0.62,
+   "lamps": {"hills": 0.68},
+   "carry": "loaf",
+   "cast": {
+    "mary": {"at": ["hills_table", 0, -1.15], "pose": "sit_ground", "face": "hills_table"},
+    "elizabeth": {"at": ["hills_table", -1.15, -0.1], "pose": "sit_ground", "face": "hills_table"},
+    "zechariah": {"at": ["hills_table", 1.15, -0.1], "pose": "sit_ground", "face": "hills_table"}
+   }
+  },
+  "nazareth": {
+   "place": "naz_you",
+   "time": "dark",
+   "gaze": "naz_mary",
+   "gazeY": 1.3,
+   "you": {"at": "naz_you", "face": "naz_mary"},
+   "carry": null,
+   "crouch": 0,
+   "cast": {"mary": {"at": "naz_mary", "pose": "stand", "face": "naz_angel"}, "angel": {"at": "naz_angel", "face": "naz_mary", "light": 1}}
+  },
   "mary_close": {"carry": null},
-  "road": {"place": "hills", "time": "dawn", "veil": true, "crouch": 0, "carry": "loaf", "you": {"at": ["hills_gate", 0.25, 2.5], "face": ["hills_gate", 0, -3]}, "doors": {"hills_gate": 1}, "cast": {"mary": {"at": ["hills_gate", 0, -0.7], "face": "you"}, "elizabeth": {"at": ["hills_gate", -1.2, 0.75], "face": "@mary"}, "zechariah": {"at": ["hills_gate", 1.35, 0.9], "face": "@mary"}}}
+  "road": {
+   "place": "hills",
+   "time": "dawn",
+   "veil": true,
+   "crouch": 0,
+   "carry": "loaf",
+   "you": {"at": ["hills_gate", 0.25, 2.5], "face": ["hills_gate", 0, -3]},
+   "doors": {"hills_gate": 1},
+   "cast": {"mary": {"at": ["hills_gate", 0, -0.7], "face": "you"}, "elizabeth": {"at": ["hills_gate", -1.2, 0.75], "face": "@mary"}, "zechariah": {"at": ["hills_gate", 1.35, 0.9], "face": "@mary"}}
+  },
+  "naming": {
+   "place": "hills",
+   "time": "day",
+   "veil": true,
+   "crouch": 0,
+   "carry": "tablet",
+   "you": {"at": ["hills_court", 0, 0.6], "face": ["hills_court", -0.6, -2]},
+   "doors": {"hills_gate": 1},
+   "cast": {
+    "mary": null,
+    "elizabeth": {"at": ["hills_court", -0.9, -1.5], "pose": "cradle", "face": "you"},
+    "zechariah": {"at": ["hills_court", 1.7, -2.3], "face": "@elizabeth"},
+    "man_a": {"at": ["hills_court", 0.4, -3.4], "face": "@elizabeth"},
+    "woman_a": {"at": ["hills_court", -2.3, -2.7], "face": "@elizabeth"}
+   }
+  },
+  "writes": {"cast": {"zechariah": {"at": ["hills_court", 1.5, -1.9], "pose": "write", "face": "you"}}},
+  "speaks": {"cast": {"zechariah": {"at": ["hills_court", 0.6, -1.7], "pose": "stand", "face": "you"}}}
  },
  "at": {
-  "my hands on the grinding stone": {"at": ["hills_court", 0, -0.55], "h": 0.35}, "the inked wooden tablet": {"at": "@zechariah", "h": 1.1},
+  "my hands on the grinding stone": {"at": ["hills_court", 0, -0.55], "h": 0.35},
+  "the inked wooden tablet": {"at": "@zechariah", "h": 1.1},
   "the closed wooden gate in the courtyard wall": "hills_gate",
   "each person sitting at the low table": {"each": ["@mary", "@elizabeth", "@zechariah"], "at": "hills_table", "h": 0.75, "r": 3},
-  "the small clay oil lamp on the table": {"at": "hills_table", "h": 0.5}, "the young woman with the travelling bundle": "@mary"
+  "the small clay oil lamp on the table": {"at": "hills_table", "h": 0.5},
+  "the young woman with the travelling bundle": "@mary",
+  "the baby in his mother’s arms": {"at": "@elizabeth", "h": 1.15, "r": 2.6},
+  "the old priest in the courtyard": "@zechariah"
  }
 }

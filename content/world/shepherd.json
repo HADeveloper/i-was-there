@@ -1,31 +1,155 @@
 {
- "id": "shepherd", "place": "fold",
+ "id": "shepherd",
+ "place": "fold",
  "fires": {"camp": {"at": [0, 0], "size": 1}},
  "flock": [{"at": [17.7, 3.1], "n": 16, "r": 4.2}, {"at": [9, 12], "n": 12, "r": 6}, {"at": [-14, 9], "n": 10, "r": 7}],
  "shots": {
-  "hill": {"place": "fold", "time": "night", "crouch": 0.52, "you": {"at": [0.42, 2.5], "face": [0, -0.6], "pitch": -0.05}, "fires": {"camp": 1},
+  "eve": {
+   "place": "fold",
+   "time": "dusk",
+   "you": {"at": [9.6, 4.6], "face": [11.0, 3.9]},
+   "fires": {"camp": 0.7},
+   "crouch": 0,
+   "zoom": 1.12,
+   "carry": null,
+   "cast": {"mattan": {"at": [11.0, 3.9], "face": "you"}, "shimon": {"at": [10.6, 0.2], "face": [20, 3]}}
+  },
+  "gap": {
+   "goal": [12.05, 4.7],
+   "r": 0.7,
+   "carry": "staff",
+   "zoom": 1,
+   "cast": {"mattan": {"at": [11.7, 1.2], "face": "you"}, "shimon": {"at": [9.2, 0.6], "face": "you"}},
+   "pen": {"from": [5.4, 3.8], "gate": [12.4, 2.46], "through": [13.9, 2.2], "to": [17.7, 3.1]}
+  },
+  "hill": {
+   "place": "fold",
+   "time": "night",
+   "crouch": 0.52,
+   "you": {"at": [0.42, 2.5], "face": [0, -0.6], "pitch": -0.05},
+   "fires": {"camp": 1},
    "cast": {"mattan": {"at": [-1.78, -0.56], "pose": "sit", "face": "you"}, "shimon": {"at": [1.63, -0.97], "pose": "sit", "face": "you"}},
-   "animals": {"lamb1": {"kind": "lamb", "at": [13.6, 6.4], "yaw": 60, "pose": "stand"}}, "carry": null},
+   "animals": {"lamb1": {"kind": "lamb", "at": [13.6, 6.4], "yaw": 60, "pose": "stand"}},
+   "carry": null,
+   "zoom": 1,
+   "veil": true
+  },
   "fold": {"goal": [14.6, 2.6], "r": 3.4},
   "lamb": {"animals": {"lamb1": null}, "carry": "lamb"},
-  "glory": {"time": "glory", "tilt": 0.03, "zoom": 1.15, "bare": true, "alert": true, "carry": null, "cast": {"angel": {"at": [0.5, 8.5], "y": 0.04, "face": "you", "light": 1}, "mattan": {"at": [-1.9, -0.9], "pose": "shield", "face": [0.5, 8.5]}, "shimon": {"at": [1.9, -1.4], "pose": "bow", "face": [0.5, 8.5]}}},
-  "host": {"host": 1, "tilt": 0.27, "zoom": 1, "bare": true, "cast": {"mattan": {"at": [-1.9, -0.9], "pose": "awe", "face": [0.5, 8.5]}, "shimon": {"at": [1.9, -1.4], "pose": "kneel", "face": [0.5, 8.5]}}},
-  "dark_again": {"time": "night", "blend": 5, "host": 0, "alert": false, "fires": {"camp": 0.2}, "cast": {"angel": null, "mattan": {"at": [-1.7, 0.3], "pose": "awe", "face": [0, 30]}, "shimon": {"at": [1.6, -0.2], "pose": "stand", "face": "you"}}},
-  "street": {"babe": true, "place": "lane_start", "travel": {"goal": "lane_start", "run": true, "r": 4, "path": "shepherds", "with": ["shimon", "mattan"]}, "you": {"at": "lane_start", "face": "guest_door"}, "far": 60, "doors": {"guest_door": 0},
-   "cast": {"shimon": {"at": ["lane_start", -0.9, -2.6], "face": "guest_door"}, "mattan": {"at": ["lane_start", 1.0, -0.6], "face": "guest_door"}}},
-  "door": {"babe": true, "goal": "guest_door", "r": 2.4, "ask": "Go to the light", "you": {"at": "guest_door", "face": ["guest_door", 0, -2]}, "cast": {"shimon": {"at": ["guest_door", -1.1, 1.3], "face": ["guest_door", 0, -1]}, "mattan": {"at": ["guest_door", 1.0, 1.7], "face": ["guest_door", 0, -1]}, "joseph": {"at": ["guest_door", 0, -1.9], "face": "you"}, "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}},
-   "animals": {"ox": {"kind": "ox", "at": ["manger_ox", 0.12, -0.33], "pose": "lie"}, "donkey": {"kind": "donkey", "at": ["manger_donkey", 0.11, 0.11], "pose": "stand"}}},
+  "glory": {
+   "time": "glory",
+   "tilt": 0.03,
+   "zoom": 1.15,
+   "bare": true,
+   "alert": true,
+   "carry": null,
+   "cast": {
+    "angel": {"at": [0.5, 8.5], "y": 0.04, "face": "you", "light": 1},
+    "mattan": {"at": [-1.9, -0.9], "pose": "shield", "face": [0.5, 8.5]},
+    "shimon": {"at": [1.9, -1.4], "pose": "bow", "face": [0.5, 8.5]}
+   }
+  },
+  "host": {
+   "host": 1,
+   "tilt": 0.27,
+   "zoom": 1,
+   "bare": true,
+   "cast": {"mattan": {"at": [-1.9, -0.9], "pose": "awe", "face": [0.5, 8.5]}, "shimon": {"at": [1.9, -1.4], "pose": "kneel", "face": [0.5, 8.5]}}
+  },
+  "dark_again": {
+   "time": "night",
+   "blend": 5,
+   "host": 0,
+   "alert": false,
+   "fires": {"camp": 0.2},
+   "cast": {"angel": null, "mattan": {"at": [-1.7, 0.3], "pose": "awe", "face": [0, 30]}, "shimon": {"at": [1.6, -0.2], "pose": "stand", "face": "you"}}
+  },
+  "street": {
+   "babe": true,
+   "place": "lane_start",
+   "travel": {"goal": "lane_start", "run": true, "r": 4, "path": "shepherds", "with": ["shimon", "mattan"]},
+   "you": {"at": "lane_start", "face": "guest_door"},
+   "far": 60,
+   "doors": {"guest_door": 0},
+   "cast": {"shimon": {"at": ["lane_start", -0.9, -2.6], "face": "guest_door"}, "mattan": {"at": ["lane_start", 1.0, -0.6], "face": "guest_door"}}
+  },
+  "door": {
+   "babe": true,
+   "goal": "guest_door",
+   "r": 2.4,
+   "ask": "Go to the light",
+   "you": {"at": "guest_door", "face": ["guest_door", 0, -2]},
+   "cast": {
+    "shimon": {"at": ["guest_door", -1.1, 1.3], "face": ["guest_door", 0, -1]},
+    "mattan": {"at": ["guest_door", 1.0, 1.7], "face": ["guest_door", 0, -1]},
+    "joseph": {"at": ["guest_door", 0, -1.9], "face": "you"},
+    "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}
+   },
+   "animals": {"ox": {"kind": "ox", "at": ["manger_ox", 0.12, -0.33], "pose": "lie"}, "donkey": {"kind": "donkey", "at": ["manger_donkey", 0.11, 0.11], "pose": "stand"}}
+  },
   "joseph_close": {"doors": {"guest_door": 1}, "cast": {"joseph": {"at": ["guest_door", 0, -1.2], "face": "you"}}},
-  "manger": {"doors": {"guest_door": 1}, "lead": ["joseph", "shimon", "mattan"], "goal": "manger_in", "r": 0.55, "ask": "Go in", "gaze": ["manger", 0.35, 0], "gazeY": 0.45, "you": {"at": "manger_in", "face": "manger"}, "babe": true, "fence": {"at": "manger", "r": 5}, "cast": {"joseph": {"at": ["manger_joseph", -0.75, -0.1], "face": "manger"}, "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}, "shimon": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", -0.9, -0.5], "pose": "kneel", "face": "manger"}, "mattan": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", 0.95, -0.3], "pose": "kneel", "face": "manger"}}},
+  "manger": {
+   "doors": {"guest_door": 1},
+   "lead": ["joseph", "shimon", "mattan"],
+   "goal": "manger_in",
+   "r": 0.55,
+   "ask": "Go in",
+   "gaze": ["manger", 0.35, 0],
+   "gazeY": 0.45,
+   "you": {"at": "manger_in", "face": "manger"},
+   "babe": true,
+   "fence": {"at": "manger", "r": 5},
+   "cast": {
+    "joseph": {"at": ["manger_joseph", -0.75, -0.1], "face": "manger"},
+    "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"},
+    "shimon": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", -0.9, -0.5], "pose": "kneel", "face": "manger"},
+    "mattan": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", 0.95, -0.3], "pose": "kneel", "face": "manger"}
+   }
+  },
   "baby": {"babe": true, "goal": ["manger", -0.1, 1.35], "r": 0.4, "crouch": 0.5, "zoom": 1.45, "gaze": ["manger", 0.42, 0], "gazeY": 0.2},
-  "dawn": {"doors": {"door_left": 1, "door_right": 1}, "place": "door_left", "time": "dawn", "veil": true, "you": {"at": ["guest_door", 0, 3], "face": "lane_start"}, "fence": null, "crouch": 0, "cast": {"mary": null, "joseph": null, "shimon": {"at": ["guest_door", -1.0, 6.5], "face": "you", "pose": "stand"}, "mattan": {"at": ["guest_door", 1.1, 5.0], "face": "you"}, "woman_a": {"at": ["door_left", 0.2, 0.9], "face": "you"}, "man_a": {"at": ["door_right", -0.2, 0.9], "face": "you"}}}
+  "dawn": {
+   "doors": {"door_left": 1, "door_right": 1},
+   "place": "door_left",
+   "time": "dawn",
+   "veil": true,
+   "you": {"at": ["guest_door", 0, 3], "face": "lane_start"},
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "mary": null,
+    "joseph": null,
+    "shimon": {"at": ["guest_door", -1.0, 6.5], "face": "you", "pose": "stand"},
+    "mattan": {"at": ["guest_door", 1.1, 5.0], "face": "you"},
+    "woman_a": {"at": ["door_left", 0.2, 0.9], "face": "you"},
+    "man_a": {"at": ["door_right", -0.2, 0.9], "face": "you"}
+   }
+  },
+  "ponder": {"gaze": ["manger", 0.55, 0], "gazeY": 0.75, "babe": true, "zoom": 1.25, "fence": {"at": "manger", "r": 5}, "cast": {"mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}}},
+  "morning": {
+   "place": "fold",
+   "time": "day",
+   "veil": true,
+   "you": {"at": [12.05, 4.7], "face": [12.6, 2.4]},
+   "host": 0,
+   "carry": "staff",
+   "fires": {"camp": 0},
+   "crouch": 0,
+   "cast": {"mattan": {"at": [11.0, 1.3], "face": "you"}, "shimon": {"at": [9.0, 1.4], "face": "you"}},
+   "pen": {"from": [17.7, 3.1], "gate": [13.3, 2.3], "through": [11.6, 2.6], "to": [3.5, 9.5], "last": "lamb"}
+  }
  },
  "at": {
   "the drystone wall and the flock behind the shepherds": [14.6, 2.6],
-  "the small lamb standing alone near the wall": "~lamb1", "the lamb": {"at": [0, 0], "far": true, "front": true},
+  "the small lamb standing alone near the wall": "~lamb1",
+  "the lamb": {"at": [0, 0], "far": true, "front": true},
   "the figure in the light": {"at": "@angel", "h": 1.2, "far": true},
   "the glowing doorway at the end of the lane": {"at": "guest_door", "h": 1.0, "far": true},
-  "the wooden door": {"at": "guest_door", "h": 1.1}, "the baby in the stone trough": "manger", "the baby": {"at": "manger", "h": 0.12},
-  "a villager in a doorway on the left": "@woman_a", "a villager in a doorway on the right": "@man_a"
+  "the wooden door": {"at": "guest_door", "h": 1.1},
+  "the baby in the stone trough": "manger",
+  "the baby": {"at": "manger", "h": 0.12},
+  "a villager in a doorway on the left": "@woman_a",
+  "a villager in a doorway on the right": "@man_a",
+  "the gap in the sheepfold wall": {"at": [12.7, 2.4], "h": 0.6, "r": 3.2},
+  "the lamps of the town on the ridge": {"at": ["town", 20, 20], "h": 4, "far": true}
  }
 }

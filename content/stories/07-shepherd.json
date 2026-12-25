@@ -1,154 +1,364 @@
 {
-  "id": "shepherd", "order": 7, "book": "christmas", "part": 3,
-  "title": "Keeping Watch by Night",
-  "ref": "Luke 2", "read": "Luke 2:1-20",
-  "place": "The hills near Bethlehem", "era": "about 5 BC",
-  "role": { "name": "Asa", "line": "You are Asa, the youngest shepherd on the hill. It is your first winter on the night watch.", "src": "Luke 2:8" },
-  "blurb": "The youngest shepherd on the hill, on the night the sky opened.",
-  "music": "night",
-  "cast": {
-    "you": { "name": "Asa", "voice": "A boy of about thirteen, light clear voice, a little breathless and earnest, close to the microphone, natural and quiet", "look": "" },
-    "narr": { "name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": "" },
-    "mattan": { "name": "Old Mattan", "voice": "An old man of seventy, rough gravelly voice, dry humour, slow and fond", "look": "a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder", "imagined": true },
-    "shimon": { "name": "Shimon", "voice": "A strong man of thirty, deep, impatient, warm underneath, quick speech", "look": "a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder", "imagined": true },
-    "angel": { "name": "The angel", "voice": "A clear, resonant, strong adult male voice, calm and joyful, slow, filling a great space", "look": "a tall solemn figure in plain white linen, no wings, face almost lost in intense warm white light" },
-    "mary": { "name": "Mary", "voice": "A young woman of about twenty, soft clear steady voice, quiet wonder, unhurried", "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering" },
-    "joseph": { "name": "Joseph", "voice": "A quiet young working man, tired, kind, careful, soft low voice", "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands" }
+ "id": "shepherd",
+ "order": 7,
+ "book": "christmas",
+ "part": 3,
+ "title": "Keeping Watch by Night",
+ "ref": "Luke 2",
+ "read": "Luke 2:1-20",
+ "place": "The hills near Bethlehem",
+ "era": "about 5 BC",
+ "role": {"name": "Asa", "line": "You are Asa, the youngest shepherd on the hill. It is your first winter on the night watch.", "src": "Luke 2:8"},
+ "blurb": "The youngest shepherd on the hill, on the night the sky opened.",
+ "music": "night",
+ "cast": {
+  "you": {"name": "Asa", "voice": "A boy of about thirteen, light clear voice, a little breathless and earnest, close to the microphone, natural and quiet", "look": ""},
+  "narr": {"name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": ""},
+  "mattan": {
+   "name": "Old Mattan",
+   "voice": "An old man of seventy, rough gravelly voice, dry humour, slow and fond",
+   "look": "a weathered Judean shepherd of about seventy, deep-lined brown face, long untrimmed grey beard, one cloudy eye, a long strip of undyed cloth wound around his head and hanging at his neck, a heavy dark goat-hair cloak wrapped over one shoulder",
+   "imagined": true
   },
-  "shots": {
-    "hill": { "prompt": "night on a stony Judean hillside, a small low fire of thorn branches in the foreground, two shepherds sitting beside it, a flock of fat-tailed sheep sleeping in the dark behind them, a low drystone sheepfold wall, far away the few tiny lamps of a hill village, a sky thick with stars", "cast": ["mattan", "shimon"], "fx": ["fire", "embers"], "amb": ["night", "fire_small"] },
-    "mattan_close": { "prompt": "close portrait of the old shepherd lit from below and one side by a small fire, looking at the camera with dry amusement, dark hillside and stars out of focus behind him", "cast": ["mattan"], "fx": ["fire"], "amb": ["night", "fire_small"], "talk": "mattan" },
-    "shimon_close": { "prompt": "close portrait of the broad young shepherd by firelight, looking at the camera, dark hillside behind him", "cast": ["shimon"], "fx": ["fire"], "amb": ["night", "fire_small"], "talk": "shimon" },
-    "fold": { "prompt": "inside a low drystone sheepfold at night, moonlight, a dozen fat-tailed sheep lying close together, breath in the cold air, a gap in the stone wall, one small lamb standing alone shivering near the wall at the right", "fx": ["mist"], "amb": ["night", "sheep"] },
-    "lamb": { "prompt": "first person view looking down at my own two boy's hands and forearms in rough wool sleeves holding a small newborn lamb wrapped in a strip of cloth against my cloak, warm firelight from the left, dark night", "fx": ["fire"], "amb": ["night", "fire_small"] },
-    "glory": { "from": "hill", "edit": "The same hillside and camera. An immense warm white light now fills the sky and floods the whole hillside as bright as day; a tall solemn figure in plain white linen, without wings, stands in the air just above the ground at the centre, face almost lost in the light. The two shepherds have fallen to the ground shielding their faces. The sheep are lit bright white.", "fx": ["glory", "motes"], "amb": ["glory"] },
-    "host": { "prompt": "looking up from a dark hillside into a night sky filled from horizon to horizon with countless tall figures of light in white linen, rank behind rank rising like a galaxy into the depth of the sky, no wings, warm white and gold light, the small dark silhouettes of two shepherds at the bottom", "fx": ["glory", "motes"], "amb": ["glory"] },
-    "dark_again": { "from": "hill", "edit": "The same hillside and camera. The fire has burned down to red coals. Both shepherds are standing now, staring up at the empty starry sky with their mouths open.", "cast": ["mattan", "shimon"], "fx": ["embers"], "amb": ["night"] },
-    "street": { "prompt": "a narrow steep stone lane in a small Judean hill village at night, low flat-roofed limestone houses with animals' lower rooms, one doorway at the end of the lane glowing with faint oil lamp light, everything else dark and shuttered", "fx": ["mist"], "amb": ["village_night"] },
-    "door": { "prompt": "a rough low wooden door standing half open in a limestone wall at night, warm oil lamp light spilling through the gap onto the stones, straw on the threshold, a tired donkey's head just inside", "fx": ["lamp"], "amb": ["village_night"] },
-    "joseph_close": { "prompt": "close portrait of the young craftsman standing in a low doorway holding a small clay oil lamp, wary then relieved, looking at the camera", "cast": ["joseph"], "fx": ["lamp"], "amb": ["stable"], "talk": "joseph" },
-    "manger": { "prompt": "the lower animal room of a poor limestone house at night lit by one clay oil lamp, a carved stone feeding trough filled with straw, a newborn baby tightly wrapped in strips of plain linen asleep in the trough, his young mother sitting close beside it on the straw resting one hand on its edge, her husband kneeling behind her, a donkey and an ox in the shadows", "cast": ["mary", "joseph"], "fx": ["lamp", "motes"], "amb": ["stable"] },
-    "baby": { "prompt": "looking down into a rough carved stone feeding trough filled with straw, a sleeping newborn baby tightly wrapped in strips of plain undyed linen, warm oil lamp light, a boy's hand in a rough wool sleeve resting on the stone edge", "fx": ["lamp"], "amb": ["stable"] },
-    "dawn": { "prompt": "first light over the Judean hills, a pink and gold sunrise, a steep village lane opening onto terraced hills, two shepherds ahead laughing with their arms raised, villagers in doorways listening to them, sheep on the far hill", "cast": ["mattan", "shimon"], "fx": ["dust"], "amb": ["morning"] }
+  "shimon": {
+   "name": "Shimon",
+   "voice": "A strong man of thirty, deep, impatient, warm underneath, quick speech",
+   "look": "a broad Judean shepherd of about thirty, thick black beard, long black hair tied back with a cord, sunburnt brown skin, rough sleeveless brown wool tunic, a whole sheepskin tied over one shoulder",
+   "imagined": true
   },
-  "beats": [
-    { "t": "shot", "to": "hill", "how": "fade" },
-    { "t": "narr", "text": "And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.", "src": "Luke 2:8" },
-    { "t": "wait", "s": 1.2 },
-    { "t": "say", "who": "mattan", "shot": "mattan_close", "text": "Asa. You're asleep." },
-    { "t": "think", "text": "I'm not asleep. I'm resting my eyes at the sheep." },
-    { "t": "say", "who": "shimon", "shot": "shimon_close", "text": "Resting his eyes, he says. My first winter I rested my eyes, and a jackal rested his teeth." },
-    { "t": "choice", "ask": "Answer Shimon", "options": [
-      { "text": "“Did you get the lamb back?”", "beats": [
-        { "t": "say", "who": "you", "text": "Did you get the lamb back?" },
-        { "t": "say", "who": "shimon", "shot": "shimon_close", "text": "I got it back. It limped all its life, and it followed me everywhere, like you do." } ] },
-      { "text": "“I heard every sound tonight.”", "beats": [
-        { "t": "say", "who": "you", "text": "I heard every sound tonight. The owl. The wind. You snoring." },
-        { "t": "say", "who": "mattan", "shot": "mattan_close", "text": "Ha! He has you there, Shimon." } ] }
-    ] },
-    { "t": "shot", "to": "hill", "how": "cut" },
-    { "t": "say", "who": "mattan", "text": "Bethlehem's full to the rafters. Caesar wants everyone counted, so the whole house of David has come home to sleep on somebody's floor." },
-    { "t": "say", "who": "shimon", "text": "Nobody came up here to count us." },
-    { "t": "say", "who": "mattan", "text": "Nobody ever does. Go and count the sheep, boy. Somebody on this hill should be counted." },
-    { "t": "walk", "ask": "Walk to the sheepfold", "at": "the drystone wall and the flock behind the shepherds", "to": "fold" },
-    { "t": "look", "ask": "Find the one that isn't with the others", "need": 1, "spots": [
-      { "id": "lamb", "at": "the small lamb standing alone near the wall", "beats": [
-        { "t": "sfx", "id": "lamb" },
-        { "t": "think", "text": "There you are. Two days old, and lost already." } ] }
-    ] },
-    { "t": "shot", "to": "lamb", "how": "fade" },
-    { "t": "act", "kind": "hold", "ask": "Hold the lamb close until it stops shaking", "at": "the lamb", "s": 5, "sfx": "lamb_soft" },
-    { "t": "think", "text": "There. You're all right. I've got you." },
-    { "t": "shot", "to": "hill", "how": "fade" },
-    { "t": "say", "who": "mattan", "text": "When I was your age, my grandfather told me the prophets promised a king. Out of Bethlehem, he said. Out of our own muddy little town." },
-    { "t": "choice", "ask": "Ask Old Mattan", "options": [
-      { "text": "“Do you still believe it?”", "beats": [
-        { "t": "say", "who": "you", "text": "Do you still believe it?" },
-        { "t": "say", "who": "mattan", "shot": "mattan_close", "text": "I've watched this road for sixty years. I'd feel a fool to stop now." } ] },
-      { "text": "“What would a king want with us?”", "beats": [
-        { "t": "say", "who": "you", "text": "What would a king want with us?" },
-        { "t": "say", "who": "mattan", "shot": "mattan_close", "text": "David was a shepherd on this hill. Maybe this very stone bruised his backside too." } ] }
-    ] },
-    { "t": "shot", "to": "hill", "how": "cut" },
-    { "t": "music", "id": "none" },
-    { "t": "wait", "s": 1.5 },
-    { "t": "think", "text": "Why have the sheep gone quiet?" },
-    { "t": "wait", "s": 1.8 },
-    { "t": "sfx", "id": "glory_hit" },
-    { "t": "shot", "to": "glory", "how": "flash" },
-    { "t": "music", "id": "glory" },
-    { "t": "say", "who": "shimon", "text": "Get down! Get down, Asa!" },
-    { "t": "act", "kind": "steady", "ask": "Keep looking, even though you're afraid", "at": "the figure in the light", "s": 5 },
-    { "t": "say", "who": "angel", "text": "Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people.", "src": "Luke 2:10" },
-    { "t": "say", "who": "angel", "text": "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.", "src": "Luke 2:11" },
-    { "t": "say", "who": "angel", "text": "And this shall be a sign unto you; Ye shall find the babe wrapped in swaddling clothes, lying in a manger.", "src": "Luke 2:12" },
-    { "t": "think", "text": "In a manger? Like ours? With the straw?" },
-    { "t": "shot", "to": "host", "how": "flash" },
-    { "t": "music", "id": "host" },
-    { "t": "narr", "text": "And suddenly there was with the angel a multitude of the heavenly host praising God, and saying,", "src": "Luke 2:13" },
-    { "t": "say", "who": "angel", "text": "Glory to God in the highest, and on earth peace, good will toward men.", "src": "Luke 2:14", "many": true },
-    { "t": "wait", "s": 4 },
-    { "t": "music", "id": "none" },
-    { "t": "shot", "to": "dark_again", "how": "fade" },
-    { "t": "wait", "s": 2 },
-    { "t": "say", "who": "shimon", "text": "Tell me you saw that." },
-    { "t": "say", "who": "mattan", "text": "Sixty years. Sixty years I watched the road, and it came by the sky." },
-    { "t": "say", "who": "shimon", "text": "Let us now go even unto Bethlehem, and see this thing which is come to pass, which the Lord hath made known unto us.", "src": "Luke 2:15" },
-    { "t": "music", "id": "run" },
-    { "t": "act", "kind": "row", "ask": "Run! Left foot, right foot", "n": 10, "sfx": "run_step", "to": "street" },
-    { "t": "say", "who": "shimon", "text": "A baby in a feeding trough. How many can there be?" },
-    { "t": "say", "who": "mattan", "text": "Slower. My legs were not told the good news." },
-    { "t": "look", "ask": "Find the house where someone is still awake", "need": 1, "spots": [
-      { "id": "light", "at": "the glowing doorway at the end of the lane", "beats": [ { "t": "think", "text": "A light. At this hour?" } ] }
-    ] },
-    { "t": "shot", "to": "door", "how": "walk" },
-    { "t": "music", "id": "none" },
-    { "t": "act", "kind": "strike", "ask": "Knock", "at": "the wooden door", "n": 3, "sfx": "knock" },
-    { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "Quietly, please. My wife has just had a child." },
-    { "t": "choice", "ask": "Tell him", "options": [
-      { "text": "“We know. We were told.”", "beats": [
-        { "t": "say", "who": "you", "text": "We know. We were told. There was... the whole sky was..." },
-        { "t": "say", "who": "mattan", "text": "What the boy means, sir, is that we've come to see Him." } ] },
-      { "text": "“Is He lying in a manger?”", "beats": [
-        { "t": "say", "who": "you", "text": "Is He lying in a manger?" },
-        { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "How could you know that?" } ] }
-    ] },
-    { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "Come in. Mind the step. Come in, all of you." },
-    { "t": "music", "id": "manger" },
-    { "t": "shot", "to": "manger", "how": "walk" },
-    { "t": "wait", "s": 2.5 },
-    { "t": "narr", "text": "And they came with haste, and found Mary, and Joseph, and the babe lying in a manger.", "src": "Luke 2:16" },
-    { "t": "walk", "ask": "Go closer", "at": "the baby in the stone trough", "to": "baby" },
-    { "t": "act", "kind": "hold", "ask": "Stay here a while", "at": "the baby", "s": 7 },
-    { "t": "think", "text": "He's so small. The whole sky came out for Him, and He's asleep." },
-    { "t": "think", "text": "He's wrapped up tight, like my lamb." },
-    { "t": "shot", "to": "manger", "how": "fade" },
-    { "t": "say", "who": "mattan", "text": "We were on the hill, and an angel stood as near to us as that ox. He said, a Savior. He said, Christ the Lord." },
-    { "t": "narr", "text": "But Mary kept all these things, and pondered them in her heart.", "src": "Luke 2:19" },
-    { "t": "shot", "to": "dawn", "how": "fade" },
-    { "t": "music", "id": "joy" },
-    { "t": "say", "who": "shimon", "text": "Wake up! Wake up, all of you! He's born! In the house with the light!" },
-    { "t": "look", "ask": "Tell the people in the doorways", "need": 2, "spots": [
-      { "id": "v1", "at": "a villager in a doorway on the left", "beats": [ { "t": "say", "who": "you", "text": "The Messiah's here! In our town! I touched the manger!" } ] },
-      { "id": "v2", "at": "a villager in a doorway on the right", "beats": [ { "t": "say", "who": "you", "text": "There were angels. More than sheep. More than anyone could count!" } ] }
-    ] },
-    { "t": "narr", "text": "And all they that heard it wondered at those things which were told them by the shepherds.", "src": "Luke 2:18" },
-    { "t": "say", "who": "mattan", "shot": "mattan_close", "text": "Well, Asa. Did you finish the count?" },
-    { "t": "say", "who": "you", "text": "They're all there. Every one. And somebody counted us." },
-    { "t": "narr", "text": "And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.", "src": "Luke 2:20" }
-  ],
-  "end": {
-    "scripture": [
-      "Shepherds near Bethlehem were watching their flocks at night when an angel appeared (Luke 2:8-9).",
-      "Everything the angel and the heavenly host say here is quoted from Luke 2:10-14.",
-      "They hurried to Bethlehem, found the baby in a manger, and told everyone (Luke 2:15-18).",
-      "Mary treasured it all in her heart (Luke 2:19)."
-    ],
-    "imagined": [
-      "Asa, Old Mattan and Shimon. Luke doesn't name the shepherds or say how many there were.",
-      "The lamb, the walk through the village, and what Joseph said at the door.",
-      "The room. Luke says only that there was a manger, so we built the kind of house with an animal room that Judean families had."
-    ],
-    "ask": "Why do you think God told shepherds first?"
+  "angel": {
+   "name": "The angel",
+   "voice": "A clear, resonant, strong adult male voice, calm and joyful, slow, filling a great space",
+   "look": "a tall solemn figure in plain white linen, no wings, face almost lost in intense warm white light"
+  },
+  "mary": {
+   "name": "Mary",
+   "voice": "A young woman of about twenty, soft clear steady voice, quiet wonder, unhurried",
+   "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering"
+  },
+  "joseph": {
+   "name": "Joseph",
+   "voice": "A quiet young working man, tired, kind, careful, soft low voice",
+   "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands"
   }
+ },
+ "shots": {
+  "ponder": {"prompt": "", "cast": ["mary"], "amb": ["stable"]},
+  "hill": {
+   "prompt": "night on a stony Judean hillside, a small low fire of thorn branches in the foreground, two shepherds sitting beside it, a flock of fat-tailed sheep sleeping in the dark behind them, a low drystone sheepfold wall, far away the few tiny lamps of a hill village, a sky thick with stars",
+   "cast": ["mattan", "shimon"],
+   "fx": ["fire", "embers"],
+   "amb": ["night", "fire_small"]
+  },
+  "mattan_close": {
+   "prompt": "close portrait of the old shepherd lit from below and one side by a small fire, looking at the camera with dry amusement, dark hillside and stars out of focus behind him",
+   "cast": ["mattan"],
+   "fx": ["fire"],
+   "amb": ["night", "fire_small"],
+   "talk": "mattan"
+  },
+  "shimon_close": {
+   "prompt": "close portrait of the broad young shepherd by firelight, looking at the camera, dark hillside behind him",
+   "cast": ["shimon"],
+   "fx": ["fire"],
+   "amb": ["night", "fire_small"],
+   "talk": "shimon"
+  },
+  "fold": {
+   "prompt": "inside a low drystone sheepfold at night, moonlight, a dozen fat-tailed sheep lying close together, breath in the cold air, a gap in the stone wall, one small lamb standing alone shivering near the wall at the right",
+   "fx": ["mist"],
+   "amb": ["night", "sheep"]
+  },
+  "lamb": {
+   "prompt": "first person view looking down at my own two boy's hands and forearms in rough wool sleeves holding a small newborn lamb wrapped in a strip of cloth against my cloak, warm firelight from the left, dark night",
+   "fx": ["fire"],
+   "amb": ["night", "fire_small"]
+  },
+  "glory": {
+   "from": "hill",
+   "edit": "The same hillside and camera. An immense warm white light now fills the sky and floods the whole hillside as bright as day; a tall solemn figure in plain white linen, without wings, stands in the air just above the ground at the centre, face almost lost in the light. The two shepherds have fallen to the ground shielding their faces. The sheep are lit bright white.",
+   "fx": ["glory", "motes"],
+   "amb": ["glory"]
+  },
+  "host": {
+   "prompt": "looking up from a dark hillside into a night sky filled from horizon to horizon with countless tall figures of light in white linen, rank behind rank rising like a galaxy into the depth of the sky, no wings, warm white and gold light, the small dark silhouettes of two shepherds at the bottom",
+   "fx": ["glory", "motes"],
+   "amb": ["glory"]
+  },
+  "dark_again": {
+   "from": "hill",
+   "edit": "The same hillside and camera. The fire has burned down to red coals. Both shepherds are standing now, staring up at the empty starry sky with their mouths open.",
+   "cast": ["mattan", "shimon"],
+   "fx": ["embers"],
+   "amb": ["night"]
+  },
+  "street": {
+   "prompt": "a narrow steep stone lane in a small Judean hill village at night, low flat-roofed limestone houses with animals' lower rooms, one doorway at the end of the lane glowing with faint oil lamp light, everything else dark and shuttered",
+   "fx": ["mist"],
+   "amb": ["village_night"]
+  },
+  "door": {
+   "prompt": "a rough low wooden door standing half open in a limestone wall at night, warm oil lamp light spilling through the gap onto the stones, straw on the threshold, a tired donkey's head just inside",
+   "fx": ["lamp"],
+   "amb": ["village_night"]
+  },
+  "joseph_close": {
+   "prompt": "close portrait of the young craftsman standing in a low doorway holding a small clay oil lamp, wary then relieved, looking at the camera",
+   "cast": ["joseph"],
+   "fx": ["lamp"],
+   "amb": ["stable"],
+   "talk": "joseph"
+  },
+  "manger": {
+   "prompt": "the lower animal room of a poor limestone house at night lit by one clay oil lamp, a carved stone feeding trough filled with straw, a newborn baby tightly wrapped in strips of plain linen asleep in the trough, his young mother sitting close beside it on the straw resting one hand on its edge, her husband kneeling behind her, a donkey and an ox in the shadows",
+   "cast": ["mary", "joseph"],
+   "fx": ["lamp", "motes"],
+   "amb": ["stable"]
+  },
+  "baby": {
+   "prompt": "looking down into a rough carved stone feeding trough filled with straw, a sleeping newborn baby tightly wrapped in strips of plain undyed linen, warm oil lamp light, a boy's hand in a rough wool sleeve resting on the stone edge",
+   "fx": ["lamp"],
+   "amb": ["stable"]
+  },
+  "dawn": {
+   "prompt": "first light over the Judean hills, a pink and gold sunrise, a steep village lane opening onto terraced hills, two shepherds ahead laughing with their arms raised, villagers in doorways listening to them, sheep on the far hill",
+   "cast": ["mattan", "shimon"],
+   "fx": ["dust"],
+   "amb": ["morning"]
+  },
+  "eve": {"prompt": "", "fx": [], "amb": ["sheep", "wind"]},
+  "gap": {"prompt": "", "fx": [], "amb": ["sheep", "wind"]},
+  "morning": {"prompt": "", "fx": [], "amb": ["morning", "sheep"]}
+ },
+ "beats": [
+  {"t": "shot", "to": "eve", "how": "fade"},
+  {"t": "card", "text": "Evening", "src": "The hills near Bethlehem"},
+  {"t": "say", "who": "mattan", "text": "Here. Take the staff. It's taller than you are, but so is everything."},
+  {"t": "say", "who": "mattan", "text": "Stand in the gap and hold it low. They go under one at a time, and you count them. My grandfather did it so, and his grandfather."},
+  {"t": "walk", "ask": "Go to the gap in the wall", "at": "the gap in the sheepfold wall", "to": "gap"},
+  {"t": "think", "text": "Thirty are in already. Mattan counts faster than he walks."},
+  {"t": "act", "kind": "count", "ask": "Lift the staff and count them in", "at": "the gap in the sheepfold wall", "n": 7, "s": 30, "sfx": "lamb"},
+  {"t": "say", "who": "mattan", "text": "How many?"},
+  {
+   "t": "choice",
+   "ask": "Tell him the count",
+   "options": [
+    {
+     "text": "“Thirty-seven.”",
+     "beats": [{"t": "say", "who": "you", "text": "Thirty-seven."}, {"t": "say", "who": "mattan", "text": "There were thirty-eight this morning. One of them is out there, wondering where you are."}]
+    },
+    {
+     "text": "“Thirty-eight. Nearly.”",
+     "beats": [{"t": "say", "who": "you", "text": "Thirty-eight. Nearly."}, {"t": "say", "who": "mattan", "text": "Nearly! Tell that to the one still out there in the dark."}]
+    }
+   ]
+  },
+  {
+   "t": "look",
+   "ask": "Look up at Bethlehem",
+   "need": 1,
+   "spots": [
+    {
+     "id": "town",
+     "at": "the lamps of the town on the ridge",
+     "beats": [{"t": "say", "who": "shimon", "text": "A lamp on every roof. Caesar's counting people tonight, and I'll wager he's no better at it than you."}]
+    }
+   ]
+  },
+  {"t": "shot", "to": "hill", "how": "fade"},
+  {"t": "card", "text": "Night", "src": "The second watch"},
+  {"t": "narr", "text": "And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.", "src": "Luke 2:8"},
+  {"t": "wait", "s": 1.2},
+  {"t": "say", "who": "mattan", "shot": "mattan_close", "text": "Asa. You're asleep."},
+  {"t": "think", "text": "I'm not asleep. I'm resting my eyes at the sheep."},
+  {"t": "say", "who": "shimon", "shot": "shimon_close", "text": "Resting his eyes, he says. My first winter I rested my eyes, and a jackal rested his teeth."},
+  {
+   "t": "choice",
+   "ask": "Answer Shimon",
+   "options": [
+    {
+     "text": "“Did you get the lamb back?”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "Did you get the lamb back?"},
+      {"t": "say", "who": "shimon", "shot": "shimon_close", "text": "I got it back. It limped all its life, and it followed me everywhere, like you do."}
+     ]
+    },
+    {
+     "text": "“I heard every sound tonight.”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "I heard every sound tonight. The owl. The wind. You snoring."},
+      {"t": "say", "who": "mattan", "shot": "mattan_close", "text": "Ha! He has you there, Shimon."}
+     ]
+    }
+   ]
+  },
+  {"t": "shot", "to": "hill", "how": "cut"},
+  {"t": "say", "who": "mattan", "text": "Bethlehem's full to the rafters. Caesar wants everyone counted, so the whole house of David has come home to sleep on somebody's floor."},
+  {"t": "say", "who": "shimon", "text": "Nobody came up here to count us."},
+  {"t": "say", "who": "mattan", "text": "Nobody ever does. You were one short at sundown. Go and find it, boy. Somebody on this hill should be counted."},
+  {"t": "walk", "ask": "Walk to the sheepfold", "at": "the drystone wall and the flock behind the shepherds", "to": "fold"},
+  {
+   "t": "look",
+   "ask": "Find the one that isn't with the others",
+   "need": 1,
+   "spots": [{"id": "lamb", "at": "the small lamb standing alone near the wall", "beats": [{"t": "sfx", "id": "lamb"}, {"t": "think", "text": "There you are. Two days old, and lost already."}]}]
+  },
+  {"t": "shot", "to": "lamb", "how": "fade"},
+  {"t": "act", "kind": "hold", "ask": "Hold the lamb close until it stops shaking", "at": "the lamb", "s": 5, "sfx": "lamb_soft"},
+  {"t": "think", "text": "There. You're all right. I've got you."},
+  {"t": "shot", "to": "hill", "how": "fade"},
+  {"t": "say", "who": "mattan", "text": "When I was your age, my grandfather told me the prophets promised a king. Out of Bethlehem, he said. Out of our own muddy little town."},
+  {
+   "t": "say",
+   "who": "mattan",
+   "text": "But thou, Bethlehem Ephratah, though thou be little among the thousands of Judah, yet out of thee shall he come forth unto me that is to be ruler in Israel.",
+   "src": "Micah 5:2"
+  },
+  {
+   "t": "choice",
+   "ask": "Ask Old Mattan",
+   "options": [
+    {
+     "text": "“Do you still believe it?”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "Do you still believe it?"},
+      {"t": "say", "who": "mattan", "shot": "mattan_close", "text": "I've watched this road for sixty years. I'd feel a fool to stop now."}
+     ]
+    },
+    {
+     "text": "“What would a king want with us?”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "What would a king want with us?"},
+      {"t": "say", "who": "mattan", "shot": "mattan_close", "text": "David was a shepherd on this hill. Maybe this very stone bruised his backside too."}
+     ]
+    }
+   ]
+  },
+  {"t": "shot", "to": "hill", "how": "cut"},
+  {"t": "music", "id": "none"},
+  {"t": "wait", "s": 1.5},
+  {"t": "think", "text": "Why have the sheep gone quiet?"},
+  {"t": "wait", "s": 1.8},
+  {"t": "sfx", "id": "glory_hit"},
+  {"t": "shot", "to": "glory", "how": "flash"},
+  {"t": "music", "id": "glory"},
+  {"t": "say", "who": "shimon", "text": "Get down! Get down, Asa!"},
+  {"t": "act", "kind": "steady", "ask": "Keep looking, even though you're afraid", "at": "the figure in the light", "s": 5},
+  {"t": "say", "who": "angel", "text": "Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people.", "src": "Luke 2:10"},
+  {"t": "say", "who": "angel", "text": "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.", "src": "Luke 2:11"},
+  {"t": "say", "who": "angel", "text": "And this shall be a sign unto you; Ye shall find the babe wrapped in swaddling clothes, lying in a manger.", "src": "Luke 2:12"},
+  {"t": "think", "text": "In a manger? Like ours? With the straw?"},
+  {"t": "shot", "to": "host", "how": "flash"},
+  {"t": "music", "id": "host"},
+  {"t": "narr", "text": "And suddenly there was with the angel a multitude of the heavenly host praising God, and saying,", "src": "Luke 2:13"},
+  {"t": "say", "who": "angel", "text": "Glory to God in the highest, and on earth peace, good will toward men.", "src": "Luke 2:14", "many": true},
+  {"t": "wait", "s": 4},
+  {"t": "music", "id": "none"},
+  {"t": "shot", "to": "dark_again", "how": "fade"},
+  {"t": "wait", "s": 2},
+  {"t": "say", "who": "shimon", "text": "Tell me you saw that."},
+  {"t": "say", "who": "mattan", "text": "Sixty years. Sixty years I watched the road, and it came by the sky."},
+  {"t": "say", "who": "shimon", "text": "Let us now go even unto Bethlehem, and see this thing which is come to pass, which the Lord hath made known unto us.", "src": "Luke 2:15"},
+  {"t": "music", "id": "run"},
+  {"t": "act", "kind": "row", "ask": "Run! Left foot, right foot", "n": 10, "sfx": "run_step", "to": "street"},
+  {"t": "say", "who": "shimon", "text": "A baby in a feeding trough. How many can there be?"},
+  {"t": "say", "who": "mattan", "text": "Slower. My legs were not told the good news."},
+  {
+   "t": "look",
+   "ask": "Find the house where someone is still awake",
+   "need": 1,
+   "spots": [{"id": "light", "at": "the glowing doorway at the end of the lane", "beats": [{"t": "think", "text": "A light. At this hour?"}]}]
+  },
+  {"t": "shot", "to": "door", "how": "walk"},
+  {"t": "music", "id": "none"},
+  {"t": "act", "kind": "strike", "ask": "Knock", "at": "the wooden door", "n": 3, "sfx": "knock"},
+  {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "Quietly, please. My wife has just had a child."},
+  {
+   "t": "choice",
+   "ask": "Tell him",
+   "options": [
+    {
+     "text": "“We know. We were told.”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "We know. We were told. There was... the whole sky was..."},
+      {"t": "say", "who": "mattan", "text": "What the boy means, sir, is that we've come to see Him."}
+     ]
+    },
+    {
+     "text": "“Is He lying in a manger?”",
+     "beats": [{"t": "say", "who": "you", "text": "Is He lying in a manger?"}, {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "How could you know that?"}]
+    }
+   ]
+  },
+  {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "Come in. Mind the step. Come in, all of you."},
+  {"t": "music", "id": "manger"},
+  {"t": "shot", "to": "manger", "how": "walk"},
+  {"t": "wait", "s": 2.5},
+  {"t": "narr", "text": "And they came with haste, and found Mary, and Joseph, and the babe lying in a manger.", "src": "Luke 2:16"},
+  {"t": "walk", "ask": "Go closer", "at": "the baby in the stone trough", "to": "baby"},
+  {"t": "act", "kind": "hold", "ask": "Stay here a while", "at": "the baby", "s": 7},
+  {"t": "think", "text": "He's so small. The whole sky came out for Him, and He's asleep."},
+  {"t": "think", "text": "He's wrapped up tight, like my lamb."},
+  {"t": "shot", "to": "manger", "how": "fade"},
+  {"t": "say", "who": "mary", "text": "You ran all the way. What did you see out there?"},
+  {
+   "t": "choice",
+   "ask": "Tell Mary",
+   "options": [
+    {
+     "text": "“An angel. He told us where to look.”",
+     "beats": [
+      {"t": "say", "who": "you", "text": "An angel. He said we'd find a baby wrapped in swaddling clothes, lying in a manger. And here He is."},
+      {"t": "say", "who": "mary", "text": "Then you were told as well. I've wondered who else knew."}
+     ]
+    },
+    {
+     "text": "“I don’t know how to say it.”",
+     "beats": [{"t": "say", "who": "you", "text": "I don't know how to say it. It was all light."}, {"t": "say", "who": "mary", "text": "I know. An angel came to me once. I couldn't say it either."}]
+    }
+   ]
+  },
+  {"t": "say", "who": "you", "text": "What's His name?"},
+  {"t": "say", "who": "mary", "text": "Jesus."},
+  {"t": "say", "who": "mattan", "text": "We were on the hill, and an angel stood as near to us as that ox. He said, a Savior. He said, Christ the Lord."},
+  {"t": "shot", "to": "ponder", "how": "cut"},
+  {"t": "narr", "text": "But Mary kept all these things, and pondered them in her heart.", "src": "Luke 2:19"},
+  {"t": "shot", "to": "dawn", "how": "fade"},
+  {"t": "music", "id": "joy"},
+  {"t": "narr", "text": "And when they had seen it, they made known abroad the saying which was told them concerning this child.", "src": "Luke 2:17"},
+  {"t": "say", "who": "shimon", "text": "Wake up! Wake up, all of you! He's born! In the house with the light!"},
+  {
+   "t": "look",
+   "ask": "Tell the people in the doorways",
+   "need": 2,
+   "spots": [
+    {"id": "v1", "at": "a villager in a doorway on the left", "beats": [{"t": "say", "who": "you", "text": "The Messiah's here! In our town! I touched the manger!"}]},
+    {"id": "v2", "at": "a villager in a doorway on the right", "beats": [{"t": "say", "who": "you", "text": "There were angels. More than sheep. More than anyone could count!"}]}
+   ]
+  },
+  {"t": "narr", "text": "And all they that heard it wondered at those things which were told them by the shepherds.", "src": "Luke 2:18"},
+  {"t": "shot", "to": "morning", "how": "fade"},
+  {"t": "card", "text": "Morning", "src": "Back on the hill"},
+  {"t": "think", "text": "Thirty-one through already. I do the rest myself."},
+  {"t": "act", "kind": "count", "ask": "Count them out to the grass", "at": "the gap in the sheepfold wall", "n": 7, "s": 31, "sfx": "lamb"},
+  {"t": "say", "who": "mattan", "text": "Well, Asa. Did you finish the count?"},
+  {"t": "say", "who": "you", "text": "They're all there. Every one. And somebody counted us."},
+  {"t": "narr", "text": "And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.", "src": "Luke 2:20"}
+ ],
+ "end": {
+  "scripture": [
+   "Shepherds near Bethlehem were watching their flocks at night when an angel appeared (Luke 2:8-9).",
+   "Everything the angel and the heavenly host say here is quoted from Luke 2:10-14.",
+   "They hurried to Bethlehem, found the baby in a manger, and told everyone (Luke 2:15-18).",
+   "Mary treasured it all in her heart (Luke 2:19)."
+  ],
+  "imagined": [
+   "Asa, Old Mattan and Shimon. Luke doesn't name the shepherds or say how many there were.",
+   "Counting the sheep, the lamb, the walk through the village, and what Joseph said at the door.",
+   "The room. Luke says only that there was a manger, so we built the kind of house with an animal room that Judean families had.",
+   "What Mary and Asa say to each other. Luke says only that she kept all these things in her heart.",
+   "Old Mattan knowing Micah's words by heart. They are quoted from Micah 5:2."
+  ],
+  "ask": "Why do you think God told shepherds first?"
+ }
 }

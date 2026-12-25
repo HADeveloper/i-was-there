@@ -1,19 +1,94 @@
 {
- "id": "road", "place": "camp",
+ "id": "road",
+ "place": "camp",
  "fires": {"camp": {"at": "camp", "size": 0.7}, "fold": {"at": "fold", "size": 1.3}},
  "shots": {
-  "camp": {"place": "camp", "time": "night", "you": {"at": [0.4, 1.9], "face": [-0.3, -0.5]}, "fires": {"camp": 1}, "cast": {"joseph": {"at": [-1.5, -0.4], "pose": "sit", "face": "you"}, "mary": {"at": [1.5, -1.9], "pose": "lie", "face": 90}}},
+  "climb": {
+   "place": "camp",
+   "time": "day",
+   "you": {"at": [34.5, 29.7], "face": [32.2, 27.2]},
+   "carry": "waterskin",
+   "cast": {"mary": {"at": [32.9, 27.6], "face": "you"}, "joseph": {"at": [31.4, 28.9], "face": "you"}},
+   "animals": {"donkey": {"kind": "donkey", "at": [32.6, 28.2], "yaw": 130, "pose": "stand"}}
+  },
+  "halt": {"travel": {"goal": [8, 7], "r": 4, "path": [[26, 23], [17, 15]], "with": ["joseph", "mary"], "herd": ["donkey"]}},
+  "camp": {
+   "place": "camp",
+   "time": "night",
+   "you": {"at": [0.4, 1.9], "face": [-0.3, -0.5]},
+   "fires": {"camp": 1},
+   "cast": {"joseph": {"at": [-1.5, -0.4], "pose": "sit", "face": "you"}, "mary": {"at": [1.5, -1.9], "pose": "lie", "face": 90}},
+   "veil": true,
+   "animals": {"donkey": {"kind": "donkey", "at": [3.4, -2.6], "yaw": 60, "pose": "stand"}}
+  },
   "joseph_close": {},
-  "dream": {"place": "naz_joseph", "time": "dark", "you": {"at": "naz_dream_you", "face": "naz_dream"}, "cast": {"joseph": {"at": "naz_joseph", "pose": "lie", "face": 90}, "angel": {"at": "naz_dream", "face": "naz_joseph", "light": 1}, "mary": null}},
-  "lane": {"place": "lane_start", "time": "dusk", "you": {"at": ["guest_door", 0.4, 4.6], "face": "guest_door"}, "doors": {"guest_door": 1}, "crowd": 8, "cast": {"angel": null, "tirzah": {"at": ["guest_door", 0, 0.6], "face": "you"}, "joseph": {"at": ["guest_door", -1.0, 2.3], "face": "@tirzah"}, "mary": {"at": ["guest_door", 1.2, 3.0], "face": "@tirzah"}}},
-  "room": {"lead": ["joseph", "mary"], "goal": "manger_in", "r": 0.55, "ask": "Go down to the lower room", "crowd": 0, "you": {"at": "manger_in", "face": "manger"}, "cast": {"mary": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger", 0.98, 0.02], "pose": "sit_ground", "face": "you"}, "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_joseph", -0.75, -0.1], "face": "manger"}, "tirzah": {"at": ["manger_in", -1.0, -0.7], "face": "you"}}, "animals": {"ox": {"kind": "ox", "at": ["manger_ox", 0.12, -0.33], "pose": "lie"}, "donkey": {"kind": "donkey", "at": ["manger_donkey", 0.11, 0.11], "pose": "stand"}}},
+  "dream": {
+   "place": "naz_joseph",
+   "time": "dark",
+   "you": {"at": "naz_dream_you", "face": "naz_dream"},
+   "cast": {"joseph": {"at": "naz_joseph", "pose": "lie", "face": 90}, "angel": {"at": "naz_dream", "face": "naz_joseph", "light": 1}, "mary": null}
+  },
+  "lane": {
+   "place": "lane_start",
+   "time": "dusk",
+   "you": {"at": ["guest_door", 0.4, 4.6], "face": "guest_door"},
+   "doors": {"guest_door": 1},
+   "crowd": 8,
+   "cast": {
+    "angel": null,
+    "tirzah": {"at": ["guest_door", 0, 0.6], "face": "you"},
+    "joseph": {"at": ["guest_door", -1.0, 2.3], "face": "@tirzah"},
+    "mary": {"at": ["guest_door", 1.2, 3.0], "face": "@tirzah"}
+   }
+  },
+  "room": {
+   "lead": ["joseph", "mary"],
+   "goal": "manger_in",
+   "r": 0.55,
+   "ask": "Go down to the lower room",
+   "crowd": 0,
+   "you": {"at": "manger_in", "face": "manger"},
+   "cast": {
+    "mary": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger", 0.98, 0.02], "pose": "sit_ground", "face": "you"},
+    "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_joseph", -0.75, -0.1], "face": "manger"},
+    "tirzah": {"at": ["manger_in", -1.0, -0.7], "face": "you"}
+   },
+   "animals": {"ox": {"kind": "ox", "at": ["manger_ox", 0.12, -0.33], "pose": "lie"}, "donkey": {"kind": "donkey", "at": ["manger_donkey", 0.11, 0.11], "pose": "stand"}}
+  },
   "cloths": {"carry": "cloth"},
-  "door": {"time": "night", "veil": true, "carry": null, "you": {"at": ["guest_door", 0.7, 1.7], "face": "guest_door"}, "doors": {"guest_door": 0}, "cast": {"tirzah": {"at": ["guest_door", 0.3, -1.3], "face": "you"}, "mary": null, "joseph": {"at": ["guest_door", -0.6, 0.7], "face": "guest_door"}}},
-  "manger": {"lead": ["mary", "joseph", "tirzah"], "goal": "manger_in", "r": 0.55, "gaze": ["manger", 0.35, 0], "gazeY": 0.45, "doors": {"guest_door": 1}, "babe": true, "fence": {"at": "manger", "r": 5}, "you": {"at": "manger_in", "face": "manger"}, "cast": {"mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}, "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_joseph", -0.75, -0.1], "pose": "kneel", "face": "manger"}, "tirzah": {"at": ["manger_in", -1.4, -0.4], "face": "manger"}}},
+  "door": {
+   "time": "night",
+   "veil": true,
+   "carry": null,
+   "you": {"at": ["guest_door", 0.7, 1.7], "face": "guest_door"},
+   "doors": {"guest_door": 0},
+   "cast": {"tirzah": {"at": ["guest_door", 0.3, -1.3], "face": "you"}, "mary": null, "joseph": {"at": ["guest_door", -0.6, 0.7], "face": "guest_door"}}
+  },
+  "manger": {
+   "lead": ["mary", "joseph", "tirzah"],
+   "goal": "manger_in",
+   "r": 0.55,
+   "gaze": ["manger", 0.35, 0],
+   "gazeY": 0.45,
+   "doors": {"guest_door": 1},
+   "babe": true,
+   "fence": {"at": "manger", "r": 5},
+   "you": {"at": "manger_in", "face": "manger"},
+   "cast": {
+    "mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"},
+    "joseph": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_joseph", -0.75, -0.1], "pose": "kneel", "face": "manger"},
+    "tirzah": {"at": ["manger_in", -1.4, -0.4], "face": "manger"}
+   }
+  },
   "hills": {"place": "town_edge", "time": "night", "fence": null, "you": {"at": "town_edge", "face": "fold"}, "cast": {"mary": null, "joseph": null, "tirzah": null}}
  },
  "at": {
-  "the small fire": {"at": "camp", "h": 0.4}, "the figure in white": {"at": "@angel", "h": 1.4, "far": true}, "the wooden bowl beside the water jar": {"at": "jar", "h": 0.5},
-  "the linen in your hands": {"at": "manger_in", "far": true, "front": true}, "the wooden door": "guest_door", "the tiny campfire on the distant hillside": {"at": "fold", "h": 0.6, "far": true}
+  "the small fire": {"at": "camp", "h": 0.4},
+  "the figure in white": {"at": "@angel", "h": 1.4, "far": true},
+  "the wooden bowl beside the water jar": {"at": "jar", "h": 0.5},
+  "the linen in your hands": {"at": "manger_in", "far": true, "front": true},
+  "the wooden door": "guest_door",
+  "the tiny campfire on the distant hillside": {"at": "fold", "h": 0.6, "far": true},
+  "the young woman on the road": "@mary"
  }
 }

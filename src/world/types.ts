@@ -17,7 +17,7 @@ export interface Town extends Part {
 /** What each part's create function is given. */
 /** base: where the site's files start; use `${ctx.base}world/land/...`. */
 export interface Ctx { renderer: THREE.WebGLRenderer; quality: Quality; lights: Lights; base: string }
-export type Pose = 'stand' | 'sit' | 'sit_ground' | 'kneel' | 'bow' | 'lie' | 'awe' | 'shield' | 'lean_staff' | 'hold' | 'work';
+export type Pose = 'stand' | 'sit' | 'sit_ground' | 'kneel' | 'bow' | 'lie' | 'awe' | 'shield' | 'lean_staff' | 'hold' | 'work' | 'cradle' | 'sit_cradle' | 'write';
 export interface Person extends Part {
   id: string; pose(p: Pose, seconds?: number): void; walkTo(path: [number, number][], speed?: number): Promise<void>;
   face(target: THREE.Vector3 | number | null): void;          // turns the body and head; a number is a yaw

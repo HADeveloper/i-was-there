@@ -1,126 +1,247 @@
 {
-  "id": "road", "book": "christmas", "part": 2, "order": 7,
-  "title": "No Room",
-  "ref": "Luke 2", "read": "Matthew 1:18-25; Luke 2:1-7",
-  "place": "The road to Bethlehem", "era": "about 5 BC",
-  "role": { "name": "Micah", "line": "You are Micah, Joseph's young cousin. You are walking with him and Mary from Nazareth to Bethlehem, to be counted for Caesar's tax.", "src": "Luke 2:4" },
-  "blurb": "Joseph's young cousin, on a long road to a town with no room left.",
-  "music": "night",
-  "cast": {
-    "you": { "name": "Micah", "voice": "A boy of about twelve, slightly husky bright voice, curious and quick, close to the microphone, natural and quiet", "look": "" },
-    "narr": { "name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": "" },
-    "tirzah": { "name": "Aunt Tirzah", "voice": "A woman of about sixty, big warm bustling voice, a little hoarse, quick and funny, used to being obeyed", "look": "a stout Judean woman of about sixty, round brown weathered face, strong nose, grey hair under a knotted madder-red wool headscarf, undyed wool dress with the sleeves pushed up to the elbows", "imagined": true },
-    "angel": { "name": "The angel", "voice": "A clear, resonant, strong adult male voice, calm and joyful, slow, filling a great space", "look": "a tall solemn figure in plain white linen, no wings, face almost lost in intense warm white light" },
-    "mary": { "name": "Mary", "voice": "A young woman of about twenty, soft clear steady voice, quiet wonder, unhurried", "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering" },
-    "joseph": { "name": "Joseph", "voice": "A quiet young working man, tired, kind, careful, soft low voice", "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands" }
+ "id": "road",
+ "book": "christmas",
+ "part": 2,
+ "order": 7,
+ "title": "No Room",
+ "ref": "Luke 2",
+ "read": "Matthew 1:18-25; Luke 2:1-7",
+ "place": "The road to Bethlehem",
+ "era": "about 5 BC",
+ "role": {"name": "Micah", "line": "You are Micah, Joseph's young cousin. You are walking with him and Mary from Nazareth to Bethlehem, to be counted for Caesar's tax.", "src": "Luke 2:4"},
+ "blurb": "Joseph's young cousin, on a long road to a town with no room left.",
+ "music": "night",
+ "cast": {
+  "you": {"name": "Micah", "voice": "A boy of about twelve, slightly husky bright voice, curious and quick, close to the microphone, natural and quiet", "look": ""},
+  "narr": {"name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": ""},
+  "tirzah": {
+   "name": "Aunt Tirzah",
+   "voice": "A woman of about sixty, big warm bustling voice, a little hoarse, quick and funny, used to being obeyed",
+   "look": "a stout Judean woman of about sixty, round brown weathered face, strong nose, grey hair under a knotted madder-red wool headscarf, undyed wool dress with the sleeves pushed up to the elbows",
+   "imagined": true
   },
-  "shots": {
-    "camp": { "prompt": "night beside a stony ancient road through dry hills, a very small fire of twigs in the foreground, a young craftsman sitting awake beside it, a young woman asleep on her side behind him under a heavy wool cloak with her head on a cloth bundle, a walking staff and a waterskin against a rock, a sky thick with stars", "cast": ["mary", "joseph"], "fx": ["fire", "embers"], "amb": ["night", "fire_small"] },
-    "joseph_close": { "prompt": "close portrait of the young craftsman lit from below and one side by a small fire, looking at the camera, thoughtful, dark hills and stars out of focus behind him", "cast": ["joseph"], "fx": ["fire"], "amb": ["night", "fire_small"], "talk": "joseph" },
-    "dream": { "prompt": "a small dark basalt-walled room in a Galilean village house at night, a young craftsman lying asleep on a straw mat under his cloak in the foreground, carpenter's wooden tools against the wall, a tall solemn figure in plain white linen, without wings, standing at the foot of the mat, face almost lost in warm white light that is the only light in the room", "cast": ["joseph"], "fx": ["glory", "motes"], "amb": ["glory"] },
-    "lane": { "prompt": "dusk in a narrow steep limestone lane of a small Judean hill village crowded with travelling families, bundles and goats, a stout older woman filling a lamp-lit doorway with her hands on her hips, the room behind her packed with people, a dusty young craftsman and a tired young woman in a heavy wool cloak standing before her", "cast": ["tirzah", "joseph", "mary"], "fx": ["dust", "lamp"], "amb": ["city_dusk", "room_crowd"] },
-    "room": { "from": "manger", "edit": "The same lower animal room, camera, oil lamp and stone feeding trough. There are no people and no baby. The trough holds only clean straw. A large clay water jar and an empty wooden bowl stand on the floor in the foreground. The donkey and the ox are still in the shadows.", "fx": ["lamp", "motes"], "amb": ["stable"] },
-    "cloths": { "prompt": "first person view looking down at my own two boy's hands and forearms in rough wool sleeves holding a wide piece of clean undyed linen, a few long torn linen strips lying folded across my knees, straw on a stone floor, warm oil lamp light from the left", "fx": ["lamp"], "amb": ["stable"] },
-    "door": { "prompt": "a rough low wooden door shut tight in a limestone wall at night, a thin line of warm oil lamp light beneath it, a young craftsman standing beside it with one palm resting flat on the wood, his head bowed, listening, the empty dark lane beyond", "cast": ["joseph"], "fx": ["mist"], "amb": ["village_night"] },
-    "manger": { "prompt": "the lower animal room of a poor limestone house at night lit by one clay oil lamp, a carved stone feeding trough filled with straw, a newborn baby tightly wrapped in strips of plain linen asleep in the trough, his young mother sitting close beside it on the straw resting one hand on its edge, her husband kneeling behind her, a donkey and an ox in the shadows", "cast": ["mary", "joseph"], "fx": ["lamp", "motes"], "amb": ["stable"] },
-    "hills": { "prompt": "deep night at the edge of a small Judean hill village, looking out past the corner of a dark limestone house and a low drystone wall over wide black hills, one tiny orange campfire burning far away on a distant hillside, a sky thick with stars, no people", "fx": ["mist"], "amb": ["night"] }
+  "angel": {
+   "name": "The angel",
+   "voice": "A clear, resonant, strong adult male voice, calm and joyful, slow, filling a great space",
+   "look": "a tall solemn figure in plain white linen, no wings, face almost lost in intense warm white light"
   },
-  "beats": [
-    { "t": "shot", "to": "camp", "how": "fade" },
-    { "t": "narr", "text": "And it came to pass in those days, that there went out a decree from Caesar Augustus, that all the world should be taxed.", "src": "Luke 2:1" },
-    { "t": "narr", "text": "And Joseph also went up from Galilee, out of the city of Nazareth, into Judaea, unto the city of David, which is called Bethlehem;", "src": "Luke 2:4" },
-    { "t": "narr", "text": "To be taxed with Mary his espoused wife, being great with child.", "src": "Luke 2:5" },
-    { "t": "think", "text": "Three days of walking. Caesar can tax my blisters." },
-    { "t": "act", "kind": "strike", "ask": "Snap some twigs for the fire", "at": "the small fire", "n": 3, "sfx": "stick_snap" },
-    { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "Gently, Micah. Mary's only just gone to sleep." },
-    { "t": "say", "who": "you", "text": "Joseph? Everyone at home was whispering about her and the baby. Weren't you worried?" },
-    { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "I was. I'd made up my mind to let her go, quietly. Then I had a dream." },
-    { "t": "music", "id": "wonder" },
-    { "t": "shot", "to": "dream", "how": "fade" },
-    { "t": "narr", "text": "But while he thought on these things, behold, the angel of the Lord appeared unto him in a dream,", "src": "Matthew 1:20" },
-    { "t": "act", "kind": "steady", "ask": "Look into the light of Joseph's dream", "at": "the figure in white", "s": 4 },
-    { "t": "say", "who": "angel", "text": "Joseph, thou son of David, fear not to take unto thee Mary thy wife: for that which is conceived in her is of the Holy Ghost.", "src": "Matthew 1:20" },
-    { "t": "say", "who": "angel", "text": "And she shall bring forth a son, and thou shalt call his name Jesus: for he shall save his people from their sins.", "src": "Matthew 1:21" },
-    { "t": "wait", "s": 1.5 },
-    { "t": "music", "id": "night" },
-    { "t": "shot", "to": "camp", "how": "fade" },
-    { "t": "choice", "ask": "Ask Joseph", "options": [
-      { "text": "“Were you afraid?”", "beats": [
-        { "t": "say", "who": "you", "text": "Were you afraid?" },
-        { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "Yes. Then I woke up, and I knew what to do." } ] },
-      { "text": "“So you already know His name?”", "beats": [
-        { "t": "say", "who": "you", "text": "So you already know His name?" },
-        { "t": "say", "who": "joseph", "shot": "joseph_close", "text": "Jesus. That's one thing I don't have to work out." } ] }
-    ] },
-    { "t": "shot", "to": "camp", "how": "cut" },
-    { "t": "narr", "text": "Spoken of the Lord by the prophet, saying, Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us.", "src": "Matthew 1:22-23" },
-    { "t": "wait", "s": 1.5 },
-    { "t": "music", "id": "road" },
-    { "t": "shot", "to": "lane", "how": "fade" },
-    { "t": "think", "text": "Bethlehem. I think I'm related to everyone in this street except the goats." },
-    { "t": "say", "who": "tirzah", "text": "Joseph! Jacob's boy! Oh, my dear, we're full. My brother's sleeping on the roof, and he's afraid of heights." },
-    { "t": "say", "who": "joseph", "text": "Is there any corner at all? The baby's nearly due." },
-    { "t": "choice", "ask": "Help Joseph ask", "options": [
-      { "text": "“We'll sleep anywhere.”", "beats": [
-        { "t": "say", "who": "you", "text": "We'll sleep anywhere." },
-        { "t": "say", "who": "tirzah", "text": "Anywhere's taken, love. I tripped over him this morning." } ] },
-      { "text": "“Mary's walked for five days.”", "beats": [
-        { "t": "say", "who": "you", "text": "Mary's walked for five days." },
-        { "t": "say", "who": "tirzah", "text": "Five days? Like that? Give me her bundle. Give it here." } ] }
-    ] },
-    { "t": "say", "who": "tirzah", "text": "Come down to the lower room, where we keep the animals. It's warm, it's dry, and only the ox snores." },
-    { "t": "shot", "to": "room", "how": "walk" },
-    { "t": "think", "text": "Clean straw! I could sleep in that feeding trough." },
-    { "t": "music", "id": "waiting" },
-    { "t": "narr", "text": "And so it was, that, while they were there, the days were accomplished that she should be delivered.", "src": "Luke 2:6" },
-    { "t": "say", "who": "tirzah", "text": "Micah! Water, from the big jar. Quick, but don't spill it." },
-    { "t": "act", "kind": "pour", "ask": "Fill the bowl with water", "at": "the wooden bowl beside the water jar", "sfx": "water_pour" },
-    { "t": "shot", "to": "cloths", "how": "cut" },
-    { "t": "say", "who": "tirzah", "text": "Now the clean linen. Long strips, to wrap the baby snug." },
-    { "t": "act", "kind": "pull", "ask": "Tear the linen into strips", "at": "the linen in your hands", "n": 4, "sfx": "cloth_tear" },
-    { "t": "say", "who": "tirzah", "text": "Good boy. Now out you go. Men wait outside." },
-    { "t": "shot", "to": "door", "how": "fade" },
-    { "t": "think", "text": "Nobody's ever called me a man before." },
-    { "t": "wait", "s": 2 },
-    { "t": "say", "who": "joseph", "text": "This door's hung badly." },
-    { "t": "think", "text": "That's the third time he's said so. He isn't thinking about the door." },
-    { "t": "music", "id": "none" },
-    { "t": "wait", "s": 3 },
-    { "t": "sfx", "id": "newborn_cry" },
-    { "t": "wait", "s": 3 },
-    { "t": "say", "who": "tirzah", "text": "Joseph. Micah. Come in now. Softly." },
-    { "t": "music", "id": "manger" },
-    { "t": "walk", "ask": "Go in", "at": "the wooden door", "to": "manger" },
-    { "t": "wait", "s": 2.5 },
-    { "t": "narr", "text": "And she brought forth her firstborn son, and wrapped him in swaddling clothes, and laid him in a manger; because there was no room for them in the inn.", "src": "Luke 2:7" },
-    { "t": "say", "who": "mary", "text": "Come closer, Micah. He's asleep." },
-    { "t": "think", "text": "Those are my strips of linen. And He's got the trough I wanted." },
-    { "t": "wait", "s": 1.5 },
-    { "t": "think", "text": "I try His name, very quietly. Jesus." },
-    { "t": "wait", "s": 2 },
-    { "t": "music", "id": "night" },
-    { "t": "shot", "to": "hills", "how": "fade" },
-    { "t": "think", "text": "The whole town's asleep, packed in like figs. Nobody knows He's here." },
-    { "t": "look", "ask": "Find someone else who is still awake", "need": 1, "spots": [
-      { "id": "fire", "at": "the tiny campfire on the distant hillside", "beats": [
-        { "t": "think", "text": "A fire, far up on the hill. Shepherds. I wish somebody would tell them." } ] }
-    ] },
-    { "t": "wait", "s": 2.5 }
-  ],
-  "end": {
-    "scripture": [
-      "Joseph went from Nazareth to Bethlehem to be taxed with Mary, who was expecting a child (Luke 2:1-5).",
-      "Joseph had meant to part from Mary quietly, until an angel spoke to him in a dream. The angel's words are quoted from the King James Version (Matthew 1:19-21).",
-      "Matthew says this fulfilled the prophet's words about Emmanuel, “God with us” (Matthew 1:22-23).",
-      "Mary wrapped her Son in swaddling clothes and laid Him in a manger, because there was no room in the inn (Luke 2:7)."
-    ],
-    "imagined": [
-      "Micah and Aunt Tirzah. The Bible doesn't say who travelled with Mary and Joseph, or who helped them in Bethlehem.",
-      "What Joseph says by the fire, in the lane and at the door, and Mary asking Micah to come closer. Matthew tells us the dream, but not whom Joseph told.",
-      "The whispering in Nazareth, the camp by the road, and how many days they walked.",
-      "The lower room and its animals, the water, the linen strips and the wait outside. Luke mentions only the cloths, the manger and no room in the inn.",
-      "Seeing the shepherds' fire from the town."
-    ],
-    "ask": "Joseph had to trust what he was told before he could see it. When is that hard for you?"
+  "mary": {
+   "name": "Mary",
+   "voice": "A young woman of about twenty, soft clear steady voice, quiet wonder, unhurried",
+   "look": "an adult Judean woman in her early twenties, grown woman's face with defined cheekbones, tired gentle brown eyes, dark hair under a plain faded blue-grey wool head covering"
+  },
+  "joseph": {
+   "name": "Joseph",
+   "voice": "A quiet young working man, tired, kind, careful, soft low voice",
+   "look": "a Judean craftsman of about twenty-five, short dark beard, tired kind brown eyes, dusty brown wool cloak, worker's hands"
   }
+ },
+ "shots": {
+  "camp": {
+   "prompt": "night beside a stony ancient road through dry hills, a very small fire of twigs in the foreground, a young craftsman sitting awake beside it, a young woman asleep on her side behind him under a heavy wool cloak with her head on a cloth bundle, a walking staff and a waterskin against a rock, a sky thick with stars",
+   "cast": ["mary", "joseph"],
+   "fx": ["fire", "embers"],
+   "amb": ["night", "fire_small"]
+  },
+  "joseph_close": {
+   "prompt": "close portrait of the young craftsman lit from below and one side by a small fire, looking at the camera, thoughtful, dark hills and stars out of focus behind him",
+   "cast": ["joseph"],
+   "fx": ["fire"],
+   "amb": ["night", "fire_small"],
+   "talk": "joseph"
+  },
+  "dream": {
+   "prompt": "a small dark basalt-walled room in a Galilean village house at night, a young craftsman lying asleep on a straw mat under his cloak in the foreground, carpenter's wooden tools against the wall, a tall solemn figure in plain white linen, without wings, standing at the foot of the mat, face almost lost in warm white light that is the only light in the room",
+   "cast": ["joseph"],
+   "fx": ["glory", "motes"],
+   "amb": ["glory"]
+  },
+  "lane": {
+   "prompt": "dusk in a narrow steep limestone lane of a small Judean hill village crowded with travelling families, bundles and goats, a stout older woman filling a lamp-lit doorway with her hands on her hips, the room behind her packed with people, a dusty young craftsman and a tired young woman in a heavy wool cloak standing before her",
+   "cast": ["tirzah", "joseph", "mary"],
+   "fx": ["dust", "lamp"],
+   "amb": ["city_dusk", "room_crowd"]
+  },
+  "room": {
+   "from": "manger",
+   "edit": "The same lower animal room, camera, oil lamp and stone feeding trough. There are no people and no baby. The trough holds only clean straw. A large clay water jar and an empty wooden bowl stand on the floor in the foreground. The donkey and the ox are still in the shadows.",
+   "fx": ["lamp", "motes"],
+   "amb": ["stable"]
+  },
+  "cloths": {
+   "prompt": "first person view looking down at my own two boy's hands and forearms in rough wool sleeves holding a wide piece of clean undyed linen, a few long torn linen strips lying folded across my knees, straw on a stone floor, warm oil lamp light from the left",
+   "fx": ["lamp"],
+   "amb": ["stable"]
+  },
+  "door": {
+   "prompt": "a rough low wooden door shut tight in a limestone wall at night, a thin line of warm oil lamp light beneath it, a young craftsman standing beside it with one palm resting flat on the wood, his head bowed, listening, the empty dark lane beyond",
+   "cast": ["joseph"],
+   "fx": ["mist"],
+   "amb": ["village_night"]
+  },
+  "manger": {
+   "prompt": "the lower animal room of a poor limestone house at night lit by one clay oil lamp, a carved stone feeding trough filled with straw, a newborn baby tightly wrapped in strips of plain linen asleep in the trough, his young mother sitting close beside it on the straw resting one hand on its edge, her husband kneeling behind her, a donkey and an ox in the shadows",
+   "cast": ["mary", "joseph"],
+   "fx": ["lamp", "motes"],
+   "amb": ["stable"]
+  },
+  "hills": {
+   "prompt": "deep night at the edge of a small Judean hill village, looking out past the corner of a dark limestone house and a low drystone wall over wide black hills, one tiny orange campfire burning far away on a distant hillside, a sky thick with stars, no people",
+   "fx": ["mist"],
+   "amb": ["night"]
+  },
+  "climb": {"prompt": "", "fx": [], "amb": ["wind", "morning"]},
+  "halt": {"prompt": "", "fx": [], "amb": ["wind", "morning"]}
+ },
+ "beats": [
+  {"t": "shot", "to": "climb", "how": "fade"},
+  {"t": "card", "text": "The third day", "src": "The road to Bethlehem"},
+  {"t": "narr", "text": "And it came to pass in those days, that there went out a decree from Caesar Augustus, that all the world should be taxed.", "src": "Luke 2:1"},
+  {"t": "think", "text": "Three days of walking. Caesar can tax my blisters."},
+  {"t": "say", "who": "joseph", "text": "We can stop, Mary, if you're tired."},
+  {"t": "say", "who": "mary", "text": "If I stop, I won't start again. Keep walking."},
+  {"t": "act", "kind": "give", "ask": "Give Mary some water", "at": "the young woman on the road", "n": 1, "sfx": "water_pour"},
+  {"t": "say", "who": "mary", "text": "Thank you, Micah. You carry more than the donkey does."},
+  {"t": "say", "who": "you", "text": "The donkey's cleverer than me. He pretends to limp."},
+  {"t": "act", "kind": "row", "ask": "Walk on together", "to": "halt"},
+  {"t": "narr", "text": "And Joseph also went up from Galilee, out of the city of Nazareth, into Judaea, unto the city of David, which is called Bethlehem;", "src": "Luke 2:4"},
+  {"t": "narr", "text": "To be taxed with Mary his espoused wife, being great with child.", "src": "Luke 2:5"},
+  {"t": "say", "who": "you", "text": "Will there be a bed at the end of this?"},
+  {"t": "say", "who": "joseph", "text": "There'll be a floor. We have cousins in every house in Bethlehem."},
+  {"t": "say", "who": "joseph", "text": "Rachel was buried beside this road. Jacob's wife. Her baby came on the way to Bethlehem, too."},
+  {"t": "think", "text": "I wish he hadn't said that. I look at Mary. But she isn't frightened. She's humming."},
+  {"t": "shot", "to": "camp", "how": "fade"},
+  {"t": "card", "text": "That night", "src": "A fire beside the road"},
+  {"t": "act", "kind": "strike", "ask": "Snap some twigs for the fire", "at": "the small fire", "n": 3, "sfx": "stick_snap"},
+  {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "Gently, Micah. Mary's only just gone to sleep."},
+  {"t": "say", "who": "you", "text": "Joseph? Everyone at home was whispering about her and the baby. Weren't you worried?"},
+  {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "I was. I'd made up my mind to let her go, quietly. Then I had a dream."},
+  {"t": "music", "id": "wonder"},
+  {"t": "shot", "to": "dream", "how": "fade"},
+  {"t": "narr", "text": "But while he thought on these things, behold, the angel of the Lord appeared unto him in a dream,", "src": "Matthew 1:20"},
+  {"t": "act", "kind": "steady", "ask": "Look into the light of Joseph's dream", "at": "the figure in white", "s": 4},
+  {"t": "say", "who": "angel", "text": "Joseph, thou son of David, fear not to take unto thee Mary thy wife: for that which is conceived in her is of the Holy Ghost.", "src": "Matthew 1:20"},
+  {"t": "say", "who": "angel", "text": "And she shall bring forth a son, and thou shalt call his name Jesus: for he shall save his people from their sins.", "src": "Matthew 1:21"},
+  {"t": "wait", "s": 1.5},
+  {"t": "music", "id": "night"},
+  {"t": "shot", "to": "camp", "how": "fade"},
+  {
+   "t": "choice",
+   "ask": "Ask Joseph",
+   "options": [
+    {
+     "text": "“Were you afraid?”",
+     "beats": [{"t": "say", "who": "you", "text": "Were you afraid?"}, {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "Yes. Then I woke up, and I knew what to do."}]
+    },
+    {
+     "text": "“So you already know His name?”",
+     "beats": [{"t": "say", "who": "you", "text": "So you already know His name?"}, {"t": "say", "who": "joseph", "shot": "joseph_close", "text": "Jesus. That's one thing I don't have to work out."}]
+    }
+   ]
+  },
+  {"t": "shot", "to": "camp", "how": "cut"},
+  {
+   "t": "narr",
+   "text": "Spoken of the Lord by the prophet, saying, Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us.",
+   "src": "Matthew 1:22-23"
+  },
+  {"t": "wait", "s": 1.5},
+  {"t": "music", "id": "road"},
+  {"t": "shot", "to": "lane", "how": "fade"},
+  {"t": "think", "text": "Bethlehem. I think I'm related to everyone in this street except the goats."},
+  {"t": "say", "who": "tirzah", "text": "Joseph! Jacob's boy! Oh, my dear, we're full. My brother's sleeping on the roof, and he's afraid of heights."},
+  {"t": "say", "who": "joseph", "text": "Is there any corner at all? The baby's nearly due."},
+  {
+   "t": "choice",
+   "ask": "Help Joseph ask",
+   "options": [
+    {
+     "text": "“We'll sleep anywhere.”",
+     "beats": [{"t": "say", "who": "you", "text": "We'll sleep anywhere."}, {"t": "say", "who": "tirzah", "text": "Anywhere's taken, love. I tripped over him this morning."}]
+    },
+    {
+     "text": "“Mary's walked for five days.”",
+     "beats": [{"t": "say", "who": "you", "text": "Mary's walked for five days."}, {"t": "say", "who": "tirzah", "text": "Five days? Like that? Give me her bundle. Give it here."}]
+    }
+   ]
+  },
+  {"t": "say", "who": "tirzah", "text": "Come down to the lower room, where we keep the animals. It's warm, it's dry, and only the ox snores."},
+  {"t": "shot", "to": "room", "how": "walk"},
+  {"t": "think", "text": "Clean straw! I could sleep in that feeding trough."},
+  {"t": "music", "id": "waiting"},
+  {"t": "narr", "text": "And so it was, that, while they were there, the days were accomplished that she should be delivered.", "src": "Luke 2:6"},
+  {"t": "say", "who": "tirzah", "text": "Micah! Water, from the big jar. Quick, but don't spill it."},
+  {"t": "act", "kind": "pour", "ask": "Fill the bowl with water", "at": "the wooden bowl beside the water jar", "sfx": "water_pour"},
+  {"t": "shot", "to": "cloths", "how": "cut"},
+  {"t": "say", "who": "tirzah", "text": "Now the clean linen. Long strips, to wrap the baby snug."},
+  {"t": "act", "kind": "pull", "ask": "Tear the linen into strips", "at": "the linen in your hands", "n": 4, "sfx": "cloth_tear"},
+  {"t": "say", "who": "tirzah", "text": "Good boy. Now out you go. Men wait outside."},
+  {"t": "shot", "to": "door", "how": "fade"},
+  {"t": "think", "text": "Nobody's ever called me a man before."},
+  {"t": "wait", "s": 2},
+  {"t": "say", "who": "joseph", "text": "This door's hung badly."},
+  {"t": "think", "text": "That's the third time he's said so. He isn't thinking about the door."},
+  {
+   "t": "choice",
+   "ask": "Keep Joseph company",
+   "options": [
+    {
+     "text": "“Are you frightened?”",
+     "beats": [{"t": "say", "who": "you", "text": "Are you frightened?"}, {"t": "say", "who": "joseph", "text": "I've built houses. I've never been this afraid of a door."}]
+    },
+    {
+     "text": "“You could mend it.”",
+     "beats": [{"t": "say", "who": "you", "text": "You could mend it."}, {"t": "say", "who": "joseph", "text": "With what? My tools are in Nazareth. I packed swaddling cloths instead."}]
+    }
+   ]
+  },
+  {"t": "music", "id": "none"},
+  {"t": "wait", "s": 3},
+  {"t": "sfx", "id": "newborn_cry"},
+  {"t": "wait", "s": 3},
+  {"t": "say", "who": "tirzah", "text": "Joseph. Micah. Come in now. Softly."},
+  {"t": "music", "id": "manger"},
+  {"t": "walk", "ask": "Go in", "at": "the wooden door", "to": "manger"},
+  {"t": "wait", "s": 2.5},
+  {
+   "t": "narr",
+   "text": "And she brought forth her firstborn son, and wrapped him in swaddling clothes, and laid him in a manger; because there was no room for them in the inn.",
+   "src": "Luke 2:7"
+  },
+  {"t": "say", "who": "mary", "text": "Come closer, Micah. He's asleep."},
+  {"t": "think", "text": "Those are my strips of linen. And He's got the trough I wanted."},
+  {"t": "wait", "s": 1.5},
+  {"t": "narr", "text": "And he called his name JESUS.", "src": "Matthew 1:25"},
+  {"t": "say", "who": "you", "text": "Is that what the angel told you to call Him?"},
+  {"t": "say", "who": "joseph", "text": "Yes. It means, the Lord saves."},
+  {"t": "think", "text": "I try His name, very quietly. Jesus."},
+  {"t": "wait", "s": 2},
+  {"t": "music", "id": "night"},
+  {"t": "shot", "to": "hills", "how": "fade"},
+  {"t": "think", "text": "The whole town's asleep, packed in like figs. Nobody knows He's here."},
+  {
+   "t": "look",
+   "ask": "Find someone else who is still awake",
+   "need": 1,
+   "spots": [{"id": "fire", "at": "the tiny campfire on the distant hillside", "beats": [{"t": "think", "text": "A fire, far up on the hill. Shepherds. I wish somebody would tell them."}]}]
+  },
+  {"t": "wait", "s": 2.5}
+ ],
+ "end": {
+  "scripture": [
+   "Joseph went from Nazareth to Bethlehem to be taxed with Mary, who was expecting a child (Luke 2:1-5).",
+   "Joseph had meant to part from Mary quietly, until an angel spoke to him in a dream. The angel's words are quoted from the King James Version (Matthew 1:19-21).",
+   "Matthew says this fulfilled the prophet's words about Emmanuel, “God with us” (Matthew 1:22-23).",
+   "Mary wrapped her Son in swaddling clothes and laid Him in a manger, because there was no room in the inn (Luke 2:7).",
+   "Joseph called him Jesus, as the angel had told him to (Matthew 1:21, 25)."
+  ],
+  "imagined": [
+   "Micah and Aunt Tirzah. The Bible doesn't say who travelled with Mary and Joseph, or who helped them in Bethlehem.",
+   "What Joseph says by the fire, in the lane and at the door, and Mary asking Micah to come closer. Matthew tells us the dream, but not whom Joseph told.",
+   "The whispering in Nazareth, the talk and the water on the road, the camp, and how many days they walked. Rachel's burial on the way to Bethlehem is in Genesis 35:19.",
+   "The lower room and its animals, the water, the linen strips and the wait outside. Luke mentions only the cloths, the manger and no room in the inn.",
+   "Seeing the shepherds' fire from the town."
+  ],
+  "ask": "Joseph had to trust what he was told before he could see it. When is that hard for you?"
+ }
 }

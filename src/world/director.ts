@@ -13,7 +13,7 @@ type Role = { at: At; pose?: Pose; face?: At | number | 'you'; y?: number; go?: 
 export type Set = {
   place?: string; time?: Time; you?: { at: At; face?: At | number; pitch?: number }; cast?: Record<string, Role | null>; animals?: Record<string, { kind: string; at: At; yaw?: number; pose?: string } | null>;
   fires?: Record<string, number>; doors?: Record<string, number>; lamps?: Record<string, number>; carry?: string | null; host?: number; /** look up this far (radians) while nobody touches the controls */ tilt?: number; /** what your eyes drift to while nobody touches the controls */ gaze?: At; gazeY?: number; alert?: boolean; far?: number; blend?: number; veil?: boolean;
-  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[] }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; lead?: string[]; child?: string | null; prop?: Record<string, string | null>;
+  goal?: At; r?: number; ask?: string; travel?: { goal: At; r?: number; run?: boolean; path?: string | At[]; with?: string[]; herd?: string[] }; pen?: { from: At; gate: At; through: At; to: At; last?: string }; crouch?: number; star?: At | null; fence?: { at: At; r: number } | null; crowd?: number; babe?: boolean; zoom?: number; bare?: boolean; lead?: string[]; child?: string | null; prop?: Record<string, string | null>;
 };
 export type Staging = { id: string; place: string; fires?: Record<string, { at: At; size?: number }>; flock?: { at: At; n: number; r: number }[]; shots: Record<string, Set>; at: Record<string, At | { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean }>; };
 export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
@@ -75,11 +75,11 @@ export class Director {
   // The scene -------------------------------------------------------------------------------------------------
   private scenery() { const w = this.w; w.setTime(this.g.shots[Object.keys(this.g.shots)[0]]?.time || 'night'); for (const [k, f] of Object.entries(this.g.fires || {})) this.fires.set(k, w.land.fire(w.at(f.at, this.g.place), f.size ?? 1)); for (const f of this.g.flock || []) if (w.things) { const p = w.at(f.at, this.g.place); this.flocks.push(w.things.flock([p.x, p.z], f.n, f.r)); } }
   private past: Set = {};
-  private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; this.past = { ...this.past, ...s, cast: { ...this.past.cast, ...s.cast }, animals: { ...this.past.animals, ...s.animals }, fires: { ...this.past.fires, ...s.fires } }; } }
+  private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; const { tilt: _a, gaze: _b, gazeY: _c, zoom: _d, bare: _e, crouch: _f, pen: _g, ...kept } = this.past; this.past = { ...kept, ...s, cast: { ...kept.cast, ...s.cast }, animals: { ...kept.animals, ...s.animals }, fires: { ...kept.fires, ...s.fires } }; } }
   private pt(a: At) { if (typeof a === 'string' && a[0] === '@') return this.w.cast.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); if (typeof a === 'string' && a[0] === '~') return this.zoo.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); return this.w.at(a, this.place); }
   private yaw(from: THREE.Vector3, f: At | number | undefined, def = 0) { if (f === undefined) return def; if (typeof f === 'number') return this.w.placeYaw(this.place) + f * Math.PI / 180; const p = f === 'you' ? this.w.feet : this.pt(f); return Math.atan2(from.x - p.x, from.z - p.z); }
   private arms: Awaited<ReturnType<typeof childArms>> | null = null; private armsAsked = false; private kind: string | null = null;
-  private carry(kind: string | null) { const bare = !!kind && kind !== 'lamb'; if (bare && !this.armsAsked) { this.armsAsked = true; childArms(import.meta.env.BASE_URL).then(a => { if (this.stopped) return; this.arms = a; this.w.held.add(a.group); a.set(this.carried && this.kind !== 'lamb' ? 1 : 0); }).catch(e => console.warn('arms', e)); } this.kind = kind; this.arms?.set(bare ? 1 : 0); this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.2 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
+  private carry(kind: string | null) { const bare = !!kind && kind !== 'lamb'; if (bare && !this.armsAsked) { this.armsAsked = true; childArms(import.meta.env.BASE_URL).then(a => { if (this.stopped) return; this.arms = a; this.w.held.add(a.group); a.set(this.carried && this.kind !== 'lamb' && this.kind !== 'staff' ? 1 : 0); }).catch(e => console.warn('arms', e)); } this.kind = kind; this.arms?.set(bare && kind !== 'staff' ? 1 : 0); this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); if (kind === 'staff') { this.carried.position.set(.36, -1.12, -.62); this.carried.rotation.set(-.10, 0, .07); this.w.held.add(this.carried); return; } const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); o.position.set(.02, (({ lamb: -.13, cloth: -.17, loaf: -.2 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
 
   private async stage(k: string, how: string) {
     const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}, was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
@@ -125,7 +125,12 @@ export class Director {
     const w = this.w, me = who as Person & { place?(at: [number, number], yaw: number, y?: number): void }, p = who.group.position, d = p.clone().sub(w.head), far = d.length(), g = w.gaze.setY(0).normalize(); if (far < 9 || w.dist(to) > 9 || (far < 45 && d.setY(0).normalize().dot(g) > .55)) return;
     const q = w.feet.clone().addScaledVector(g, -1.7), y = w.ground.height(q.x, q.z, w.feet.y + .6); if (Math.abs(y - w.feet.y) > .8) q.copy(to); if (me.place) me.place([q.x, q.z], Math.atan2(q.x - to.x, q.z - to.z), Math.abs(y - w.feet.y) > .8 ? to.y : y); else p.copy(q);
   }
-  private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
+  private facing(id: string, r: Role) { const p = this.w.cast.get(id); if (!p) return; if (r.face === undefined || r.face === 'you') { p.face(null); this.toward(p, r); p.look(this.w.head); } else if (typeof r.face === 'number') p.face(this.yaw(p.group.position, r.face)); else p.face(this.pt(r.face)); }
+
+  /** Nobody on their feet talks to you with their back turned. */
+  private toward(p: Person, r?: Role) {
+    if (r && (r.go || (r.face !== undefined && r.face !== 'you') || !/^(stand|hold|cradle|write)$/.test(r.pose || 'stand'))) return; const g = p.group, dx = this.w.feet.x - g.position.x, dz = this.w.feet.z - g.position.z, off = Math.atan2(dx, dz) - g.rotation.y - Math.PI; if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > .8) p.face(Math.atan2(-dx, -dz));
+  }
 
   // Beats -----------------------------------------------------------------------------------------------------
   private async beat(b: Beat): Promise<void> {
@@ -139,7 +144,8 @@ export class Director {
       case 'choice': return this.choice(b);
       case 'look': return this.find(b);
       case 'walk': { const s = this.g.shots[b.to!]; if (s) await this.ahead(s); await this.goto(s?.goal ?? this.spec(b.at!).at, b.ask!, s?.r); await this.stage(b.to!, 'walk'); return; }
-      case 'act': return this.act(b);
+      case 'act': return b.kind === 'count' ? this.count(b) : this.act(b);
+      case 'card': this.hud.card(b.text!, b.src); return this.sleep(.6);
     }
   }
   private spec(at: string): { at: At; h?: number; r?: number; far?: boolean; each?: At[]; front?: boolean } { const v = this.g.at[at]; if (!v) { console.warn('no place for', at); return { at: this.g.shots[this.shot]?.you?.at ?? [0, 0] as At }; } return typeof v === 'object' && !Array.isArray(v) ? v : { at: v }; }
@@ -154,7 +160,7 @@ export class Director {
     const w = this.w, say = b.t === 'say', you = b.who === 'you' || b.t === 'think', who = say && !you ? w.cast.get(b.who!) : undefined, role = who && this.roles.get(b.who!);
     if (who && role && !this.journey) this.catchUp(who, w.at(role.at, this.place));
     if (who && !(role?.light) && !this.journey && w.dist(who.group.position) > 7.5) await this.goto('@' + b.who, `Go to ${this.S.cast[b.who!].name}`, 3.6);
-    if (who) { this.speaker = who; const others = [...w.cast.values()].filter(p => p !== who); others.forEach(p => p.look(who.group.position.clone().setY(who.group.position.y + 1.5))); if (Math.random() < .55) who.gesture(/\?/.test(b.text!) ? 'open_hands' : /\b(Go|There|up there|Look)\b/.test(b.text!) ? 'point' : 'nod'); }
+    if (who) { if (!this.journey) this.toward(who, role); this.speaker = who; const others = [...w.cast.values()].filter(p => p !== who); others.forEach(p => p.look(who.group.position.clone().setY(who.group.position.y + 1.5))); if (Math.random() < .55) who.gesture(/\?/.test(b.text!) ? 'open_hands' : /\b(Go|There|up there|Look)\b/.test(b.text!) ? 'point' : 'nod'); }
     this.hud.line({ kind: say ? 'say' : b.t as 'narr', who: say ? this.S.cast[b.who!]?.name : undefined, text: b.text!, src: b.src }); const t0 = this.t, min = .9 + b.text!.length * .048; let over = -1;
     const head = who ? () => { const p = who.group.position; return { x: p.x, y: p.y + 1.5, z: p.z }; } : undefined, big = /glory|host|tomb|great_hall|court/.test((this.S.shots[this.shot]?.amb || []).join());
     (b.a ? this.snd.voice(b.a, { from: head, space: big && !you && b.t !== 'narr' ? .5 : 0, many: b.many, far: b.mood === 'far' }) : Promise.resolve(0)).then(d => { over = d ? this.t + .28 : Math.max(this.t, t0 + min); });
@@ -176,12 +182,28 @@ export class Director {
     }
   }
   private travel(b: Beat, t: NonNullable<Set['travel']>): Promise<void> {
-    const w = this.w, pts = (typeof t.path === 'string' ? w.road(t.path) : (t.path || []).map(p => { const q = w.at(p, this.place); return [q.x, q.z] as [number, number]; })), end = w.at(t.goal, this.g.shots[b.to!]?.place ?? this.place); w.pace = t.run ? 1.3 : 1; this.hud.say(b.ask!, HINT.row[w.ctl.touch ? 1 : 0]); let n = 0;
+    const w = this.w, pts = (typeof t.path === 'string' ? w.road(t.path) : (t.path || []).map(p => { const q = w.at(p, this.place); return [q.x, q.z] as [number, number]; })), end = w.at(t.goal, this.g.shots[b.to!]?.place ?? this.place); w.pace = t.run ? 1.3 : 1; this.hud.say(b.ask!, t.run ? HINT.row[w.ctl.touch ? 1 : 0] : w.ctl.touch ? 'Slide your left thumb to walk' : 'W A S D to walk'); let n = 0;
     // Friends keep just ahead of you, one on each side, however fast you go.
     const crew = (t.with || []).map(id => w.cast.get(id)).filter(p => !!p) as Person[], side = [-1.35, 1.6, -2.6, 2.9]; let beatAt = 0; crew.forEach(p => { p.face(null); p.look(null); p.pose('stand', .4); });
     const keep = (dt: number) => { if ((beatAt -= dt) > 0) return; beatAt = .3; const to = this.marker.pos, dx = to.x - w.feet.x, dz = to.z - w.feet.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L, home = w.dist(end); const reach = Math.min(18, Math.max(1, home - 6)); crew.forEach((p, k) => { const lead = Math.min(4.2 + k * 1.5, Math.max(1.2, home - 1.5)), x = w.feet.x + fx * (lead + reach) - fz * side[k], z = w.feet.z + fz * (lead + reach) + fx * side[k], me = p as Person & { place?(at: [number, number], yaw: number, y?: number): void }, ahead = (p.group.position.x - w.feet.x) * fx + (p.group.position.z - w.feet.z) * fz; if (ahead < -5 && me.place) { const bx = w.feet.x - fx * 2 - fz * side[k], bz = w.feet.z - fz * 2 + fx * side[k]; me.place([bx, bz], Math.atan2(-fx, -fz), w.land.height(bx, bz)); (p as unknown as { speed: number }).speed = w.speed; } const v = w.speed + (lead - ahead) * .7; if (v > .5) p.walkTo([[x, z]], Math.min(7, Math.max(1, v))).catch(() => {}); }); };
+    const herd = (t.herd || []).map(id => this.zoo.get(id)).filter(a => !!a); let herdAt = 0; const drive = (dt: number) => { if ((herdAt -= dt) > 0) return; herdAt = .5; const to = this.marker.pos, dx = to.x - w.feet.x, dz = to.z - w.feet.z, L = Math.hypot(dx, dz) || 1, fx = dx / L, fz = dz / L; if (w.speed > .3) herd.forEach((a, k) => { const x = w.feet.x + fx * 3.2 - fz * (2.6 + k), z = w.feet.z + fz * 3.2 + fx * (2.6 + k), d = Math.hypot(a!.group.position.x - x, a!.group.position.z - z); if (d > .8) void a!.walkTo?.([[x, z]], Math.min(3.4, w.speed * .8 + d * .35)); }); };
     this.marker.kind = 'go'; this.marker.on = true; let i = 0;
-    return this.until(dt => { n += dt; keep(dt); if (n > 6) this.hud.say(); while (i < pts.length && (Math.hypot(pts[i][0] - w.feet.x, pts[i][1] - w.feet.z) < 9 || Math.hypot(pts[i][0] - end.x, pts[i][1] - end.z) > Math.hypot(w.feet.x - end.x, w.feet.z - end.z))) i++; const q = i < pts.length ? new THREE.Vector3(pts[i][0], w.land.height(pts[i][0], pts[i][1]), pts[i][1]) : end; this.marker.pos.copy(q).y += 2; return w.dist(end) < (t.r ?? 4) ? undefined : wait; }).finally(() => { this.marker.on = false; w.pace = 1; this.hud.say(); }).then(async () => { if (b.to) await this.stage(b.to, 'walk'); });
+    return this.until(dt => { n += dt; keep(dt); drive(dt); if (n > 6) this.hud.say(); while (i < pts.length && (Math.hypot(pts[i][0] - w.feet.x, pts[i][1] - w.feet.z) < 9 || Math.hypot(pts[i][0] - end.x, pts[i][1] - end.z) > Math.hypot(w.feet.x - end.x, w.feet.z - end.z))) i++; const q = i < pts.length ? new THREE.Vector3(pts[i][0], w.land.height(pts[i][0], pts[i][1]), pts[i][1]) : end; this.marker.pos.copy(q).y += 2; return w.dist(end) < (t.r ?? 4) ? undefined : wait; }).finally(() => { this.marker.on = false; w.pace = 1; this.hud.say(); }).then(async () => { if (b.to) await this.stage(b.to, 'walk'); });
+  }
+
+  /** Sheep come one at a time to the gap and stop at your staff; lift it, and each goes under and is counted. */
+  private async count(b: Beat) {
+    const w = this.w, pen = this.g.shots[this.shot]?.pen, n = b.n || 7, start = b.s || 0; if (!pen || !w.things) return; const P = (a: At) => { const q = w.at(a, this.place); return [q.x, q.z] as [number, number]; }, from = P(pen.from), gate = P(pen.gate), out = P(pen.through), to = P(pen.to), L = Math.hypot(gate[0] - from[0], gate[1] - from[1]) || 1, fx = (gate[0] - from[0]) / L, fz = (gate[1] - from[1]) / L;
+    for (const k of [...this.zoo.keys()]) if (k.startsWith('pen')) { this.zoo.get(k)!.group.removeFromParent(); this.zoo.delete(k); }
+    const herd = Array.from({ length: n }, (_, i) => { const row = Math.floor(i / 2), side = (i % 2 ? .75 : -.75) + Math.sin(i * 5.1) * .3, x = from[0] - fx * row * 1.5 - fz * side, z = from[1] - fz * row * 1.5 + fx * side, a = w.things!.animal(i === n - 1 && pen.last ? pen.last : 'sheep', [x, z], Math.atan2(-fx, -fz)); a.group.position.y = w.land.height(x, z); this.zoo.set('pen' + i, a); return a; });
+    const away = (a: typeof herd[0], q: [number, number]) => Math.hypot(a.group.position.x - q[0], a.group.position.z - q[1]);
+    for (let i = 0; i < n; i++) {
+      const a = herd[i]; void a.walkTo?.([gate], 1.5); for (let j = i + 1; j < Math.min(n, i + 4); j++) { const d = 1.1 * (j - i) + .9; void herd[j].walkTo?.([[gate[0] - fx * d - fz * (j % 2 ? .5 : -.5), gate[1] - fz * d + fx * (j % 2 ? .5 : -.5)]], 1.1); }
+      let t = 0; this.hud.say(b.ask!, i ? String(start + i) : w.ctl.touch ? 'Tap as each one comes to the gap' : 'Press E as each one comes to the gap'); this.aim.kind = 'do'; this.aim.p = 0;
+      await this.until(dt => { t += dt; const here = away(a, gate) < 1.1 || t > 8; this.aim.on = here; this.aim.pos.copy(a.group.position).y += .75; this.hud.aim(true, here); return here && w.ctl.use ? undefined : wait; }).finally(() => { this.aim.on = false; this.hud.aim(false); });
+      if (b.sfx) this.snd.sfx('lamb', .55, i === n - 1 && pen.last ? 1.1 : .62 + Math.random() * .16); this.hud.say(b.ask!, String(start + i + 1)); const e: [number, number] = [to[0] + Math.sin(i * 2.4) * 2.2, to[1] + Math.cos(i * 2.4) * 1.8]; void a.walkTo?.([out, e], 1.7).then(() => a.pose(i % 3 ? 'graze' : 'stand')); await this.sleep(.45);
+    }
+    await this.sleep(.8); this.hud.say();
   }
 
   // Hands -----------------------------------------------------------------------------------------------------

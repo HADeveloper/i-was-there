@@ -19,6 +19,8 @@ export class Hud {
     this.sub.className = 'sub on' + (this.subs ? '' : ' off') + (l.kind === 'narr' ? ' narr' : l.kind === 'think' ? ' think' : ''); this.sub.replaceChildren(); if (l.who) this.sub.append(el('b', '', l.who)); this.sub.append(el('span', '', l.text)); if (l.src) this.sub.append(el('cite', '', l.src));
   }
   say(ask = '', hint = '') { if (ask === this.st.ask && hint === this.st.hint) return; this.st.ask = ask; this.st.hint = hint; this.dirty = true; if (!ask) { this.ask.classList.remove('on'); return; } this.ask.replaceChildren(el('span', '', ask)); if (hint) this.ask.append(el('small', '', hint)); this.ask.classList.add('on'); }
+  /** Where and when you are, for a few seconds. */
+  card(text: string, sub = '') { const c = el('div', 'place'); c.append(el('b', '', text)); if (sub) c.append(el('span', '', sub)); this.root.querySelector('.place')?.remove(); this.root.append(c); requestAnimationFrame(() => c.classList.add('on')); setTimeout(() => c.classList.remove('on'), 5200); setTimeout(() => c.remove(), 6600); }
   progress(v: number) { this.bar.style.width = v * 100 + '%'; }
   aim(on: boolean, near = false) { this.dot.className = 'dot' + (on ? ' on' : '') + (near ? ' near' : ''); }
   thumb(s: { x: number; y: number; nx: number; ny: number } | null) { this.stick.classList.toggle('on', !!s); if (s) { this.stick.style.transform = `translate(${s.x}px,${s.y}px)`; (this.stick.firstChild as HTMLElement).style.transform = `translate(${s.nx * 44}px,${s.ny * 44}px)`; } }
