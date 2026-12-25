@@ -78,7 +78,7 @@
     "woman_a": {"at": ["hills_court", -2.3, -2.7], "face": "@elizabeth"}
    }
   },
-  "writes": {"cast": {"zechariah": {"at": ["hills_court", 1.5, -1.9], "pose": "write", "face": "you"}}},
+  "writes": {"carry": null, "cast": {"zechariah": {"at": ["hills_court", 1.5, -1.9], "pose": "write", "face": "you"}}},
   "speaks": {"cast": {"zechariah": {"at": ["hills_court", 0.6, -1.7], "pose": "stand", "face": "you"}}}
  },
  "at": {
