@@ -59,6 +59,8 @@
   "dark_again": {
    "time": "night",
    "blend": 5,
+   "veil": true,
+   "you": {"at": [0.42, 2.5], "face": [-0.1, -0.2], "pitch": -0.04},
    "host": 0,
    "alert": false,
    "fires": {"camp": 0.2},
@@ -124,7 +126,7 @@
     "man_a": {"at": ["door_right", -0.2, 0.9], "face": "you"}
    }
   },
-  "ponder": {"gaze": ["manger", 0.55, 0], "gazeY": 0.75, "babe": true, "zoom": 1.25, "fence": {"at": "manger", "r": 5}, "cast": {"mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}}},
+  "ponder": {"veil": true, "you": {"at": ["manger", 0.15, 1.3], "face": ["manger", 0.66, 0.02], "pitch": -0.24}, "crouch": 0.55, "babe": true, "zoom": 1.45, "fence": {"at": "manger", "r": 5}, "cast": {"mary": {"at": ["manger", 0.98, 0.02], "pose": "kneel", "face": "manger"}}},
   "morning": {
    "place": "fold",
    "time": "day",
