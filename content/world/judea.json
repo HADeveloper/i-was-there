@@ -7,7 +7,12 @@
   "hills":     {"x": -335, "z": 150,  "y": 48, "yaw": 90,  "note": "Zacharias and Elisabeth's walled house and courtyard on its own hill, with terraces, a cistern and an olive tree; the town is hidden by the hill between"},
   "desert":    {"x": 385,  "z": -300, "y": 6,  "yaw": 100, "note": "wide stony track from the east for the wise men and camels: bare, open, big sky, the star low above the hills to the west"},
   "magicamp":  {"x": 120,  "z": 290,  "y": 10, "yaw": 0,   "note": "the travellers' camp below the town, a stony slope, a fork in the track"},
-  "egypt":     {"x": -95,  "z": 420,  "y": 14, "yaw": 200, "note": "the south road running down out of the hills towards open desert"}
+  "egypt":     {"x": -95,  "z": 420,  "y": 14, "yaw": 200, "note": "the south road running down out of the hills towards open desert"},
+  "capernaum": {"x": -443, "z": -303, "y": 43, "yaw": 0, "note": "Capernaum (not Judea): a black basalt fishing village above a small bay at the map's west edge, behind a ridge that hides it from the north road. The lane runs north to the court of the house whose roof is opened; water to the west at height 38. Its own pack, tools/world/town/capernaum.py; drawn only within 170 m"},
+  "harod":     {"x": -236, "z": -252, "y": 39, "yaw": -90, "note": "Gideon's hill above the valley (Judges 7), looking east over it; a story of another age, so nothing of it shows in the others"},
+  "spring":    {"x": -234.9, "z": -215.1, "y": 34, "yaw": 0, "note": "the spring of Harod, water standing in a closed hollow (src/world/war/spring.ts)"},
+  "ridge":     {"x": -206, "z": -262, "y": 32, "yaw": -90, "note": "where the hundred stand with their jars"},
+  "midian":    {"x": -160, "z": -262, "y": 26, "yaw": -90, "note": "the nearest of the black tents"}
  },
  "roads": [
   {"id": "shepherds", "w": 2.2, "pts": [[215,178],[190,150],[176,118],[148,102],[126,74],[98,58],[74,34],[56,22]], "note": "a goat path up to the east gate; the run to Bethlehem is about 260 m of it"},
@@ -31,7 +36,32 @@
   "star_lane": "a lane on the west side ending at the family's later house", "star_door": "its low door", "star_in": "just inside its single room", "star_mary": "a low stool where Mary sits", "star_sleep": "a mat where Joseph sleeps",
   "hills_court": "in Elisabeth's courtyard at the grinding stone, facing the gate", "hills_gate": "the courtyard gate", "hills_table": "inside, at the low table", "hills_oven": "the clay oven",
   "court_floor": "Herod's hall: where the travellers stand", "court_seat": "Herod's raised seat", "court_priest": "beside it", "private_seat": "the small private room, your side of the table", "private_herod": "Herod's side", "private_lamp": "the lamp on the table",
-  "naz_mary": "Mary's place in the one-room house in Nazareth, by a spilled basket of wool", "naz_angel": "where the angel stands", "naz_you": "where you see it from", "naz_joseph": "Joseph's mat in his workroom", "naz_dream": "where the angel stands there"
+  "naz_mary": "Mary's place in the one-room house in Nazareth, by a spilled basket of wool", "naz_angel": "where the angel stands", "naz_you": "where you see it from", "naz_joseph": "Joseph's mat in his workroom", "naz_dream": "where the angel stands there",
+  "capernaum": "the roof opens with doors: roof_mud 0 whole to 1 dug through, roof_sticks 0 to 1 the same for the branches under it, roof_new 1 for the mended patch (then set the other two back to 0)",
+  "cap_lane": "Capernaum: south end of the lane, looking north up it; the lake opens on your left after 15 m",
+  "cap_lane_mid": "halfway up the lane",
+  "cap_goat": "against a house wall on the lane",
+  "cap_gate": "the gap in the court wall",
+  "cap_door": "in the court, facing the crowded door, the little window and the stair",
+  "cap_threshold": "right outside the door",
+  "cap_stair": "foot of the outside stair, facing up it",
+  "cap_stair_mid": "halfway up",
+  "cap_stair_top": "where the stair meets the roof",
+  "cap_roof": "on the roof, looking out over the lower roofs and the lake to the shore where he teaches",
+  "cap_hole": "the middle of the crack, and of the hole (roof height)",
+  "cap_dig": "kneeling place south of the crack, facing it",
+  "cap_rope_e": "at a corner rope, right",
+  "cap_rope_w": "at a corner rope, left",
+  "cap_rope_n": "at a rope on the far side",
+  "cap_mend": "beside the mended patch, looking over it to the lake",
+  "cap_in": "just inside the door",
+  "cap_floor": "the bare floor under the hole, in the light",
+  "cap_jesus": "at the lit north end of that patch, facing it; seen from the roof he stands at the top of the hole",
+  "cap_bench": "middle of the stone bench on the east wall (seat height)",
+  "cap_window": "the tiny window, from inside",
+  "cap_steps": "top of the steps down to the water",
+  "cap_beach": "on the pebbles by the boats",
+  "cap_shore": "on the beach, where the crowd sits round him at the end"
  },
  "plots": []
 }

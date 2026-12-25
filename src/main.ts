@@ -55,7 +55,8 @@ function prepare(id: string, at: number): Promise<Act> {
   })(); me.set.catch(() => { if (act === me) act = null; }); return me.set;
 }
 function drop() { if (!act) return; act.gone = true; act.one?.d.stop(); act.one?.raise(); act = null; director = null; behind = false; }
-const nextUp = () => { const b = books.find(b => b.ready), p = b?.parts?.filter(p => p.ready); return p ? (p.find(p => !save.done[p.id]) ?? p[0])?.id : b?.id; };
+const ready = () => books.filter(b => b.ready).sort((a, b) => +!!b.parts - +!!a.parts);   // the book of chapters first, then the others as they stand on the shelf
+const nextUp = () => { const b = ready()[0], p = b?.parts?.filter(p => p.ready); return p ? (p.find(p => !save.done[p.id]) ?? p[0])?.id : b?.id; };
 let sharp = 0, calm = 0, patience = 4, tried = false; const beats: number[] = [];
 /** Trades sharpness for smoothness when a computer can't keep up, and gives it back when it can. A few hitches (a chapter loading) are not a slow computer, so it goes by the middle frame.
  * A phone starts soft and climbs while it stays smooth.
@@ -87,10 +88,10 @@ function useStage() { libState.space = r.outputColorSpace as THREE.ColorSpace; l
 /** Notes what is being opened. If the page dies there, the next visit finds the note and takes the lighter way in. */
 const fell = (at: string) => { try { at ? localStorage.setItem(KEY + '.open', at) : localStorage.removeItem(KEY + '.open'); } catch { /* private window */ } };
 let plain = small && !!(() => { try { return localStorage.getItem(KEY + '.open'); } catch { return ''; } })();   // it died last time: offer the chapters first
-const ways = () => { const a = [['walk', 'Enter the library'], ['list', 'Choose a chapter']]; return (plain ? a.reverse() : a).map(([k, t], i) => `<button class="btn${i ? ' plain' : ''} ${k}">${t}</button>`).join(''); };
+const ways = () => { const a = [['walk', 'Enter the library'], ['list', 'Choose a story']]; return (plain ? a.reverse() : a).map(([k, t], i) => `<button class="btn${i ? ' plain' : ''} ${k}">${t}</button>`).join(''); };
 function shelve() {
   lib = new Library(r, books, { reducedMotion: !save.set.motion });
-  lib.onNear = b => { near.classList.toggle('on', !!b); if (b) { near.querySelector('h2')!.textContent = b.title; near.querySelector('p')!.textContent = `${b.ref}. ${(b as Shelf).ready ? (small ? 'Tap the book to step inside.' : 'Press E or click the book to step inside.') : 'This story is still being written.'}`; } };
+  lib.onNear = b => { near.classList.toggle('on', !!b); if (b) { if (tipped) hush(); near.querySelector('h2')!.textContent = b.title; near.querySelector('p')!.textContent = `${b.ref}. ${(b as Shelf).ready ? (small ? 'Tap the book to step inside.' : 'Press E or click the book to step inside.') : 'This story is still being written.'}`; } };
   lib.onPick = b => { if ((b as Shelf).ready || new URLSearchParams(location.search).has('all')) pick(b as Shelf); else toLibrary(b.id); }; looks(); return lib;
 }
 /** Builds the library behind a loading bar. */
@@ -102,13 +103,21 @@ function shed() { if (!lib) return; lib.dispose(); lib = null; r.renderLists.dis
 /** The way in without the library: a title, and the chapters. */
 function front() {
   mode = 'title'; hud.hidden = true; near.classList.remove('on'); snd.music('library'); const c = h('<h1>I Was There</h1><p>A library of true stories, and a place for you in each one.</p>' + ways(), 'cover front'); ui.append(c);
-  (c.querySelector('.list') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); pick(books.find(b => b.ready)!); }; (c.querySelector('.walk') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); plain = false; toLibrary(); };
+  (c.querySelector('.list') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); choose(); }; (c.querySelector('.walk') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); plain = false; toLibrary(); };
 }
 
+/** Said once, on the first visit: how to walk. Gone as soon as you stand at a book. */
+let tipped = false; const tip = h(`<span>Walk to a book to open its story</span><small>${small ? 'Left thumb walks, right thumb looks' : 'W A S D to walk, drag to look, or click where you want to go'}</small>`, 'ask'), hush = () => { tip.classList.remove('on'); setTimeout(() => tip.remove(), 600); };
 async function toLibrary(from?: string) {
-  mode = 'library'; behind = shut = false; if (r.xr.isPresenting) await r.xr.getSession()?.end(); if (!lib?.ready) { if (plain) return front(); await wake(); } useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus();
+  mode = 'library'; behind = shut = false; if (r.xr.isPresenting) await r.xr.getSession()?.end(); if (!lib?.ready) { if (plain) return front(); await wake(); } useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus(); if (!tipped) { tipped = true; ui.append(tip); setTimeout(() => tip.classList.add('on'), 1500); setTimeout(hush, 11000); }
 }
 const step = (e: HTMLElement) => { e.classList.add('gone'); setTimeout(() => e.remove(), 1000); };
+/** The stories as a plain list, for those who don't walk to them. */
+async function choose() {
+  const all = ready(); if (all.length < 2) return pick(all[0]); hud.hidden = true;
+  const list = h(`<div class="card"><h2>Choose a story</h2><ol class="parts">${all.map((b, i) => `<li><button data-i="${i}"><b>${esc(b.title)}</b><span>${esc(b.ref)}${save.done[b.id] ? ', finished' : b.parts ? `, ${b.parts.filter(p => p.ready).length} chapters` : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back</button></div></div>`, 'cover'); ui.append(list); const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[0].focus();
+  const i = await new Promise<number>(ok => { bs.forEach((x, i) => x.onclick = () => ok(i)); (list.querySelector('.back') as HTMLElement).onclick = () => ok(-1); }); step(list); if (i < 0) return front(); return pick(all[i]);
+}
 /** Takes a book off its stand: one story, or a book of chapters played one after another. */
 async function pick(b: Shelf) {
   near.classList.remove('on'); lib?.leave(); snd.music('none'); hud.hidden = true; openBook = b.id;
@@ -172,7 +181,7 @@ document.addEventListener('pointerlockchange', () => { if (mode === 'world' && !
   if (!small) { const l = shelve(); if (!direct) await l.load(f => { bar.style.width = f * 100 + '%'; }); else l.load(() => {}).catch(() => {}); }
   cover.querySelector('.load')!.remove(); if (small) cover.classList.add('front'); const go = h(`${small && !direct ? ways() : `<button class="btn">${direct && small ? 'Step inside' : 'Enter the library'}</button>`}<small>Best with headphones</small>`); cover.append(go);
   (window as unknown as Record<string, unknown>).__game = { get world() { return world; }, get director() { return director; }, stage, snd, save, pick, get player() { return player; }, get mode() { return mode; } };
-  const enter = async () => { await snd.unlock(); cover.classList.add('gone'); if (!direct) return plain ? pick(books.find(b => b.ready)!) : toLibrary();
+  const enter = async () => { await snd.unlock(); cover.classList.add('gone'); if (!direct) return plain ? choose() : toLibrary();
     const book = books.find(b => b.id === direct); if (book?.parts) return pick(book);
     const home = book ?? books.find(b => b.parts?.some(p => p.id === direct)); near.classList.remove('on'); lib?.leave(); openBook = home?.id ?? direct;
     const S = await play(direct, q.has('beat') ? +q.get('beat')! : undefined); if (S) { await ending([S], S.read); snd.hush(); await toLibrary(openBook); } };

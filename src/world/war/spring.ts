@@ -1,0 +1,20 @@
+import * as THREE from 'three';
+import { shared } from '../land/ground';
+
+// The spring of Harod: clear water standing in a hollow of the hill. It takes its colour from the sky it lies under, and shows its bed at the edge.
+export const LEVEL = 33.74, BOX = [-248, -224, 26, 24] as const;      // x, z of the corner; width, depth
+type Sky = { now: { zen: number[]; mid: number[]; hor: number[]; dir: number[]; col: number[]; k: number } };
+export function spring(h: (x: number, z: number) => number, sky?: Sky) {
+  const v3 = () => ({ value: new THREE.Vector3() }), n = 104, m = 96, d = new Uint16Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) d[j * n + i] = THREE.DataUtils.toHalfFloat(LEVEL - h(BOX[0] + (i + .5) / n * BOX[2], BOX[1] + (j + .5) / m * BOX[3]));
+  const t = new THREE.DataTexture(d, n, m, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const drops = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)); const U = { uT: { value: 0 }, uZen: v3(), uMid: v3(), uHor: v3(), uDir: v3(), uCol: v3(), uNoise: shared.uNoise, uDeep: { value: t }, uDrop: { value: drops } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(BOX[2], BOX[3]).rotateX(-Math.PI / 2).translate(BOX[0] + BOX[2] / 2, LEVEL, BOX[1] + BOX[3] / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: /* glsl */`uniform float uT; uniform vec3 uZen, uMid, uHor, uDir, uCol; uniform sampler2D uNoise, uDeep; uniform vec4 uDrop[6]; varying vec3 vP;
+    vec2 wave(vec2 p, float s, vec2 go) { vec2 q = p * s + go * uT; const float e = .012; float a = texture2D(uNoise, q).r; return vec2(texture2D(uNoise, q + vec2(e, 0.)).r - a, texture2D(uNoise, q + vec2(0., e)).r - a) / e; }
+    void main() { vec3 V = cameraPosition - vP; float D = length(V); V /= D; vec2 p = vP.xz, g = (p - vec2(${BOX[0].toFixed(1)}, ${BOX[1].toFixed(1)})) / vec2(${BOX[2].toFixed(1)}, ${BOX[3].toFixed(1)}); vec2 w = vec2(texture2D(uNoise, p * .31).r, texture2D(uNoise, p * .31 + .4).r) - .5; float deep = texture2D(uDeep, g + w * .010).r + (texture2D(uNoise, p * .9).r - .5) * .05; if (deep < 0.) discard;
+      vec2 n = wave(p, .22, vec2(.010, .013)) * .0032 + wave(p.yx, .7, vec2(-.03, .022)) * .0026 * exp(-D * .06); for (int i = 0; i < 6; i++) { vec4 q = uDrop[i]; float a = uT - q.z; if (a > 0. && a < 4.) { vec2 o = p - q.xy; float r = length(o), k = (r - a * .75) * 14.; n += o / (r + .01) * cos(k) * exp(-k * k * .05) * .20 * q.w * exp(-a * 1.1) / (1. + r); } } vec3 N = normalize(vec3(-n.x, 1., -n.y));
+      float F = .02 + .98 * pow(1. - max(dot(N, V), .02), 5.); vec3 R = reflect(-V, N); R.y = abs(R.y) + .02; vec3 sky = mix(mix(uHor * .8, uMid, smoothstep(0., .30, R.y)), uZen, smoothstep(.22, .95, R.y)); float bank = smoothstep(.42, .10, R.y); sky = mix(sky, (uCol * .035 + uMid * .3) * vec3(.62, .58, .36), bank * .75);
+      vec3 body = mix(vec3(.050, .066, .042), vec3(.010, .032, .032), smoothstep(.03, .40, deep)) * (uMid * 1.1 + uCol * .05), c = mix(body, sky, min(F * 1.5, .9)); float s = max(dot(normalize(R), uDir), 0.); c += min(uCol * pow(s, 700.) * F * 1.2, vec3(.35)); float a = max(min(F * 1.5, .9), 1. - exp(-deep * 15.)); a *= smoothstep(0., .03, deep); gl_FragColor = vec4(c, a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })); mesh.renderOrder = 2; let k = 0;
+  return { mesh, drop(x: number, z: number, f = 1) { drops[k++ % 6].set(x, z, U.uT.value, f); }, update(time: number) { U.uT.value = time; const s = sky?.now; if (s) { U.uZen.value.fromArray(s.zen); U.uMid.value.fromArray(s.mid); U.uHor.value.fromArray(s.hor); U.uDir.value.fromArray(s.dir).normalize(); U.uCol.value.fromArray(s.col).multiplyScalar(s.k); } }, dispose() { mesh.removeFromParent(); t.dispose(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); } };
+}

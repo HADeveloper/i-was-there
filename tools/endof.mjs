@@ -9,9 +9,12 @@ const S = await (await fetch(`http://localhost:${port}/stories/${id}/story.json`
 await p.addInitScript(([k, n]) => localStorage.setItem('iwasthere.1', JSON.stringify({ at: { [k]: n }, done: {} })), [id, S.beats.length - back]);
 await p.goto(`http://localhost:${port}/`);
 await p.click('.cover .list');
-await p.waitForSelector('.parts button');
-await p.waitForTimeout(1000);
-await (await p.$$('.parts button'))[['hills', 'road', 'shepherd', 'star'].indexOf(id)].click();
+// With more than one story ready, a list of stories comes before Christmas's list of chapters.
+const nth = ['hills', 'road', 'shepherd', 'star'].indexOf(id), rows = p.locator('.cover:not(.gone) .parts button');
+await p.waitForSelector('.parts button'); await p.waitForTimeout(1000);
+const book = rows.filter({ hasText: nth < 0 ? S.title : 'The First Christmas' });
+if (await book.count()) { await book.first().click(); await p.waitForTimeout(1500); }
+if (nth >= 0) await rows.nth(nth).click();
 await p.waitForSelector('.cover .go:visible', { timeout: 60000 });
 await p.click('.cover .go');
 const t0 = Date.now(), now = () => ((Date.now() - t0) / 1000).toFixed(1);
@@ -27,6 +30,7 @@ while (Date.now() - t0 < secs * 1000) {
     return JSON.stringify([g.mode, d?.S.id, g.save.at, !!d?.nexts, d?.marker?.on, d?.aim?.on, d?.hud?.choosing, document.getElementById('ui').innerText.replace(/\s+/g, ' ').slice(0, 130)]);
   });
   if (s !== last) console.log(now(), last = s);
+  if (s.includes('You were there')) { console.log(now(), 'end page'); break; }
   if (Date.now() - t0 > 4000 && await p.$('.cover .go:visible')) { console.log(now(), 'next card'); break; }
   await p.waitForTimeout(100);
 }

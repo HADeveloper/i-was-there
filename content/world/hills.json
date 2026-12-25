@@ -36,7 +36,7 @@
    "lamps": {"hills": 0.68},
    "carry": "loaf",
    "cast": {
-    "mary": {"at": ["hills_table", 0, -1.15], "pose": "sit_ground", "face": "hills_table"},
+    "mary": {"at": ["hills_table", 0, -1.28], "pose": "sit_ground", "face": "hills_table"},
     "elizabeth": {"at": ["hills_table", -1.15, -0.1], "pose": "sit_ground", "face": "hills_table"},
     "zechariah": {"at": ["hills_table", 1.15, -0.1], "pose": "sit_ground", "face": "hills_table"}
    }

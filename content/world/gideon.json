@@ -1,0 +1,161 @@
+{
+ "id": "gideon",
+ "place": "harod",
+ "war": true,
+ "fires": {"hill": {"at": ["harod", -1, 21.5], "size": 0.8}, "watch": {"at": ["ridge", -10.3, -45.5], "size": 1}, "tent": {"at": ["midian", 5.4, -5.4], "size": 0.9}},
+ "shots": {
+  "camp": {
+   "place": "harod",
+   "time": "day",
+   "war": "camp",
+   "you": {"at": [0, -4], "face": [-1, -60], "pitch": -0.12},
+   "fires": {"hill": 0, "watch": 0, "tent": 0},
+   "carry": "loaf",
+   "crouch": 0,
+   "fence": {"at": [0, -4.5], "r": 5},
+   "cast": {"jezer": {"at": [1.4, -7.7], "face": "you"}, "gideon": {"at": [-2.3, -6.7], "face": "you"}}
+  },
+  "camp_few": {
+   "time": "day",
+   "war": "few",
+   "veil": true,
+   "you": {"at": [0, -4], "face": [-9, -20], "pitch": -0.08},
+   "cast": {"jezer": {"at": [1.4, -7.7], "face": "you"}, "gideon": {"at": [-2.3, -6.7], "face": "you"}}
+  },
+  "water": {
+   "place": "spring",
+   "time": "day",
+   "war": "water",
+   "far": 5,
+   "goal": ["spring", 0.2, -6.4],
+   "r": 4,
+   "you": {"at": [0.2, -5.6], "face": [0.4, 2], "pitch": -0.2},
+   "carry": "hands",
+   "crouch": 0.62,
+   "fence": {"at": [0.2, -5.8], "r": 2.2},
+   "cast": {"jezer": {"at": [5.2, -2.2], "pose": "lap", "face": [0, -0.4]}, "gideon": {"at": [-2.9, -6.0], "face": "you"}, "man_a": {"at": [0.6, 5.1], "pose": "drink", "face": [0.4, 0]}}
+  },
+  "sleep": {
+   "place": "harod",
+   "time": "night",
+   "war": "sleep",
+   "you": {"at": [0, -4], "face": [0, -60], "pitch": 0.04},
+   "carry": null,
+   "crouch": 0.6,
+   "fence": {"at": [0, -4], "r": 2},
+   "cast": {"gideon": {"at": [-2.0, -6.6], "pose": "sit_ground", "face": [-4, -60]}, "jezer": {"at": [2.4, -8.8], "pose": "lie", "face": [12, -4]}}
+  },
+  "creep": {
+   "place": "ridge",
+   "time": "night",
+   "war": "creep",
+   "you": {"at": [0, -20], "face": [-3.5, -38], "pitch": -0.02},
+   "crouch": 0.95,
+   "fence": {"at": [0, -32], "r": 24},
+   "fires": {"watch": 1, "tent": 1},
+   "cast": {"gideon": {"at": [-1.25, -21.5], "pose": "creep", "face": [-2, -60]}},
+   "animals": {"camel": {"kind": "camel", "at": [4.6, -28.2], "yaw": 150, "pose": "lie"}}
+  },
+  "tent": {
+   "place": "midian",
+   "time": "night",
+   "war": "tent",
+   "goal": ["midian", 6, 0.6],
+   "r": 0.9,
+   "you": {"at": [6, 0.6], "face": [4.9, -5.4]},
+   "crouch": 0.8,
+   "zoom": 1.1,
+   "fence": {"at": [6.1, 0.6], "r": 1.2},
+   "fires": {"tent": 1, "watch": 0.5},
+   "cast": {"gideon": {"at": [7.4, -0.8], "pose": "kneel", "face": [5.4, -5.4]}, "dreamer": {"at": [3.7, -4.6], "pose": "sit_ground", "face": [6.9, -6.5]}, "friend": {"at": [6.9, -6.5], "pose": "sit_ground", "face": [3.7, -4.6]}}
+  },
+  "kneel": {
+   "place": "ridge",
+   "time": "night",
+   "war": "kneel",
+   "you": {"at": [0, -17], "face": [-1.0, -20], "pitch": -0.2},
+   "crouch": 0.5,
+   "fence": {"at": [0, -17], "r": 1.6},
+   "fires": {"tent": 1, "watch": 1},
+   "animals": {"camel": null},
+   "cast": {"gideon": {"at": [-1.1, -19.7], "pose": "bow", "face": [-2, -60]}}
+  },
+  "jars": {
+   "place": "harod",
+   "time": "night",
+   "war": "jars",
+   "you": {"at": [2.2, 21.5], "face": [-3, 21.4]},
+   "crouch": 0,
+   "carry": "pot",
+   "warm": {"at": [1.0, 20.6], "h": 1.8, "k": 2.2, "r": 8},
+   "fires": {"hill": 1, "tent": 0, "watch": 0},
+   "fence": {"at": [-0.6, 21.5], "r": 4},
+   "cast": {"gideon": {"at": [-0.1, 19.2], "face": "you"}, "man_a": {"at": [-2.3, 23.4], "pose": "offer", "face": "you"}, "man_b": {"at": [-3.1, 21.3], "pose": "offer", "face": "you"}, "jezer": {"at": [-2.7, 19.9], "pose": "offer", "face": "you"}}
+  },
+  "outside": {
+   "place": "ridge",
+   "time": "night",
+   "war": "dark",
+   "you": {"at": [0, 0], "face": [0, -60], "pitch": -0.05},
+   "carry": "jar",
+   "crouch": 0,
+   "fence": {"at": [0, 0], "r": 1.6},
+   "fires": {"tent": 0, "watch": 0, "hill": 0},
+   "cast": {"gideon": {"at": [1.7, -1.5], "pose": "jar", "face": [2, -60]}, "jezer": {"at": [-1.9, -0.9], "pose": "jar", "face": [-2, -60]}, "man_a": {"at": [-3.6, -0.1], "pose": "jar", "face": [3, -60]}}
+  },
+  "jar_hands": {
+   "war": "dark",
+   "carry": "jar"
+  },
+  "torch_hands": {
+   "war": "lit",
+   "carry": "torch",
+   "cast": {"gideon": {"at": [1.7, -1.5], "pose": "horn", "face": [2, -60]}, "jezer": {"at": [-1.9, -0.9], "pose": "horn", "face": [-2, -60]}, "man_a": {"at": [-3.6, -0.1], "pose": "torch", "face": [3, -60]}}
+  },
+  "valley_dark": {
+   "cast": {"gideon": {"at": [1.7, -1.5], "pose": "torch", "face": [2, -60]}, "jezer": {"at": [-1.9, -0.9], "pose": "torch", "face": [-2, -60]}}
+  },
+  "valley_fire": {
+   "war": "blaze",
+   "carry": "torch",
+   "cast": {"gideon": {"at": [1.7, -1.5], "pose": "torch", "face": [2, -60]}, "jezer": {"at": [-1.9, -0.9], "pose": "horn", "face": [-2, -60]}, "man_a": {"at": [-3.6, -0.1], "pose": "torch", "face": [3, -60]}}
+  },
+  "dawn": {
+   "place": "midian",
+   "time": "dawn",
+   "war": "dawn",
+   "you": {"at": [0.4, -6.2], "face": [0, 0], "pitch": -0.14},
+   "carry": null,
+   "crouch": 0,
+   "fence": {"at": [1, -7], "r": 9},
+   "fires": {"tent": 0, "watch": 0},
+   "animals": {"camel": {"kind": "camel", "at": [13, -24], "yaw": 30, "pose": "stand"}},
+   "cast": {"jezer": {"at": [3.4, -7.4], "face": "you"}, "gideon": {"at": [-2.2, -8.0], "face": "you"}, "man_a": null}
+  }
+ },
+ "at": {
+  "the black tents filling the valley, two miles off": {"at": ["midian", 0, -40], "h": 2, "far": true},
+  "the brown herds of camels in the valley": {"at": ["midian", -21, -32], "h": 1.5, "far": true},
+  "the men and cooking fires on the slope below": {"at": ["harod", -9, -17], "h": 0.8, "far": true},
+  "the pale path down to the pool": ["spring", 0.2, -6.4],
+  "my cupped hands": {"at": [0, 0], "far": true, "front": true},
+  "a man on his knees with his face in the water on the far bank": {"at": "@man_a", "h": 0.5, "far": true},
+  "the huge man in red squatting with a hand to his mouth": {"at": "@jezer", "h": 0.8, "far": true},
+  "the men along the far bank": {"at": ["spring", 0.4, 5.6], "h": 0.8, "far": true},
+  "the dark hills": {"at": ["midian", 0, -60], "h": 16, "far": true},
+  "my arms in the grass": {"at": [0, 0], "far": true, "front": true},
+  "the guard standing against the firelight": {"at": ["ridge", -5.4, -39], "h": 1.2, "far": true},
+  "the low black tents past the guard": ["midian", 6, 0.6],
+  "the heavy man listening by the fire": {"at": "@friend", "h": 0.8, "far": true},
+  "the man bowed in the grass": {"at": "@gideon", "h": 0.4},
+  "the three men holding out their hands": {"at": "@man_a", "r": 2.6, "each": ["@man_a", "@man_b", "@jezer"]},
+  "the glowing mouth of the jar": {"at": ["midian", 0, -1], "h": 0.5, "far": true},
+  "the ram's horn": {"at": ["midian", 0, -6], "h": 2, "far": true},
+  "the clay jar": {"at": ["midian", 0, -1], "h": 1, "far": true},
+  "the dark valley": {"at": ["midian", 0, -20], "h": 3, "far": true},
+  "the blazing torch": {"at": ["midian", 0, -20], "h": 5, "far": true},
+  "the big black tent lying flat in front": {"at": ["midian", 0, -1], "h": 0.5, "far": true},
+  "the round barley loaf on the stone by the dead fire": {"at": ["midian", 1.8, -4.5], "h": 0.25, "r": 4},
+  "the loose camels thirty paces away": {"at": "~camel", "h": 1.6, "far": true}
+ }
+}

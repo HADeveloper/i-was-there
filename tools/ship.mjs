@@ -2,8 +2,10 @@
 import { execFile, execSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 if (!process.argv.includes('--no-build')) execSync('npx tsc --noEmit && npx vite build', { stdio: 'pipe' });
 const D = 'dist', walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const index = JSON.parse(fs.readFileSync(`${D}/stories/index.json`)), staged = new Set(index.flatMap(b => (b.parts || [b]).filter(p => fs.existsSync(`content/world/${p.id}.json`)).map(p => p.id)));
-for (const b of index) { for (const p of b.parts || []) p.ready ||= staged.has(p.id); if (b.parts) b.ready = b.parts.some(p => p.ready); else b.ready = staged.has(b.id); } fs.writeFileSync(`${D}/stories/index.json`, JSON.stringify(index));
+const index = JSON.parse(fs.readFileSync(`${D}/stories/index.json`)), all = index.flatMap(b => b.parts || [b]), stage = id => `content/world/${id}.json`;
+// A story still being built carries "draft": true at the top of its content/world file: it plays here, and players neither see nor download it.
+const draft = new Set(all.map(p => p.id).filter(id => fs.existsSync(stage(id)) && JSON.parse(fs.readFileSync(stage(id), 'utf8')).draft === true)), staged = new Set(all.map(p => p.id).filter(id => fs.existsSync(stage(id)) && !draft.has(id)));
+for (const b of index) { for (const p of b.parts || []) p.ready = !draft.has(p.id) && (p.ready || staged.has(p.id)); if (b.parts) b.ready = b.parts.some(p => p.ready); else b.ready = staged.has(b.id); } fs.writeFileSync(`${D}/stories/index.json`, JSON.stringify(index)); console.log(`stories: ${[...staged].join(', ')}${draft.size ? `; drafts left out: ${[...draft].join(', ')}` : ''}`);
 // Sounds that no staged story and no code names stay home: they belong to stories still being made.
 const said = [...walk('src'), 'content/world/judea.json', ...[...staged].flatMap(id => [`content/world/${id}.json`, `${D}/stories/${id}/story.json`])].map(f => fs.readFileSync(f, 'utf8')).join('\n'), used = id => new RegExp(`\\b${id}\\b`).test(said) || new RegExp(`\\b${id.replace(/[-_]?\d+$/, '')}\\b`).test(said);
 for (const f of walk(D)) {

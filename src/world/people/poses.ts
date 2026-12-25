@@ -95,10 +95,10 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
       { const y = (seed * 7.3 % 1 > .5 ? 1 : -1) * .17, c = Math.cos(y), n = Math.sin(y); s.hipR[1] = y; s.spine[1] = -y * .4; s.chest[1] = -y * .4; for (const f of [s.footL, s.footR, s.kneeL, s.kneeR]) { const x = f[0]!, q = f[2]!; f[0] = x * c + q * n; f[2] = q * c - x * n; } s.footL[4]! += y; s.footR[4]! += y; }
       s.L = hand(1, [.0, .085, -.07], [1, -.3, -.6], [.25, -.1, .1], .35); s.R = hand(1, [.0, .085, -.05], [1, -.3, -.6], [.25, .1, 0], .35); if (id) { for (const f of [s.footL, s.footR]) f[4] = 0; s.hipR = [-.06, 0, 0]; s.spine = [.14, 0, 0]; s.chest = [.1, 0, 0]; s.footL = [0, a, z, 0, 0]; s.footR = [0, a, z - .03, 0, 0]; s.kneeL = [.32, .6, 1]; s.kneeR = [-.32, .6, 1]; sitAs(s, d, t, seed, id, warm); } break;
     }
-    case 'sit_ground': {
-      s.plant = false; s.hips = [0, .10 * k, -.1]; s.hipR = [-.12, 0, 0]; s.spine = [.26, 0, sh * .02]; s.chest = [.2, 0, 0]; s.head = [-.22, 0, 0];
-      s.footL = [-.05 * k, a, .36 * k, .25, -.5]; s.footR = [.1 * k, a, .24 * k, .3, .7]; s.kneeL = [1, .75, .3]; s.kneeR = [-1, .6, .3];
-      s.L = hand(1, [-.05, .07, .03], [1, -.4, -.5], [.4, -.3, .1], .4); s.R = hand(1, [-.06, .07, .0], [1, -.4, -.5], [.4, .3, 0], .4); if (id === 'mary') { s.footL[2] = .27 * k; s.footR[2] = .19 * k; s.hipR[0] = .02; s.spine[0] = .34; s.chest[0] = .24; s.head = [-.2, 0, .07]; s.look = [.8, .5]; } break;
+    case 'sit_ground': {                               // back on the heels, knees apart under the robe, hands at rest on the lap: the cloth lies over the thighs and hides the feet
+      const br = Math.sin(t * .37 + seed * 5), y = (seed * 5.1 % 1 > .5 ? 1 : -1) * .10; s.plant = false; s.hips = [sh * .012, .215 * k, -.13 * k]; s.hipR = [.04, y, sh * .02]; s.spine = [.10 + br * .010, -y * .5, -sh * .02]; s.chest = [.07 + br * .012, -y * .3, 0]; s.head = [.02, 0, sh * .03];
+      s.footL = [.085 * k, .07 * k, -.22 * k, 1.5, .25]; s.footR = [-.085 * k, .07 * k, -.22 * k, 1.5, -.25]; s.kneeL = [.42, .1, 1]; s.kneeR = [-.42, .1, 1];
+      s.kneeL = [.30, .1, 1]; s.kneeR = [-.30, .1, 1]; s.L = hand(2, [.055, .335 * k + br * .002, .185], [1, -.5, -.5], [.2, -.55, .1], .4); s.R = hand(2, [.035, .365 * k + br * .002, .205], [1, -.5, -.5], [.2, .55, .1], .42); if (id === 'mary') { s.spine[0]! += .05; s.head = [.05, 0, .06]; s.look = [.9, .7]; } break;
     }
     case 'work': case 'kneel': {
       const w1 = p === 'work'; s.plant = false; s.hips = [0, .30 * k, -.095 * k]; s.hipR = [.1 + (w1 ? .22 : 0), 0, 0]; const at = id === 'mary' && !w1; s.spine = [.08 + (w1 ? .2 : 0), 0, 0]; s.chest = [.06 + (w1 ? .15 : 0), 0, 0]; s.head = [w1 ? .1 : .04, 0, 0];

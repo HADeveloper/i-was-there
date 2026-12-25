@@ -14,9 +14,10 @@ export interface Town extends Part {
   solids: Solid[]; floors: Floor2[]; places: Record<string, { pos: [number, number, number]; yaw: number }>;
   doors: Record<string, { set(open: number): void; pos: THREE.Vector3 }>; lamps: Record<string, { set(level: number): void }>; setTime(t: Time): void;
   /** everything within sight of a doorstep there */ need?(x: number, z: number): Promise<void>; /** all that is still to come, one thing after another, or only the distant view of the town */ rest?(far?: boolean): Promise<void>;
+  /** fetches a village of its own ('capernaum') and raises it */ visit?(place: string): Promise<void>; /** set by the world: new walls and floors that came after the start */ grow?(solids: Solid[], floors: Floor2[]): void;
 }
 /** What one moment of a story needs: `animal:donkey`, `prop:waterskin`, who is there, and where you stand. */
-export interface Needs { things: string[]; people: string[]; at: [number, number][]; time?: Time }
+export interface Needs { /** a story from before the town was built */ old?: boolean; things: string[]; people: string[]; at: [number, number][]; time?: Time }
 /** What each part's create function is given. */
 /** base: where the site's files start; use `${ctx.base}world/land/...`. */
 export interface Ctx { renderer: THREE.WebGLRenderer; quality: Quality; lights: Lights; base: string; /** the moment the story opens on, all else may follow; without it everything is loaded first */ first?: Needs }

@@ -1,0 +1,63 @@
+{
+ "id": "gideon_men",
+ "cast": {
+  "gideon": {
+   "look": "an Israelite farmer of about thirty-eight, lean worried brown face, short dark beard with a little grey, deep-set dark eyes, a faded indigo cloth wound round his head, undyed wool tunic and a fringed brown cloak"
+  },
+  "jezer": {
+   "look": "a huge heavy-shouldered Israelite farmer of about fifty, broad brown face, broken nose, wild bushy black-and-grey beard, thick bushy black-and-grey hair, bare head, a goat-hair vest over a madder-red wool tunic"
+  },
+  "dreamer": {
+   "look": "a thin desert nomad of about thirty, hollow cheeks, dark brown sun-dried face, small short black beard, a dark brown cloth wound round his head, a dark striped wool robe"
+  },
+  "friend": {
+   "look": "a heavyset desert nomad of about forty-five, broad dark brown face, long black beard, a dark red cloth wound round his head, a dark wool robe"
+  }
+ },
+ "shots": {
+  "gideon_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an Israelite farmer of about thirty-eight, lean worried brown face, short dark beard with a little grey, deep-set dark eyes, a faded indigo cloth wound round his head, undyed wool tunic and a fringed brown cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "gideon"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jezer_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a huge heavy-shouldered Israelite farmer of about fifty, broad brown face, broken nose, wild bushy black-and-grey beard, thick bushy black-and-grey hair, bare head, a goat-hair vest over a madder-red wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jezer"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "dreamer_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a thin desert nomad of about thirty, hollow cheeks, dark brown sun-dried face, small short black beard, a dark brown cloth wound round his head, a dark striped wool robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "dreamer"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "friend_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a heavyset desert nomad of about forty-five, broad dark brown face, long black beard, a dark red cloth wound round his head, a dark wool robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. Neutral calm face, mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "friend"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}
