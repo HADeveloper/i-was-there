@@ -58,10 +58,10 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
     return o;
   }
-  /** A wooden tablet with wax, and the point that writes on it. */
+  /** A small wooden tablet, rubbed pale, and the reed that writes on it. */
   function tool(what: 'tablet' | 'stylus') {
-    const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: .8 }), wax = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .45 }), box = (w: number, h: number, l: number, x: number, y: number, z: number, m: THREE.Material) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
-    if (what === 'stylus') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0032, .0012, .13, 8), new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: .5, metalness: .4 })); s.rotation.set(.5, 0, .2); s.position.set(0, -.02, .01); g.add(s); return g; }
+    const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xa88f6c, roughness: .85 }), wax = new THREE.MeshStandardMaterial({ color: 0xb8a888, roughness: .8 }), box = (w: number, h: number, l: number, x: number, y: number, z: number, m: THREE.Material) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
+    if (what === 'stylus') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0032, .0012, .13, 8), new THREE.MeshStandardMaterial({ color: 0x8a7040, roughness: .8 })); s.rotation.set(.5, 0, .2); s.position.set(0, -.02, .01); g.add(s); return g; }
     box(.21, .008, .15, 0, .004, 0, wood); box(.18, .002, .12, 0, .0086, 0, wax); for (const k of [-1, 1]) { box(.21, .006, .015, 0, .011, k * .0675, wood); box(.015, .006, .15, k * .0975, .011, 0, wood); } return g;
   }
   let warmT = 0;
