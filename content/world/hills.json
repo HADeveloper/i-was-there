@@ -49,7 +49,7 @@
    "you": {"at": "naz_you", "face": "naz_mary"},
    "carry": null,
    "crouch": 0,
-   "cast": {"mary": {"at": "naz_mary", "pose": "stand", "face": "naz_angel"}, "angel": {"at": "naz_angel", "face": "naz_mary", "light": 1}}
+   "cast": {"mary": {"at": "naz_mary", "pose": "stand", "face": "naz_angel"}, "angel": {"at": "naz_angel", "face": "naz_mary", "light": 0.45}}
   },
   "mary_close": {"carry": null},
   "road": {
