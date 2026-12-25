@@ -58,10 +58,11 @@ function drop() { if (!act) return; act.gone = true; act.one?.d.stop(); act.one?
 const nextUp = () => { const b = books.find(b => b.ready), p = b?.parts?.filter(p => p.ready); return p ? (p.find(p => !save.done[p.id]) ?? p[0])?.id : b?.id; };
 let sharp = 0, calm = 0, patience = 4, tried = false; const beats: number[] = [];
 /** Trades sharpness for smoothness when a computer can't keep up, and gives it back when it can. A few hitches (a chapter loading) are not a slow computer, so it goes by the middle frame.
+ * A phone starts soft and climbs while it stays smooth.
  * A 60 Hz screen never shows a frame in under 16.7 ms, so holding that pace for a while is the sign to try a sharper picture; each try that fails doubles the wait for the next. */
 function pace(dt: number) {
   if (r.xr.isPresenting) return; beats.push(dt); if (beats.length < 45) return; const ms = beats.sort((a, b) => a - b)[22] * 1000; beats.length = 0;
-  const top = Math.min(devicePixelRatio, most), start = Math.min(top, small ? 1.1 : 1.5); sharp ||= start; let want = sharp;
+  const top = Math.min(devicePixelRatio, small ? 1.6 : most), start = top; sharp ||= Math.min(top, small ? 1.25 : 1.5); let want = sharp;
   if (ms > 24 || tried && ms > 18) { want = Math.max(.6, sharp - .15); if (tried) patience = Math.min(64, patience * 2); calm = 0; }
   else if (ms < 15) want = Math.min(top, sharp + .1); else if (ms < 18 && sharp < start) { if (++calm >= patience) { want = Math.min(start, sharp + .15); calm = 0; } } else calm = 0;
   tried = want > sharp;

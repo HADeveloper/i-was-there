@@ -18,8 +18,19 @@ void main(){ vec3 p = posAt(v); float z = -p.z; if (z > 120.) { gl_FragColor = v
 const soften = `uniform sampler2D tA; uniform vec2 dir; varying vec2 v; void main(){ vec2 c = texture2D(tA, v).xy; float s = c.x, w = 1.; for (int i = 1; i <= 3; i++) for (int k = -1; k <= 1; k += 2) { vec2 q = texture2D(tA, v + dir*float(i*k)).xy; float g = exp(-float(i*i)*.12)*exp(-abs(q.y - c.y)*12./(.4 + c.y*.25)); s += q.x*g; w += g; } gl_FragColor = vec4(s/w, c.y, 0., 1.); }`;
 const down = `uniform sampler2D tA; uniform vec2 px; uniform float cut; varying vec2 v; vec3 g(vec2 o){ vec3 c = texture2D(tA, v + o*px).rgb; if (!(min(c.r, min(c.g, c.b)) >= 0.)) c = vec3(0.); c = min(c, vec3(24.)); return cut > 0. ? c*smoothstep(cut*.5, cut*1.6, max(c.r, max(c.g, c.b))) : c; } void main(){ gl_FragColor = vec4((g(vec2(0.))*4. + g(vec2(-1.)) + g(vec2(1.)) + g(vec2(1., -1.)) + g(vec2(-1., 1.)))/8., 1.); }`;
 const up = `uniform sampler2D tA; uniform vec2 px; varying vec2 v; vec3 g(float x, float y){ return texture2D(tA, v + vec2(x, y)*px).rgb; } void main(){ gl_FragColor = vec4((g(-2.,0.) + g(2.,0.) + g(0.,2.) + g(0.,-2.) + (g(-1.,1.) + g(1.,1.) + g(-1.,-1.) + g(1.,-1.))*2.)/12., 1.); }`;
+// Phones draw without extra samples; there the stair-steps along edges are smoothed here instead, after T. Lottes' FXAA.
+const edges = `uniform vec2 px; float lum(vec3 c){ float l = dot(max(c, vec3(0.)), vec3(.2126, .7152, .0722)); return sqrt(l/(.18 + l)); }
+vec3 smooth3(vec2 u){ vec3 m = texture2D(tC, u).rgb; float a = lum(texture2D(tC, u - px).rgb), b = lum(texture2D(tC, u + vec2(px.x, -px.y)).rgb), c = lum(texture2D(tC, u + vec2(-px.x, px.y)).rgb), d = lum(texture2D(tC, u + px).rgb), e = lum(m);
+ float lo = min(e, min(min(a, b), min(c, d))), hi = max(e, max(max(a, b), max(c, d))); if (hi - lo < max(.03, hi*.1)) return m;
+ vec2 g = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); g = clamp(g/(min(abs(g.x), abs(g.y)) + max((a + b + c + d)*.03, .008)), -8., 8.)*px;
+ vec3 p = .5*(texture2D(tC, u - g/6.).rgb + texture2D(tC, u + g/6.).rgb), q = p*.5 + .25*(texture2D(tC, u - g*.5).rgb + texture2D(tC, u + g*.5).rgb); float l = lum(q); return l < lo || l > hi ? p : q; }`;
 const final = `uniform sampler2D tC, tA, tB; uniform float ao, glow, night, t, veil, grain; uniform vec3 veilC; varying vec2 v;
-void main(){ vec3 c = texture2D(tC, v).rgb; if (!(min(c.r, min(c.g, c.b)) >= 0.)) c = vec3(0.); float o = mix(1., texture2D(tA, v).x, ao), L0 = dot(c, vec3(.2126, .7152, .0722)); o = mix(o, 1., smoothstep(1., 4., L0)*.7); c *= mix(vec3(o*o*.4 + o*.6), vec3(o), .5);
+#ifdef SMOOTH
+${edges}
+#else
+#define smooth3(u) texture2D(tC, u).rgb
+#endif
+void main(){ vec3 c = smooth3(v); if (!(min(c.r, min(c.g, c.b)) >= 0.)) c = vec3(0.); float o = mix(1., texture2D(tA, v).x, ao), L0 = dot(c, vec3(.2126, .7152, .0722)); o = mix(o, 1., smoothstep(1., 4., L0)*.7); c *= mix(vec3(o*o*.4 + o*.6), vec3(o), .5);
  c += texture2D(tB, v).rgb*glow; float L = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, L*vec3(.62, .86, 1.32), night*.72*(1. - smoothstep(.004, .11, L)));
  vec2 d = (v - .5)*vec2(1.1, 1.); c *= 1. - dot(d, d)*.42; gl_FragColor = vec4(c, 1.);
  #include <tonemapping_fragment>
@@ -33,7 +44,7 @@ export class Lens {
   night = 0;
   constructor(private r: THREE.WebGLRenderer, private quality: Quality) {
     const mk = (fragmentShader: string, u: Record<string, unknown>, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader, uniforms: Object.fromEntries(Object.entries(u).map(([k, value]) => [k, { value }])), depthTest: false, depthWrite: false, toneMapped: false, ...o }), V = () => new THREE.Vector2();
-    this.m = { occl: mk(occl, { tD: null, px: V(), nf: V(), ip: new THREE.Matrix4(), t: 0, proj: V() }), soften: mk(soften, { tA: null, dir: V() }), down: mk(down, { tA: null, px: V(), cut: 0 }), up: mk(up, { tA: null, px: V() }, { blending: THREE.AdditiveBlending }), final: mk(final, { tC: null, tA: null, tB: null, ao: .85, glow: .06, night: 0, t: 0, veil: 0, veilC: new THREE.Color(0), grain: .016 }, { toneMapped: true }) };
+    this.m = { occl: mk(occl, { tD: null, px: V(), nf: V(), ip: new THREE.Matrix4(), t: 0, proj: V() }), soften: mk(soften, { tA: null, dir: V() }), down: mk(down, { tA: null, px: V(), cut: 0 }), up: mk(up, { tA: null, px: V() }, { blending: THREE.AdditiveBlending }), final: mk(final, { tC: null, tA: null, tB: null, px: V(), ao: .85, glow: .06, night: 0, t: 0, veil: 0, veilC: new THREE.Color(0), grain: .016 }, { toneMapped: true, defines: quality === 'low' ? { SMOOTH: 1 } : {} }) };
     this.quad.frustumCulled = false; this.sc.add(this.quad); this.white.needsUpdate = true;
   }
   private fit() {
@@ -53,7 +64,7 @@ export class Lens {
     if (!low) { const p = V(1 / this.a.width, 1 / this.a.height); this.pass(M.occl, this.a, { tD: this.main.depthTexture, px: V(1 / this.w, 1 / this.h), nf: V(cam.near, cam.far), ip: cam.projectionMatrixInverse, proj: V(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]) }); this.pass(M.soften, this.b, { tA: this.a.texture, dir: V(p.x, 0) }); this.pass(M.soften, this.a, { tA: this.b.texture, dir: V(0, p.y) }); }
     let src: THREE.Texture = this.main.texture, sw = this.w, sh = this.h; this.mips.forEach((q, i) => { this.pass(M.down, q, { tA: src, px: V(1 / sw, 1 / sh), cut: i ? 0 : .9 }); src = q.texture; sw = q.width; sh = q.height; });
     for (let i = this.mips.length - 1; i > 0; i--) { const q = this.mips[i]; this.pass(M.up, this.mips[i - 1], { tA: q.texture, px: V(.5 / q.width, .5 / q.height) }); }
-    this.pass(M.final, null, { tC: this.main.texture, tA: low ? this.white : this.a.texture, tB: this.mips[0].texture, night: this.night, t, veil, veilC }); r.autoClear = auto; this.last = { calls, tris };
+    this.pass(M.final, null, { tC: this.main.texture, tA: low ? this.white : this.a.texture, tB: this.mips[0].texture, px: V(1 / this.w, 1 / this.h), night: this.night, t, veil, veilC }); r.autoClear = auto; this.last = { calls, tris };
   }
   last = { calls: 0, tris: 0 };
 }
