@@ -37,13 +37,16 @@ export class World {
   private setup() { const r = this.r; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = true; r.autoClear = true; r.setRenderTarget(null); }
   /** Call when coming back from the library, which draws with other settings. */
   enter() { this.setup(); this.ctl.start(); }
-  leave() { this.ctl.stop(); if (this.quality === 'low') this.unload(); }
+  leave() { this.ctl.stop(); if (this.quality === 'low') this.unload([...this.met.splice(0), this.town.group]); }
   /** Everyone who has been on since you came in. */
   private met: THREE.Object3D[] = [];
-  private meet(p: People) { const add = p.add.bind(p), crowd = p.crowd?.bind(p); p.add = async (...a) => { const q = await add(...a); this.met.push(q.group); return q; }; if (crowd) p.crowd = (...a) => { const c = crowd(...a); this.met.push(c.group); return c; }; }
-  /** Gives back the graphics memory of a chapter's people when it ends, or a phone would hold every chapter's at once. Anyone who comes back is sent to the graphics chip again. */
-  private unload() {
-    for (const o of this.met.splice(0)) o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isMesh) return; m.geometry.dispose(); m.skeleton?.dispose(); for (const k of [m.material].flat()) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); });
+  private meet(p: People) {
+    const add = p.add.bind(p), crowd = p.crowd?.bind(p), remove = p.remove.bind(p); p.add = async (...a) => { const q = await add(...a); this.met.push(q.group); return q; }; if (crowd) p.crowd = (...a) => { const c = crowd(...a); this.met.push(c.group); return c; };
+    p.remove = q => { remove(q); const i = this.met.indexOf(q.group); if (i >= 0 && this.quality === 'low') this.unload(this.met.splice(i, 1)); };
+  }
+  /** Gives back the graphics memory of people who have left, and of the rooms a chapter went through, or a phone would hold everyone from every chapter at once. What comes back is sent to the graphics chip again. */
+  private unload(who: THREE.Object3D[]) {
+    for (const o of who) o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isMesh) return; m.geometry.dispose(); m.skeleton?.dispose(); for (const k of [m.material].flat()) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); });
   }
   /** 1 is normal sight; more leans in toward what matters. */
   private shove = 0; zoom = 1; private zoomAt = 1; private fov = 62;

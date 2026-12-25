@@ -7,7 +7,7 @@ type Loop = { id: string; g: GainNode; stop: () => void };
 
 export class Sound {
   ctx: AudioContext; private master: GainNode; private bus = {} as Record<Bus, GainNode>; private duck: GainNode; private hall: ConvolverNode;
-  private bufs = new Map<string, Promise<AudioBuffer | null>>(); private musicNow: Loop | null = null; private ambNow = new Map<string, Loop>();
+  private raw = new Map<string, Promise<ArrayBuffer | null>>(); private kept = new Map<string, Promise<AudioBuffer | null>>(); private away = false; private musicNow: Loop | null = null; private ambNow = new Map<string, Loop>();
   private an: AnalyserNode; private anBuf: Float32Array<ArrayBuffer>; private voiceSrc: AudioBufferSourceNode | null = null; private want = '';
   private _vol = 1;
 
@@ -18,35 +18,46 @@ export class Sound {
     for (const b of Object.keys(LEVEL) as Bus[]) { const g = c.createGain(); g.gain.value = LEVEL[b]; g.connect(b === 'music' || b === 'amb' ? this.duck : this.master); this.bus[b] = g; }
     this.an = c.createAnalyser(); this.an.fftSize = 1024; this.anBuf = new Float32Array(1024); this.an.connect(this.bus.voice);
     this.hall = c.createConvolver(); this.hall.buffer = this.impulse(2.8); const hg = c.createGain(); hg.gain.value = .9; this.hall.connect(hg); hg.connect(this.master);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else c.resume(); });
+    // Quiet while you are in another app, and back when you return; an iPhone may only allow that at your next touch.
+    const back = () => { c.resume().then(() => { this.away = false; }).catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (this.away) back(); } else if (this.away || c.state !== 'suspended') { this.away = true; c.suspend().catch(() => {}); } });
+    addEventListener('pointerup', () => { if (this.away || (c.state as string) === 'interrupted') back(); }, true);
   }
   private impulse(s: number) {
     const n = Math.floor(this.ctx.sampleRate * s), b = this.ctx.createBuffer(2, n, this.ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.5 - .4 * t); d[i] = lp * Math.pow(1 - t, 3.2) * .5; } }
     return b;
   }
-  unlock() { return this.ctx.resume().catch(() => {}); }
+  unlock() {
+    // An iPhone's silent switch mutes web sound unless the page says it is there to be listened to, as a video is.
+    const n = navigator as unknown as { audioSession?: { type: string } }; try { if (n.audioSession) n.audioSession.type = 'playback'; } catch { /* older phones */ }
+    return this.ctx.resume().catch(() => {});
+  }
   set volume(v: number) { this._vol = v; this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
   get volume() { return this._vol; }
 
-  load(url: string): Promise<AudioBuffer | null> {
-    let p = this.bufs.get(url);
-    if (!p) {
-      p = fetch(url).then(r => { if (!r.ok || !/audio|octet|mpeg/.test(r.headers.get('content-type') || 'audio')) throw 0; return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b)).catch(() => null);
-      this.bufs.set(url, p);
-    }
+  // Unpacked sound is some twenty times its file, and a phone that runs out of memory drops the page. So only the next few
+  // lines are unpacked ahead; a line, a tune or a place is let go when it ends, and only the short sounds are kept.
+  /** Fetches a sound ahead of time. */
+  load(url: string): Promise<ArrayBuffer | null> {
+    let p = this.raw.get(url);
+    if (!p) { p = fetch(url).then(r => { if (!r.ok || !/audio|octet|mpeg/.test(r.headers.get('content-type') || 'audio')) throw 0; return r.arrayBuffer(); }).catch(() => { this.raw.delete(url); return null; }); this.raw.set(url, p); }
     return p;
   }
-  forget(prefix: string) { for (const k of this.bufs.keys()) if (k.startsWith(prefix)) this.bufs.delete(k); }
+  private soon = new Map<string, Promise<AudioBuffer | null>>();
+  /** Unpacks a line that is about to be spoken, so it starts at once. */
+  ready(url: string) { const p = this.soon.get(url) ?? this.unpack(url); this.soon.delete(url); this.soon.set(url, p); for (const k of this.soon.keys()) { if (this.soon.size <= 5) break; this.soon.delete(k); } }
+  private open(url: string) { const p = this.soon.get(url); this.soon.delete(url); return p ?? this.unpack(url); }
+  private async unpack(url: string, again = true): Promise<AudioBuffer | null> { const b = await this.load(url); this.raw.delete(url); return b && !b.byteLength && again ? this.unpack(url, false) : b && this.ctx.decodeAudioData(b).catch(() => null); }   // unpacking empties the file's copy, so a second asker fetches its own
 
   /** Speaks a line; resolves when it ends or is stopped. `space` sends it to a large hall (0..1). */
   async voice(url: string, o: { space?: number; many?: boolean; far?: boolean; from?: () => { x: number; y: number; z: number } } = {}): Promise<number> {
-    this.want = url; const b = await this.load(url); if (!b || this.want !== url) return 0;
+    this.want = url; const b = await this.open(url); if (!b || this.want !== url) return 0;
     this.stopVoice(); this.want = url;
     const c = this.ctx, src = c.createBufferSource(); src.buffer = b; const g = c.createGain(); g.gain.value = o.far ? .5 : 1;
     if (o.far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; src.connect(f); f.connect(g); } else src.connect(g);
     let follow = 0; if (o.from) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 2.6; p.rolloffFactor = .55; const mv = () => { const q = o.from!(); p.positionX.value = q.x; p.positionY.value = q.y; p.positionZ.value = q.z; }; mv(); follow = window.setInterval(mv, 60); const m = c.createGain(); m.gain.value = 0; g.connect(this.an); this.an.disconnect(); this.an.connect(m); m.connect(this.bus.voice); g.connect(p); p.connect(this.bus.voice); } else { g.connect(this.an); this.an.disconnect(); this.an.connect(this.bus.voice); }
-    src.addEventListener('ended', () => clearInterval(follow));
+    src.addEventListener('ended', () => { clearInterval(follow); g.disconnect(); });
     if (o.space || o.far) { const s = c.createGain(); s.gain.value = o.space || .5; g.connect(s); s.connect(this.hall); }
     if (o.many) for (let i = 0; i < 7; i++) { const e = c.createBufferSource(); e.buffer = b; e.playbackRate.value = .93 + i * .023; const eg = c.createGain(), p = c.createStereoPanner(); eg.gain.value = .22; p.pan.value = i / 3 - 1; e.connect(eg); eg.connect(p); p.connect(this.master); p.connect(this.hall); e.start(c.currentTime + .02 + Math.random() * .11); src.addEventListener('ended', () => { try { e.stop(c.currentTime + .6); } catch { /* already over */ } }); }
     this.voiceSrc = src; this.duck.gain.setTargetAtTime(.42, c.currentTime, .12); src.start();
@@ -59,12 +70,12 @@ export class Sound {
   mouth() { if (!this.voiceSrc) return 0; this.an.getFloatTimeDomainData(this.anBuf); let s = 0; for (const v of this.anBuf) s += v * v; return Math.min(1, Math.max(0, Math.sqrt(s / this.anBuf.length) * 6.5 - .06)); }
 
   async sfx(id: string, gain = 1, rate = 1) {
-    const b = await this.load(`audio/sfx/${id}.mp3`); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06);
+    const url = `audio/sfx/${id}.mp3`; let p = this.kept.get(url); if (!p) this.kept.set(url, p = this.open(url)); const b = await p; if (!b) { this.kept.delete(url); return; } const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (.97 + Math.random() * .06);
     const g = this.ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(this.bus.sfx); s.start(); return b.duration;
   }
   /** A bed that loops without a seam: each pass overlaps the last by `x` seconds. */
   private async loop(url: string, id: string, bus: Bus, gain: number, fade: number): Promise<Loop | null> {
-    const b = await this.load(url); if (!b) return null; const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.bus[bus]); g.gain.setTargetAtTime(gain, c.currentTime, fade);
+    const b = await this.open(url); if (!b) return null; const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(this.bus[bus]); g.gain.setTargetAtTime(gain, c.currentTime, fade);
     const x = Math.min(3, b.duration / 4); let next = c.currentTime + .03, on = true, first = true; const live = new Set<AudioBufferSourceNode>();
     const tick = () => { if (!on) return; while (next < c.currentTime + 2) { const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.connect(e); e.connect(g); e.gain.setValueAtTime(first ? 1 : 0, next); e.gain.linearRampToValueAtTime(1, next + (first ? .01 : x)); e.gain.setValueAtTime(1, next + b.duration - x); e.gain.linearRampToValueAtTime(0, next + b.duration); s.start(next); live.add(s); s.onended = () => live.delete(s); next += b.duration - x; first = false; } };
     tick(); const h = setInterval(tick, 500);

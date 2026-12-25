@@ -80,7 +80,7 @@ export class Director {
       this.hud.progress(1); await this.w.fade(1, 1.6); return true;
     } catch (e) { if (e instanceof Stop) return false; throw e; }
   }
-  private preload(i: number) { let n = 0; const eat = (bs: Beat[]) => bs.forEach(b => { if (n++ > 22) return; if (b.a) this.snd.load(b.a); b.options?.forEach(o => eat(o.beats)); b.spots?.forEach(s => eat(s.beats || [])); }); eat(this.S.beats.slice(i, i + 12)); }
+  private preload(i: number) { let n = 0, a = 0; const eat = (bs: Beat[]) => bs.forEach(b => { if (n++ > 22) return; if (b.a) { if (a++ < 4) this.snd.ready(b.a); else this.snd.load(b.a); } b.options?.forEach(o => eat(o.beats)); b.spots?.forEach(s => eat(s.beats || [])); }); eat(this.S.beats.slice(i, i + 12)); }
   private async all(bs?: Beat[]) { for (const b of bs || []) await this.beat(b); }
 
   // The scene -------------------------------------------------------------------------------------------------
