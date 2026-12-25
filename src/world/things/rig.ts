@@ -61,10 +61,13 @@ function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, c
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n if (uCurl > 8.) { float dry = wet > .5 ? .14 : .12; reflectedLight.directSpecular *= dry; reflectedLight.indirectSpecular *= dry; }         // dry hair scatters light, it does not shine
 `)
       .replace('#include <opaque_fragment>', `{ float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.5); outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * .6) * rim * .7 * uWool; float lu = dot(outgoingLight, vec3(.3, .55, .15)); outgoingLight = mix(outgoingLight, lu * normalize(diffuseColor.rgb + .02) * 1.75, .4 * uWool); if (wet > .5) { float sx = normal.x < 0. ? -1. : 1.; outgoingLight += smoothstep(.975, .99, dot(normal, normalize(vec3(sx * .5, .5, .68)))) * (.03 + 7. * reflectedLight.indirectDiffuse); } }\n#include <opaque_fragment>`);
+    if (wool < 0) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vRest, vRestN; varying mat3 vRV; uniform float uCurl; uniform sampler2D tCurl;')      // a light fleece for slow machines: the drawn curls as shade and relief, no layers
+      .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 fl_w = abs(normalize(vRestN)); fl_w *= fl_w * fl_w; fl_w /= fl_w.x + fl_w.y + fl_w.z; vec3 fl_a = texture2D(tCurl, vRest.zy * uCurl).rgb, fl_b = texture2D(tCurl, vRest.xz * uCurl + .37).rgb, fl_c = texture2D(tCurl, vRest.xy * uCurl + .71).rgb; float fl_k = smoothstep(.1, .6, vColor.a), fl_h = dot(fl_w, vec3(fl_a.r, fl_b.r, fl_c.r)); diffuseColor.rgb *= mix(1., .40 + 1.05 * fl_h, fl_k);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = normalize(normal - vRV * (fl_w.x * vec3(0., fl_a.b - .5, fl_a.g - .5) + fl_w.y * vec3(fl_b.g - .5, 0., fl_b.b - .5) + fl_w.z * vec3(fl_c.g - .5, fl_c.b - .5, 0.)) * fl_k * 1.5);`);
     s.fragmentShader = s.fragmentShader.replace('FURCUT', fleece ? 'float cut = smoothstep(vLay * .93 - .03, vLay * .93 + .10, wv.w); if (cut < .08 || vColor.a < .02) discard;' : '');
     if (fleece) s.fragmentShader = s.fragmentShader.replace('FLEECE_', '').replace('#include <common>', '#define FLEECE\n#include <common>').replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n diffuseColor.a = cut; diffuseColor.rgb *= mix(1., .55 + .62 * vLay, min(1., vColor.a * 1.6));`);
   };
-  m.customProgramCacheKey = () => `beast11${depth ? 'd' : ''}${fleece ? 'f' : ''}${wool > 0 ? 'w' : ''}`;
+  m.customProgramCacheKey = () => `beast11${depth ? 'd' : ''}${fleece ? 'f' : ''}${wool > 0 ? 'w' : wool < 0 ? 'l' : ''}`;
 }
 export interface Shape { rest: THREE.Vector3[]; tips: Record<string, THREE.Vector3>; belly: number; geos: THREE.BufferGeometry[] }
 /** Reads the files that tools/world/things/pack.mjs has squeezed. */
