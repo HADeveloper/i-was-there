@@ -13,6 +13,8 @@ const e0 = new THREE.Euler(), m0 = new THREE.Matrix4(), q0 = new Q(), q1 = new Q
 const euler = (p: number, y: number, r: number, out = new Q()) => out.setFromEuler(e0.set(p, y, r, 'YXZ'));
 const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i]! - v) * k);
 const SK = 8;
+/** How friendly a face is at rest. Most people are glad to see a child; Herod is not. */
+const WARM: Record<string, number> = { herod: 0, guard: 0 };
 
 /** Rotation that carries a rest direction and hinge on to new ones. */
 function basis(d: THREE.Vector3, n: THREE.Vector3, out: THREE.Quaternion) {
@@ -283,7 +285,7 @@ export class Rig implements Person {
     if (this.fire && this.seated && this.hushed > 1.4 && ((this.t * .11 + this.seed * 7) % 1) < .74) T = a2.copy(this.fire).clone().setY(this.fire.y - .15);      // the fire holds the eyes; every few seconds they come back to you
     if (!T && cam && (dist < 5 || this.energy > .4) && dist > .1 && this.path === null) T = cam;
     if (!T && this.path && cam && dist < 2.2) T = cam;
-    this.awayT -= dt; if (this.awayT < 0) { this.away = this.away ? 0 : 1; this.awayT = this.away ? .7 + Math.random() * 1.6 : 2.5 + Math.random() * 5; this.awayY = (Math.random() - .5) * 1.1; this.awayP = (Math.random() - .35) * .35; }
+    this.awayT -= dt; if (this.awayT < 0) { this.away = this.away ? 0 : 1; this.awayT = this.away ? .8 + Math.random() * 1.8 : 1.6 + Math.random() * 2.8; this.awayY = (Math.random() - .5) * 1.1; this.awayP = (Math.random() - .35) * .35; }
     let gy = 0, gp = 0, on = 0;
     if (T) {
       const [mx, mz] = this.toModel(T.x, T.z), dy = T.y - (this.y + hp.y + .1); gy = Math.atan2(mx - hp.x, mz - hp.z) - s.hipR[1]! - s.spine[1]! - s.chest[1]!; gp = -Math.atan2(dy, Math.hypot(mx - hp.x, mz - hp.z)); gp -= (s.hipR[0]! + s.spine[0]! + s.chest[0]! + s.head[0]!) * s.look[0]!; on = 1;
@@ -300,9 +302,9 @@ export class Rig implements Person {
   private faceStep(dt: number, ov: ReturnType<Rig['gestures']>, br: number) {
     this.blinkT -= dt; if (this.blinkT < -.24) this.blinkT = 1.6 + Math.random() * 4.2; const b = this.blinkT < 0 ? (this.blinkT > -.08 ? -this.blinkT / .08 : Math.max(0, 1 - (-this.blinkT - .08) / .15)) : 0; this.blink = b;
     const closed = this.cur === 'lie' ? 1 : this.cur === 'shield' || this.cur === 'bow' ? .85 : 0, m = this.say, t = this.t; this.smile = damp(this.smile, ov.smile, 5, dt);
-    const vary = .5 + .5 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2), jaw = clamp(m * (.75 + .35 * vary) + ov.jaw + (this.cur === 'awe' ? .22 : 0), 0, 1), round = clamp(m * 1.3 * Math.max(0, Math.sin(t * 4.1 + Math.sin(t * 1.7) * 3)), 0, 1);
+    const vary = .5 + .5 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2), jaw = clamp(m * (.42 + .24 * vary) + ov.jaw + (this.cur === 'awe' ? .22 : 0), 0, 1), round = clamp(m * 1.3 * Math.max(0, Math.sin(t * 4.1 + Math.sin(t * 1.7) * 3)), 0, 1);
     this.b.get('jaw')!.quaternion.setFromAxisAngle(X, jaw * .2 * (this.faceDrive ? .75 : 1.2));
-    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * .7, 0, 1), blink: Math.max(b, closed), smile: Math.max(this.smile, this.id === 'mary' ? .12 : 0), brow: (this.id === 'mary' ? .14 : 0) + (this.cur === 'awe' ? .8 : 0) + this.energy * (.2 + .25 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
+    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * .7, 0, 1), blink: Math.max(b, closed), smile: this.cur === 'shield' || this.cur === 'bow' ? -.25 : Math.max(this.smile, WARM[this.id] ?? .05), brow: (this.cur === 'awe' ? .6 : 0) + this.energy * (.08 + .14 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
   }
 
   /** Named gestures and the small talk of hands, as places for the hands to be drawn to. */

@@ -77,7 +77,7 @@ def beard(V, F, C, M, B, length, cloth=None, n=200, width=(.010, .017), nr=5, se
         if cloth is not None and k > 1:
             for _ in range(2): cd, ci = cloth[0].query(p, 5); q = np.einsum('ijk,ijk->ij', p[:, None] - cloth[1][ci], cloth[2][ci]).min(1); p = p + cloth[2][ci[:, 0]] * np.where(cd[:, 0] < .05, np.clip(.005 + up - q, 0, .03), 0)[:, None]
         fr = np.c_[p[:, 0] * .6, p[:, 0] * 0, np.full(m, .06)]; Cc.append(p.copy()); ws = np.exp(-(dd[:, :1] / .009) ** 2); Nn.append(unit(nn * ws + unit(fr) * (1.05 - ws)))
-        v = np.c_[-s * .10 * np.ones(m), -np.ones(m), -.35 * side + .10] + jit; v = np.where(lipz[:, None], np.c_[s * (.6 + 1.6 * np.minimum(1, ax / mx)), -.75 + 0 * ax, -.2 * np.ones(m)] + jit * .5, v)
+        v = np.c_[-s * .10 * np.ones(m), -np.ones(m), -.35 * side + .10] + jit; v = np.where(lipz[:, None], np.c_[s * (.9 + 1.5 * np.minimum(1, ax / mx)), -.55 + 0 * ax, -.2 * np.ones(m)] + jit * .5, v)
         free = np.clip(t * 1.6 * long_, 0, 1)[:, None]; pull = np.c_[-(p[:, 0] - cx) * 5. * long_, -np.ones(m), .22 * (1 - t) * long_]; v = v * (1 - free) + pull * free; v = v + nn * (np.where(lipz, .06, .08 + .26 * sm(.012, .035, ln)) * (1 - t))[:, None]; on = (1 - free[:, 0]) * sm(.02, .006, dd[:, 0]); v = v - nn * (np.minimum(0, (v * nn).sum(1)) * on)[:, None]; v = unit(v); T = unit(T * .55 + v) if k else v; S = np.cross(T, nn); p = p + (T + S * (np.cos(k * 1.1 + ph) * .16)[:, None]) * step[:, None]
     Cc, Nn = np.stack(Cc, 1), np.stack(Nn, 1)
     for _ in range(3 if nr > 5 else 1): Cc[:, 1:-1] = Cc[:, 1:-1] * .5 + (Cc[:, :-2] + Cc[:, 2:]) * .25; Cc[:, -1] = Cc[:, -1] * .5 + (2 * Cc[:, -2] - Cc[:, -3]) * .5; Nn[:, 1:-1] = unit(Nn[:, 1:-1] * .5 + (Nn[:, :-2] + Nn[:, 2:]) * .25)

@@ -30,7 +30,7 @@ const STANDS: Record<string, Stand> = {
 /** Resting hands. Beside the shoulder, in arm lengths: x outward (negative is across the body), y up, z forward. rot: bend, sideways, roll of the wrist. */
 const REST: Record<string, [number[], number[], number[], number]> = {
   clasp: [[-.215, -.755, .40], [1, -.35, -.55], [0, -.30, .35], .55], clasped: [[-.205, -.80, .34], [1, -.35, -.55], [0, -.35, .25], .7],
-  grip: [[-.12, -.60, .30], [1, -.45, -.6], [.05, -.1, .35], 1.05], loose: [[.08, -.93, .16], [.35, -.1, -1], [.12, .05, .1], .62], belt: [[-.10, -.58, .30], [1, -.35, -.55], [.15, -.35, .3], .85], hip: [[.10, -.62, .06], [1, -.1, -.45], [.5, -.5, .5], .7], mantle: [[-.28, -.26, .30], [.75, -1, -.2], [-.1, -.1, .5], 1.05],
+  grip: [[-.12, -.60, .30], [1, -.45, -.6], [.05, -.1, .35], 1.05], loose: [[.08, -.93, .16], [.35, -.1, -1], [.12, .05, .1], .62], belt: [[-.10, -.58, .30], [1, -.35, -.55], [.15, -.35, .3], .85], hip: [[.10, -.62, .06], [1, -.1, -.45], [.5, -.5, .5], .7], mantle: [[-.13, -.57, .30], [1, -.40, -.5], [.10, -.32, .35], .80],
   belly: [[-.24, -.62, .33], [.95, -.5, -.4], [-.1, -.1, .35], .3], under: [[-.30, -.72, .36], [.9, -.6, -.35], [.1, -.25, .15], .4], fold: [[-.34, -.62, .40], [.85, -.8, -.25], [0, -.2, .4], .6], wrist: [[-.32, -.66, .37], [.85, -.8, -.25], [0, -.2, .2], .75],
   peace: [[.16, -.16, .46], [.7, -1, -.25], [-.85, .1, -.15], .14], sleeve: [[-.33, -.50, .37], [.85, -.9, -.2], [0, 0, .45], .5], cloth: [[-.22, -.52, .42], [.8, -.8, -.3], [.1, -.2, .2], .95], ring: [[-.20, -.48, .42], [.8, -.8, -.3], [.0, -.1, .5], .7], staff: [[.12, -.34, .55], [.75, -.8, -.4], [0, 0, 0], .95], open: [[.26, -.72, .36], [.5, -.4, -.8], [.05, 0, -.5], .22],
 };
@@ -46,6 +46,8 @@ function atEase(s: Shape, d: Dims, t: number, seed: number, id: string, sh: numb
   if (o.R === 'cloth') { const b = Math.sin(t * 2.1) * Math.max(0, Math.sin(t * .35 + seed)); s.R.at[0]! += b * .05; s.R.at[1]! += b * .02; }        // wiping her hand on her dress, now and then
   turnBody(s, o.turn);
 }
+/** Poses a single story brings along (war/poses.ts). */
+export const MORE: Record<string, (s: Shape, d: Dims, t: number, seed: number) => void> = {};
 /** How each one sits when nobody asks anything of them. `warm` is where the fire is, as an angle from straight ahead (+ to their left), when there is one. */
 function sitAs(s: Shape, d: Dims, t: number, seed: number, id: string, warm: number | null) {
   const k = d.k, br = Math.sin(t * .37 + seed * 5), slow = Math.sin(t * .13 + seed * 9), to = warm === null ? 0 : Math.max(-.62, Math.min(.62, warm)), sg = to < 0 ? -1 : 1;
@@ -66,7 +68,7 @@ function sitAs(s: Shape, d: Dims, t: number, seed: number, id: string, warm: num
     }
     case 'throne': {                                   // back in the seat, weight on one arm of it, a hand near the beard
       foot([.18, .12, 0, .34], [.13, -.09, .06, .12]); s.hipR = [-.14, 0, .05]; s.spine = [.06, .03, .07 + br * .006]; s.chest = [.05, .02, .05]; s.head = [.02, 0, -.09]; s.clav = [.05, 0];
-      const rub = Math.max(0, Math.sin(t * .45 + seed)) * Math.sin(t * 3.1) * .008; s.R = hand(0, [-.24, .02 + rub, .44], [.9, -1, .1], [-.5, .2, .9], 1.0); s.L = hand(2, [.30, .66, .20], [.9, -.2, -.8], [.3, -.1, .1], .45); s.talk = .8; turnBody(s, .17, .5); break;
+      const rub = Math.max(0, Math.sin(t * .45 + seed)) * Math.sin(t * 3.1) * .008; s.R = hand(0, [-.22, -.20 + rub, .42], [.9, -1, .1], [-.5, .2, .9], 1.0); s.L = hand(2, [.30, .66, .20], [.9, -.2, -.8], [.3, -.1, .1], .45); s.talk = .8; turnBody(s, .17, .5); break;
     }
     case 'lap': {                                      // a child in her lap: one arm round, one hand under
       foot([.12, .06, 0, .2], [.10, -.05, .05, .1]); s.spine = [.13 + br * .01, 0, .03]; s.chest = [.10, 0, .04]; s.head = [.02, 0, .09]; s.L = hand(2, [.15, .68 + br * .004, .27], [1, -.5, -.5], [.05, -.5, .5], .4); s.R = hand(2, [.062, .627, .285], [1, -.4, -.6], [.1, -.55, -.8], .3); s.talk = .3; turnBody(s, -.10, .4); break;
@@ -156,5 +158,5 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
       s.L = hand(0, [-.3, -.42, .5], [.8, -.9, -.1], [0, 0, -.5], .45); s.R = hand(0, [-.34, -.58, .48], [.8, -.9, -.1], [0, 0, .5], .5); s.talk = 0; if (id) { const q = STANDS[id]?.turn ?? .3; s.hips = [Math.sign(q) * .035 * k, d.hip - .014 * k, d.hipZ]; s.hipR = [0, 0, Math.sign(q) * .06]; s.spine = [.04, 0, -Math.sign(q) * .07]; turnBody(s, q * .7); } break;
     }
   }
-  void shin; return s;
+  MORE[p]?.(s, d, t, seed); void shin; return s;
 }

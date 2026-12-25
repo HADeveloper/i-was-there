@@ -9,7 +9,7 @@ import { Host } from './host';
 import { glow, type Shine } from './glow';
 import { strands } from './hair';
 import { faceDrive } from './face';
-import { fleece, wear } from './cloth';
+import { fleece, wear, kindly } from './cloth';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Ground } from './ground';
 
@@ -28,6 +28,8 @@ export interface People extends Part {
   /** Optional: ground that also knows rooms, steps and roofs, for walking in the town. */
   setGround(f: (x: number, z: number, y: number) => number): void;
   list: Rig[];
+  /** The hour sets how much light a face is given at the least. */
+  hour(t: string): void;
   cook?: (o: THREE.Object3D) => Promise<void>;
   /** Fetches someone and their shaders ahead of time. */
   ready(id: string): Promise<void>;
@@ -35,7 +37,7 @@ export interface People extends Part {
 const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.BackSide });
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
 
-export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
+export async function createPeople(ctx: Ctx, land: Land): Promise<People> { let kind = .4;
   const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>(), shines = new Set<[Rig, Shine]>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
   const have: Set<string> = new Set(await take(base + 'index.json').then(b => JSON.parse(new TextDecoder().decode(b)) as string[]).catch(() => []));
@@ -50,11 +52,11 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     let shine: Shine | null = null; const u = root.userData as { hem?: number; rad?: [number, number] };
     const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.set(v); }, u.rad ?? [.19, .29]);
     if (wombs[id] && have.has(id)) rig.womb = wombs[id]!; rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
-    o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m, true, id === 'mary' ? .04 : id.startsWith('woman') ? .10 : .17); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const was = m.material as THREE.MeshStandardMaterial, c = was.clone(); c.onBeforeCompile = was.onBeforeCompile; c.customProgramCacheKey = was.customProgramCacheKey; c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m, true, id === 'herod' ? .17 : id === 'angel' ? .10 : id === 'mary' ? .16 : id.startsWith('woman') ? .24 : .30); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const was = m.material as THREE.MeshStandardMaterial, c = was.clone(); c.onBeforeCompile = was.onBeforeCompile; c.customProgramCacheKey = was.customProgramCacheKey; c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
     // the light body throws the shadow for the fine one: a skin nobody sees, on the same bones
-    let ghost: THREE.SkinnedMesh | null = null; if (id !== 'angel') { let f: THREE.SkinnedMesh | null = null, any = false; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { any = true; if (m.name === 'far') f = m; } }); const F = f as THREE.SkinnedMesh | null; if (F) { ghost = new THREE.SkinnedMesh(F.geometry, unseen); ghost.name = 'ghost'; ghost.bind(F.skeleton, F.bindMatrix); ghost.castShadow = true; ghost.boundingSphere = F.boundingSphere; F.parent!.add(ghost); } else if (any) o.traverse(m => { if (m instanceof THREE.SkinnedMesh) m.castShadow = true; }); }
+    let ghost: THREE.SkinnedMesh | null = null; const light = id.endsWith('_l'); if (id !== 'angel') { let f: THREE.SkinnedMesh | null = null, any = false; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { any = true; if (m.name === 'far' && !light) f = m; } }); const F = f as THREE.SkinnedMesh | null; if (F) { ghost = new THREE.SkinnedMesh(F.geometry, unseen); ghost.name = 'ghost'; ghost.bind(F.skeleton, F.bindMatrix); ghost.castShadow = true; ghost.boundingSphere = F.boundingSphere; F.parent!.add(ghost); } else if (any) o.traverse(m => { if (m instanceof THREE.SkinnedMesh) m.castShadow = true; }); }
     if (id === 'angel') { shine = glow(o, () => rig, !have.has('angel')); shines.add([rig, shine]); }
-    const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur' || m.name === 'hair') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
+    const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur' || m.name === 'hair') near.push(m); if (m.name === 'far' && !light) { far.push(m); m.visible = false; } });
     if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); if (ghost) ghost.visible = !f; } }; }
     rig.bring = what => what === 'babe' ? newborn() : tool(what);
     if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }
@@ -80,6 +82,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       return r;
     },
     babe: newborn,
+    hour(t) { kind = { day: 1.15, dawn: 1.0, dusk: .62, predawn: .42, night: .40, glory: .5, dark: .46 }[t] ?? .5; },
     host(level) { host.set(level); }, setGround(f) { ground = f; },
     remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); for (const s of shines) if (s[0] === p) shines.delete(s); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
     crowd(where) {
@@ -89,7 +92,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       spots.forEach(async (s, i) => { const r = await make(s.id ?? EXTRAS[i % EXTRAS.length]!, s.at, s.yaw, s.y, s.tint ?? cloth[(i * 5 + 1) % cloth.length]); if (gone) { grounds.get(r)?.dispose(); grounds.delete(r); return; } if (s.pose) r.pose(s.pose, 0); all.push(r); g.add(r.group); });
       group.add(g); return { group: g, update(dt, t, cam) { for (const r of all) r.update(dt, t, cam); }, dispose() { gone = true; for (const r of all) { grounds.get(r)?.dispose(); grounds.delete(r); } g.removeFromParent(); } };
     },
-    update(dt, t, cam) { host.update(dt, t, cam); if ((warmT -= dt) < 0) { warmT = .8; const ls = (ctx.lights as unknown as { group?: THREE.Object3D }).group?.children ?? []; for (const r of list) { const p = r.group.position; let best: THREE.PointLight | null = null, v = 0; for (const o of ls) { const l = o as THREE.PointLight; if (!l.isPointLight || l.intensity < 3 || l.position.y - p.y > 1.1) continue; const d = l.position.distanceTo(p); if (d < 4.2 && l.intensity / (1 + d * d) > v) { v = l.intensity / (1 + d * d); best = l; } } if (best) (r.fire ??= new THREE.Vector3()).copy(best.position); else r.fire = null; } } for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
+    update(dt, t, cam) { host.update(dt, t, cam); kindly.value += (kind - kindly.value) * Math.min(1, dt * 2); if ((warmT -= dt) < 0) { warmT = .8; const ls = (ctx.lights as unknown as { group?: THREE.Object3D }).group?.children ?? []; for (const r of list) { const p = r.group.position; let best: THREE.PointLight | null = null, v = 0; for (const o of ls) { const l = o as THREE.PointLight; if (!l.isPointLight || l.intensity < 3 || l.position.y - p.y > 1.1) continue; const d = l.position.distanceTo(p); if (d < 4.2 && l.intensity / (1 + d * d) > v) { v = l.intensity / (1 + d * d); best = l; } } if (best) (r.fire ??= new THREE.Vector3()).copy(best.position); else r.fire = null; } } for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
     dispose() { group.removeFromParent(); },
   };
   return people;

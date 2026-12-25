@@ -68,7 +68,7 @@ export class World {
   }
   placeYaw(place: string) { const a = (layout.anchors as Record<string, { yaw: number }>)[place]; return a ? a.yaw * Math.PI / 180 : this.town.places[place]?.yaw ?? 0; }
   road(id: string): [number, number][] { const back = id.startsWith('-'), r = layout.roads.find(r => r.id === id.replace('-', ''))!, p = r.pts.map(q => [q[0], q[1]] as [number, number]); return back ? p.reverse() : p; }
-  setTime(t: Time, s = 0) { if (t === this.time && s) return; this.time = t; this.land.setTime(t, s); this.town.setTime(t); }
+  setTime(t: Time, s = 0) { if (t === this.time && s) return; this.time = t; this.land.setTime(t, s); this.town.setTime(t); (this.people as { hour?(t: string): void } | undefined)?.hour?.(t); }
 
   // You -----------------------------------------------------------------------------------------------------
   /** The trailer's camera: takes the eyes over, used only by tools/film.mjs. */
