@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EARTH, shared } from '../land/ground';
+import { blind, round, SAME, townFile } from '../ahead';
+import { picture, take } from '../fetch';
 import type { Ctx, Floor2, Land, Light, Solid, Time, Town } from '../types';
 
 // The town is built and baked by tools/world/town (Python). Here it is loaded, lit and given its doors.
-type Rec = { chunk: string; mat: string; n: number; i: number; big: boolean; org: number[]; scale: number; uv: number; lamps: string[]; lod: number[]; box: number[][]; o: [number, number][] };
-type Data = { v: string; bytes: number; indmax: number; parts: Rec[]; rooms: Record<string, number[]>; solids: Solid[]; floors: Floor2[]; places: Town['places']; lamps: Record<string, { pos?: [number, number, number]; watts?: number; range?: number; fill?: number[]; group?: string[] }>;
+type Rec = { /** the pack it comes in, once tools/world/town/split.mjs has cut the town */ p?: string; chunk: string; mat: string; n: number; i: number; big: boolean; org: number[]; scale: number; uv: number; lamps: string[]; lod: number[]; box: number[][]; o: [number, number][] };
+type Cut = { far: Rec[]; packs: Record<string, { bytes: number; v: string }> };
+type Data = { cut?: Cut; v: string; bytes: number; indmax: number; parts: Rec[]; rooms: Record<string, number[]>; solids: Solid[]; floors: Floor2[]; places: Town['places']; lamps: Record<string, { pos?: [number, number, number]; watts?: number; range?: number; fill?: number[]; group?: string[] }>;
   doors: Record<string, { pos: number[]; hinge: number[]; yaw: number; swing: number; start: number; solid: { x: number; z: number; w: number; d: number; yaw: number; y0: number; y1: number } }> };
 const LOOK: Record<string, { rough?: number; metal?: number; bump?: number; side?: THREE.Side; color?: number }> = { straw: { side: THREE.DoubleSide, bump: .8 }, weave: { side: THREE.DoubleSide }, bronze: { metal: .85, rough: .40, bump: .25, color: 0xd9a55c }, ashlar: { bump: .8 }, limestone: { bump: .6 }, rubble: { bump: .55 }, fresco: { bump: .6 }, plaster: { bump: .8 } };
-const SAME: Record<string, string> = { bronze: 'limestone', ashlar: 'limestone' };
 const GLOW: Record<Time, number> = { night: 1, glory: 1, predawn: .8, dawn: .25, day: 0, dusk: 1, dark: 1 };
 /** Rooms you can only see from close by, and which house they are in. */
 const NEAR: Record<string, number> = { r_guest: 34, r_upper: 34, r_star: 30, r_hills: 34, r_hall: 60, r_priv: 30, r_naz1: 30, r_naz2: 30 };
@@ -32,13 +34,12 @@ const unzip = async (b: ArrayBuffer) => { const h = new Uint8Array(b, 0, 2); ret
 const casts = (r: Rec) => r.mat !== 'glow' && r.mat !== 'ground' && r.mat !== 'dark' && !(r.chunk.startsWith('lane_') && r.mat !== 'straw');
 
 export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
-  const base = `${ctx.base}world/town/`; let D!: Data, buf!: ArrayBuffer;
-  for (let n = 0; ; n++) {      // the two files belong together; if a new build landed between the two reads, read again
-    D = await fetch(base + 'town.json', { cache: 'no-cache' }).then(r => r.json() as Promise<Data>); buf = await unzip(await fetch(`${base}town.bin.gz?v=${D.v}`).then(r => r.arrayBuffer())); if (buf.byteLength === D.bytes || n > 3) break; await new Promise(r => setTimeout(r, 500));
+  const base = `${ctx.base}world/town/`; let D!: Data, first: ArrayBuffer | null = null; const get = (n: string) => take(`${base}${n}.bin.gz?v=${D.cut ? D.cut.packs[n].v : D.v}`).then(unzip);
+  for (let n = 0; ; n++) {      // the list and its files belong together; if a new build landed between the two reads, read again
+    D = await townFile(n > 0) as unknown as Data; if (D.cut && ctx.first && blind(D as never, ctx.first, ctx.quality === 'low')) break; first = await get(D.cut ? 'far' : 'town'); if (first.byteLength === (D.cut ? D.cut.packs.far.bytes : D.bytes) || n > 3) break; await new Promise(r => setTimeout(r, 500));
   }
-  await MeshoptDecoder.ready;
-  const low = ctx.quality === 'low', group = new THREE.Group(); group.name = 'town'; const mgr = new THREE.TextureLoader(), wait: Promise<unknown>[] = [], tex = new Map<string, THREE.Texture>();
-  const load = (f: string, srgb: boolean) => { let t = tex.get(f); if (!t) { t = new THREE.Texture(); const T = t; wait.push(mgr.loadAsync(base + f).then(q => { T.image = q.image; T.needsUpdate = true; })); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.anisotropy = low ? 2 : 8; if (srgb) T.colorSpace = THREE.SRGBColorSpace; tex.set(f, T); } return t; };
+  const low = ctx.quality === 'low', group = new THREE.Group(); group.name = 'town'; const wait: Promise<unknown>[] = [], tex = new Map<string, THREE.Texture>();
+  const load = (f: string, srgb: boolean) => { let t = tex.get(f); if (!t) { t = new THREE.Texture(); const T = t; wait.push(picture(base + f).then(q => { T.image = q.image; T.needsUpdate = true; })); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.anisotropy = low ? 2 : 8; if (srgb) T.colorSpace = THREE.SRGBColorSpace; tex.set(f, T); } return t; };
 
   // ---- light: real lamps share the game's pool; their shadows on walls are baked (one byte per lamp per vertex)
   const lights: Record<string, Light> = {}, lampPos: Record<string, THREE.Vector3> = {}, fillPos: Record<string, THREE.Vector3> = {}, level: Record<string, number> = {}, lampSet: Record<string, (v: number) => void> = {}, flames: { m: THREE.Mesh; id: string; seed: number }[] = [];
@@ -84,8 +85,8 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     m.customProgramCacheKey = () => 'town13' + soil + wall + !!m.map + room + (r.mat === 'dark') + (r.mat === 'bronze' || r.mat === 'marble' || r.mat === 'mosaic'); mats.set(key, m); return m;
   }
   // ---- geometry. Streets are one batch per material with three levels of detail per house; rooms, doors and whatever a lamp shines on are meshes of their own.
-  type Item = { box: THREE.Box3; at: number; set(l: number, near: boolean): void }; const items: Item[] = [], chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {}, batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>();
-  const decode = (r: Rec): THREE.BufferGeometry[] => {
+  type Item = { box: THREE.Box3; at: number; chunk: string; far: boolean; set(l: number, near: boolean): void }; let items: Item[] = []; const chunks = new Map<string, { g: THREE.Group; box: THREE.Box3 }>(), doorG: Record<string, THREE.Group> = {};
+  const decode = (r: Rec, buf: ArrayBuffer): THREE.BufferGeometry[] => {
     const raw = (k: number, count: number, stride: number, mode = 'ATTRIBUTES') => { const out = new Uint8Array(count * stride); MeshoptDecoder.decodeGltfBuffer(out, count, stride, new Uint8Array(buf, r.o[k][0], r.o[k][1]), mode); return out.buffer; };
     const at = (T: any, k: number, n: number, norm: boolean) => new THREE.BufferAttribute(new T(raw(k, r.n, n * T.BYTES_PER_ELEMENT)), n, norm), uv = new THREE.BufferAttribute(new Float32Array(r.n * 2), 2), u16 = new Uint16Array(raw(2, r.n, 4)); for (let i = 0; i < u16.length; i++) uv.array[i] = u16[i] / 65532 * r.uv;
     const A = { position: at(Int16Array, 0, 4, true), normal: at(Int8Array, 1, 4, true), uv, color: at(Uint8Array, 3, 4, true), lamp: at(Uint8Array, 4, 4, true), wear: at(Uint8Array, 5, 4, true) };
@@ -93,33 +94,40 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   };
   /** only the points a coarser copy uses */
   const compact = (g: THREE.BufferGeometry) => { const ix = g.index!.array, map = new Map<number, number>(), out = new Uint32Array(ix.length); for (let i = 0; i < ix.length; i++) { let v = map.get(ix[i]); if (v === undefined) map.set(ix[i], v = map.size); out[i] = v; } const n = new THREE.BufferGeometry(), src = [...map.keys()]; for (const [k, a] of Object.entries(g.attributes) as [string, THREE.BufferAttribute][]) { const T = a.array.constructor as any, d = new T(src.length * a.itemSize); src.forEach((s, i) => { for (let c = 0; c < a.itemSize; c++) d[i * a.itemSize + c] = a.array[s * a.itemSize + c]; }); n.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize, a.normalized)); } n.setIndex(new THREE.BufferAttribute(out, 1)); return n; };
-  for (const r of D.parts) {
-    const lods = decode(r), g = lods[0], box = new THREE.Box3(new THREE.Vector3(...r.box[0]), new THREE.Vector3(...r.box[1])), org = new THREE.Vector3(...r.org), room = r.chunk.startsWith('r_'), door = r.chunk.startsWith('d_'); const bb = new THREE.Box3(box.min.clone().sub(org).divideScalar(r.scale), box.max.clone().sub(org).divideScalar(r.scale)); for (const q of lods) { q.boundingBox = bb; q.boundingSphere = bb.getBoundingSphere(new THREE.Sphere()); }
+  for (const r of D.parts) if (r.chunk.startsWith('d_')) { const id = r.chunk.slice(2); if (!doorG[id]) { doorG[id] = new THREE.Group(); doorG[id].position.set(...(r.org as [number, number, number])); group.add(doorG[id]); } }
+  const full = new Set<string>(); let playing = false, seen = () => {}; const frame = () => new Promise<void>(r => setTimeout(r, 20));
+  /** Makes these parts. While somebody plays it works in small slices, sends each batch to the graphics card unseen, and only then puts it in the place of the distant copy. */
+  async function build(recs: Rec[], buf: ArrayBuffer, far: boolean) {
+  const batches = new Map<string, { r: Rec; lods: THREE.BufferGeometry[]; m: THREE.Matrix4; box: THREE.Box3 }[]>(), fresh: Item[] = []; let t0 = performance.now(); const breathe = async () => { if (playing && performance.now() - t0 > 4) { await frame(); t0 = performance.now(); } };
+  for (const r of recs) {
+    if (far && full.has(r.chunk)) continue; await breathe(); const lods = decode(r, buf), g = lods[0], box = new THREE.Box3(new THREE.Vector3(...r.box[0]), new THREE.Vector3(...r.box[1])), org = new THREE.Vector3(...r.org), room = r.chunk.startsWith('r_'), door = r.chunk.startsWith('d_'); const bb = new THREE.Box3(box.min.clone().sub(org).divideScalar(r.scale), box.max.clone().sub(org).divideScalar(r.scale)); for (const q of lods) { q.boundingBox = bb; q.boundingSphere = bb.getBoundingSphere(new THREE.Sphere()); }
     if (!room && !door && !r.lamps.length) { (batches.get(r.mat) || batches.set(r.mat, []).get(r.mat)!).push({ r, lods, box, m: new THREE.Matrix4().makeScale(r.scale, r.scale, r.scale).setPosition(org) }); continue; }
-    const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = casts(r) && (!room || r.mat === 'mudroof'); m.receiveShadow = true; m.name = r.chunk + ':' + r.mat;
-    if (door) { const id = r.chunk.slice(2); let q = doorG[id]; if (!q) { q = doorG[id] = new THREE.Group(); q.position.copy(org); group.add(q); } q.add(m); continue; }
-    m.position.copy(org); if (!room) { group.add(m); let cast: THREE.Mesh | null = m.castShadow ? m : null;
+    const m = new THREE.Mesh(g, material(r)); m.scale.setScalar(r.scale); m.castShadow = casts(r) && (!room || r.mat === 'mudroof'); m.receiveShadow = true; m.name = r.chunk + ':' + r.mat; m.userData.far = far;
+    if (door) { doorG[r.chunk.slice(2)].add(m); continue; }
+    m.position.copy(org); if (!room) { m.visible = false; group.add(m); let cast: THREE.Mesh | null = m.castShadow ? m : null;
       if (cast && lods.length > 1) {      // a coarser twin throws the shadow and is never drawn itself
-        m.castShadow = false; const s = new THREE.Mesh(lods[1], m.material), draw = lods[1].drawRange; cast = s; s.scale.copy(m.scale); s.position.copy(org); s.castShadow = true; s.name = m.name + ':shadow'; s.onBeforeRender = () => { draw.count = 0; }; s.onAfterRender = () => { draw.count = Infinity; }; group.add(s);
+        m.castShadow = false; const s = new THREE.Mesh(lods[1], m.material), draw = lods[1].drawRange; cast = s; s.scale.copy(m.scale); s.position.copy(org); s.castShadow = true; s.name = m.name + ':shadow'; s.onBeforeRender = () => { draw.count = 0; }; s.onAfterRender = () => { draw.count = Infinity; }; s.visible = false; group.add(s);
       }
-      items.push({ box, at: 0, set(l, near) { m.visible = l < 3; if (cast) { cast.castShadow = l < 2 && near; if (cast !== m) cast.visible = l < 2 && near; } if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
+      fresh.push({ box, at: 0, chunk: r.chunk, far, set(l, near) { m.visible = l < 3; if (cast) { cast.castShadow = l < 2 && near; if (cast !== m) cast.visible = l < 2 && near; } if (l < 3) m.geometry = lods[Math.min(l, lods.length - 1)]; } }); continue; }
     let c = chunks.get(r.chunk); if (!c) { c = { g: new THREE.Group(), box: new THREE.Box3() }; c.g.name = r.chunk; chunks.set(r.chunk, c); group.add(c.g); } c.g.add(m); c.box.union(box);
   }
   for (const [mat, L] of batches) {
-    const G = L.map(p => p.lods.map((g, i) => { const q = i ? compact(g) : g; q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; if (q.index!.array instanceof Uint16Array) q.setIndex(new THREE.BufferAttribute(new Uint32Array(q.index!.array), 1)); return q; })), all = G.flat();
-    const b = new THREE.BatchedMesh(L.length, all.reduce((a, g) => a + g.attributes.position.count, 0), all.reduce((a, g) => a + g.index!.count, 0), material(L[0].r)); b.name = 'streets:' + mat; b.castShadow = casts(L[0].r); b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false;
+    await breathe(); const G = L.map(p => p.lods.map((g, i) => { const q = i ? compact(g) : g; q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; if (q.index!.array instanceof Uint16Array) q.setIndex(new THREE.BufferAttribute(new Uint32Array(q.index!.array), 1)); return q; })), all = G.flat();
+    const b = new THREE.BatchedMesh(L.length, all.reduce((a, g) => a + g.attributes.position.count, 0), all.reduce((a, g) => a + g.index!.count, 0), material(L[0].r)); b.name = 'streets:' + mat; b.userData.far = far; b.castShadow = casts(L[0].r); b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false;
     // shadows: only what is near throws one, and always from the coarser copy
     const lod: number[] = [], near: number[][] = [], show = (v: boolean) => { for (let i = 0; i < L.length; i++) if (lod[i] === 2) b.setVisibleAt(i, v); else if (lod[i] === 0 && near[i].length > 1) b.setGeometryIdAt(i, near[i][v ? 0 : 1]); }, before = b.onBeforeShadow; b.onBeforeShadow = function (this: any, ...a: any[]) { show(false); (before as any).apply(this, a); }; b.onAfterShadow = () => show(true); group.add(b); G.flat().forEach(g => g.dispose());
-    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); items.push({ box: p.box, at: 0, set(l, near_) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); lod[id] = near_ ? l : Math.max(2, l); if (l < 3) near[id] = ids; } }); });
+    L.forEach((p, i) => { const ids = G[i].map(g => b.addGeometry(g)), id = b.addInstance(ids[0]); b.setMatrixAt(id, p.m); b.setVisibleAt(id, false); fresh.push({ box: p.box, at: 0, chunk: p.r.chunk, far, set(l, near_) { b.setVisibleAt(id, l < 3); if (l < 3) b.setGeometryIdAt(id, ids[Math.min(l, ids.length - 1)]); lod[id] = near_ ? l : Math.max(2, l); if (l < 3) near[id] = ids; } }); }); if (playing) { await frame(); t0 = performance.now(); }
+  }
+  await Promise.all(wait); const now = new Set(recs.map(r => r.chunk)); if (!far) for (const k of now) full.add(k); if (!far) items = items.filter(i => { if (!i.far || !now.has(i.chunk)) return true; i.set(3, false); return false; }); items.push(...fresh); if (far || !D.cut) farLamps(recs, buf); seen();
+  if (!far && !items.some(i => i.far)) for (const o of [...group.children]) if (o.userData.far) { o.removeFromParent(); (o as THREE.BatchedMesh).isBatchedMesh ? (o as THREE.BatchedMesh).dispose() : (o as THREE.Mesh).geometry.dispose(); }
   }
   group.traverse(o => { if (o.parent && !(o as THREE.Mesh).isMesh) o.updateMatrix(); });
-  // ---- doors
   /** Lamps seen from the hills. A lit window is a pixel or two out there, so it gets a small soft speck instead: only some
    *  of the real windows, only from the side they face, each with its own strength and colour, and hidden by whatever stands before it. */
-  function farLamps() {
+  function farLamps(recs: Rec[], buf: ArrayBuffer) {
     const P: number[] = [], N: number[] = [], A: number[] = [], rnd = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); }, add = (x: number, y: number, z: number, nx: number, nz: number, k: number, size: number, low: number) => { P.push(x, y, z); N.push(nx, 0, nz); A.push(k, size, low, rnd(z, x, y)); };
-    for (const r of D.parts) if (r.mat === 'glow' && !r.chunk.startsWith('r_') && r.chunk !== 'h_hills') {
-      const g = decode(r)[0], q = g.attributes.position, n = g.attributes.normal; for (let i = 0; i + 3 < q.count; i += 4) { let x = 0, y = 0, z = 0; for (let j = 0; j < 4; j++) { x += q.getX(i + j) / 4; y += q.getY(i + j) / 4; z += q.getZ(i + j) / 4; } x = x * r.scale + r.org[0]; y = y * r.scale + r.org[1]; z = z * r.scale + r.org[2]; const u = rnd(x, y, z), inn = r.chunk === 'h_guest'; if (u < .34 && !inn) continue; add(x, y, z, n.getX(i), n.getZ(i), inn ? .62 : .17 + .62 * Math.pow((u - .34) / .66, 2.2), .5, 0); }
+    for (const r of recs) if (r.mat === 'glow' && !r.chunk.startsWith('r_') && r.chunk !== 'h_hills') {
+      const g = decode(r, buf)[0], q = g.attributes.position, n = g.attributes.normal; for (let i = 0; i + 3 < q.count; i += 4) { let x = 0, y = 0, z = 0; for (let j = 0; j < 4; j++) { x += q.getX(i + j) / 4; y += q.getY(i + j) / 4; z += q.getZ(i + j) / 4; } x = x * r.scale + r.org[0]; y = y * r.scale + r.org[1]; z = z * r.scale + r.org[2]; const u = rnd(x, y, z), inn = r.chunk === 'h_guest'; if (u < .34 && !inn) continue; add(x, y, z, n.getX(i), n.getZ(i), inn ? .62 : .17 + .62 * Math.pow((u - .34) / .66, 2.2), .5, 0); }
       g.dispose();
     }
     // light that finds its way out: under and beside doors, up a yard wall from behind
@@ -139,8 +147,8 @@ void main() { vec4 v = viewMatrix * vec4(position, 1.); vec3 to = cameraPosition
 }` });
     const o = new THREE.Points(g, m); o.name = 'far lamps'; o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = r => { m.uniforms.uH.value = r.getCurrentViewport(vp).w; }; mats.set('far', m); group.add(o);
   }
+  // ---- doors
   const solids: Solid[] = [...D.solids], doors: Town['doors'] = {};
-  farLamps();
   for (const [id, d] of Object.entries(D.doors)) {
     const s = { ...d.solid }, y1 = s.y1, g = doorG[id], up = new THREE.Vector3(0, 1, 0); solids.push(s);
     const set = (o: number) => { gates[id].value = .03 + .97 * Math.min(1, o); g.quaternion.setFromAxisAngle(up, o * d.swing); s.y1 = o < .5 ? y1 : -9999; s.y0 = o < .5 ? d.solid.y0 : -10000; }; set(d.start); doors[id] = { set, pos: new THREE.Vector3(...(d.pos as [number, number, number])) };
@@ -152,10 +160,15 @@ void main() { vec4 v = viewMatrix * vec4(position, 1.); vec3 to = cameraPosition
     for (const id of new Set(Object.values(ROOM_DOOR))) { const s = D.doors[id]?.solid; if (!s) continue; const h = s.y1 - s.y0, bars = [[0, h + .5, s.w + 1.6, 1], [-s.w / 2 - .42, h / 2, .8, h], [s.w / 2 + .42, h / 2, .8, h]];
       const m = new THREE.Mesh(mergeGeometries(bars.map(([x, y, w, t]) => new THREE.BoxGeometry(w, t, .12).translate(x, y, -.1))), none); m.position.set(s.x, s.y0, s.z); m.rotation.y = s.yaw; m.castShadow = true; m.name = 'frame:' + id; group.add(m); } }
   const lamps: Town['lamps'] = {}; for (const [id, l] of Object.entries(D.lamps)) lamps[id] = { set: v => (l.group || [id]).forEach(k => lampSet[k]?.(v)) };
-  await Promise.all(wait);
+  // What is here, and what is still to come. An uncut town (as tools/world/town leaves it) is all one pack.
+  const cut = D.cut, made = new Map<string, Promise<void>>(); let line: Promise<void> = MeshoptDecoder.ready;
+  const bring = (n: string) => { let p = made.get(n); if (!p) { const recs = n === 'far' ? cut!.far : D.parts.filter(p => p.p === n), b = get(n); b.catch(() => {}); for (const r of recs) if (r.mat !== 'glow') material(r); const q: Promise<void> = line.catch(() => {}).then(async () => { const q = await b; if (q.byteLength !== cut!.packs[n].bytes) throw new Error(`town: ${n} is from another build`); await build(recs, q, n === 'far'); }); made.set(n, p = q); line = q; q.catch(() => made.delete(n)); } return p; };
+  const need = async (x: number, z: number) => { if (cut) await Promise.all(round(D as never, [x, z]).map(bring)); }, rest = async (far = false) => { if (cut) { await bring('far'); if (!far) for (const n of Object.keys(cut.packs)) await bring(n); } };
   const within = (id: string, box: THREE.Box3) => { const r = D.rooms[id]; if (!r) return box.containsPoint(cam); const x = cam.x - r[0], z = cam.z - r[2], c = Math.cos(r[3]), s = Math.sin(r[3]); return Math.abs(cam.y - r[1]) < r[5] / 2 && Math.abs(x * c - z * s) < r[4] / 2 && Math.abs(x * s + z * c) < r[6] / 2; };
-  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [7, 26, 260] : ctx.quality === 'mid' ? [10, 34, 700] : [13, 42, 1200], IN = [1, 16, 70]; let time: Time = 'night', want = 1, inside = '';
+  const cam = new THREE.Vector3(), seenAt = new THREE.Vector3(0, 1e6, 0), K = low ? [7, 26, 260] : ctx.quality === 'mid' ? [10, 34, 700] : [13, 42, 1200], IN = [1, 16, 70]; let time: Time = 'night', want = 1, inside = ''; seen = () => { seenAt.set(0, 1e6, 0); };
+  if (first) { const b = first; first = null; made.set('far', line = MeshoptDecoder.ready.then(() => build(cut ? cut.far : D.parts, b, !!cut))); await line; } if (ctx.first) await Promise.all(ctx.first.at.map(a => need(...a))); else await rest(); playing = true;
   return {
+    need, rest,
     group, solids, floors: D.floors, places: D.places, doors, lamps,
     setTime(t) { time = t; want = GLOW[t]; void time; },
     update(dt, t, c) {

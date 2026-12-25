@@ -1,6 +1,7 @@
 /** Your own arms, as you see them: a child's hands palms up in rough wool sleeves, at the edge of your sight. Add `group` to the head; `set(1)` raises them, `set(0)` lowers them away. */
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { glb } from '../fetch';
 import { soften } from './cloth';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 function weave() {
@@ -19,7 +20,7 @@ function skin(a: THREE.MeshStandardMaterial) {
   }; a.customProgramCacheKey = () => 'palm2';
 }
 export async function childArms(base: string) {
-  const o = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base.replace(/\/?$/, '/') + 'world/people/arms.glb')).scene, group = new THREE.Group(), t = weave(); group.name = 'arms'; group.add(o); group.visible = false; let want = 0, now = 0;
+  const o = (await glb(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base.replace(/\/?$/, '/') + 'world/people/arms.glb')).scene, group = new THREE.Group(), t = weave(); group.name = 'arms'; group.add(o); group.visible = false; let want = 0, now = 0;
   o.traverse(m => { if (m instanceof THREE.Mesh) { const a = m.material as THREE.MeshStandardMaterial; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; if (m.name.includes('wool')) { a.map = t; a.color.setScalar(1.7); a.bumpMap = t; a.bumpScale = 3; } else skin(a); a.needsUpdate = true; } });
   return { group, set(v: number) { want = v; }, update(dt: number, t: number) { now += (want - now) * (1 - Math.exp(-dt * 5)); group.visible = now > .02; group.position.set(Math.sin(t * .9) * .003, (now - 1) * .42 + Math.sin(t * 1.6) * .004, (1 - now) * .1); group.rotation.x = (now - 1) * .5; } };
 }

@@ -13,6 +13,10 @@ for (const f of walk(D)) {
   if (/-(cyrillic|greek|vietnamese)[-\w]*\.woff2$/.test(r)) out = true;
   if (out) fs.rmSync(f);
 }
+// Models go out packed tighter; public/ keeps the full files.
+console.log(execSync('node tools/squeeze.mjs dist').toString().trim());
+// The town is cut the way it is seen: a chapter opens on the distant copy, and the doorstep detail follows.
+execSync('node tools/world/town/split.mjs dist', { stdio: 'inherit' });
 // Phones get every picture at half size (src/lite.ts asks for them in lite/): a quarter of the graphics memory.
 const pics = walk(D).map(f => path.relative(D, f)).filter(r => /^(library|world)\/.*\.(webp|jpg)$/.test(r) && !/splat|leaves|\/things\//.test(r)), todo = pics.map(r => () => new Promise((ok, no) => { fs.mkdirSync(path.dirname(`${D}/lite/${r}`), { recursive: true }); const big = /lm\d|env/.test(r) ? 1024 : 512; execFile('magick', [`${D}/${r}`, '-filter', 'triangle', '-resize', '50%', '-resize', `${big * 2}x${big * 2}>`, '-quality', '84', `${D}/lite/${r}`], e => e ? no(e) : ok()); }));
 await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.pop()(); }));

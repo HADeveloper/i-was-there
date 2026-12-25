@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Ctx, Land, Light, Part, Person, Pose } from '../types';
+import { glb, take } from '../fetch';
 import { Rig } from './rig';
 import { Host } from './host';
 import { glow, type Shine } from './glow';
@@ -27,6 +28,9 @@ export interface People extends Part {
   /** Optional: ground that also knows rooms, steps and roofs, for walking in the town. */
   setGround(f: (x: number, z: number, y: number) => number): void;
   list: Rig[];
+  cook?: (o: THREE.Object3D) => Promise<void>;
+  /** Fetches someone and their shaders ahead of time. */
+  ready(id: string): Promise<void>;
 }
 const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.BackSide });
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
@@ -34,8 +38,8 @@ const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'travelle
 export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
   const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>(), shines = new Set<[Rig, Shine]>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
-  const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
-  const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene, f); return g.scene as unknown as THREE.Group; })); return p; };
+  const have: Set<string> = new Set(await take(base + 'index.json').then(b => JSON.parse(new TextDecoder().decode(b)) as string[]).catch(() => []));
+  const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = glb(loader, `${base}${f}.glb`).then(g => { prepare(g.scene, f); return g.scene as unknown as THREE.Group; })); return p; };
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
   const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? .5 : 1, () => list.find(r => r.id === 'angel')?.group.position ?? null); group.add(host.group);
   const wombs: Record<string, { value: number }> = { elizabeth: { value: 1 }, mary: { value: 0 } };
@@ -57,7 +61,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     return rig;
   }
   function newborn() {
-    const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
+    const o = new THREE.Group(); o.name = 'babe'; glb(loader, base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
     return o;
   }
   /** A small wooden tablet, rubbed pale, and the reed that writes on it. */
@@ -67,10 +71,11 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     box(.21, .008, .15, 0, .004, 0, wood); box(.18, .002, .12, 0, .0086, 0, wax); for (const k of [-1, 1]) { box(.21, .006, .015, 0, .011, k * .0675, wood); box(.015, .006, .15, k * .0975, .011, 0, wood); } return g;
   }
   let warmT = 0;
-  return {
+  const people: People = {
     group, list,
+    async ready(id) { void people.cook?.(await get(id)); },
     async add(id, at, yaw, y) {
-      const r = await make(id, at, yaw, y); list.push(r); group.add(r.group);
+      const r = await make(id, at, yaw, y); await people.cook?.(r.group); list.push(r); group.add(r.group);
       if (id === 'angel') { const l = ctx.lights.add(new THREE.Vector3(0, 1.9, 0), 0xffe2b0, 60, 0, 40); lights.set(r, l); l.set(r.lit); }
       return r;
     },
@@ -87,4 +92,5 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     update(dt, t, cam) { host.update(dt, t, cam); if ((warmT -= dt) < 0) { warmT = .8; const ls = (ctx.lights as unknown as { group?: THREE.Object3D }).group?.children ?? []; for (const r of list) { const p = r.group.position; let best: THREE.PointLight | null = null, v = 0; for (const o of ls) { const l = o as THREE.PointLight; if (!l.isPointLight || l.intensity < 3 || l.position.y - p.y > 1.1) continue; const d = l.position.distanceTo(p); if (d < 4.2 && l.intensity / (1 + d * d) > v) { v = l.intensity / (1 + d * d); best = l; } } if (best) (r.fire ??= new THREE.Vector3()).copy(best.position); else r.fire = null; } } for (const r of list) { r.update(dt, t, cam); const l = lights.get(r); if (l) l.pos.copy(r.group.position).setY(r.group.position.y + 1.7); if (l && r.id === 'angel') { l.pos.x -= Math.sin(r.group.rotation.y) * 1.3; l.pos.z -= Math.cos(r.group.rotation.y) * 1.3; } } for (const g of grounds.values()) g.update(); for (const s of shines) s[1].tick(t); },
     dispose() { group.removeFromParent(); },
   };
+  return people;
 }

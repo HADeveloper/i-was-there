@@ -7,7 +7,9 @@ import { Player, type Settings } from './story/player';
 import { Stage } from './story/stage';
 import type { Story } from './story/types';
 import { Director, type Staging } from './world/director';
+import { foothold, ahead, moments, townFile } from './world/ahead';
 import { World } from './world/engine';
+import type { Needs } from './world/types';
 import { Hud } from './world/hud';
 import { canXR, enterXR, readXR } from './world/xr';
 
@@ -23,6 +25,7 @@ const h = (html: string, cls = '') => { const d = document.createElement('div');
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'high-performance' });
+r.debug.checkShaderErrors = !import.meta.env.PROD;   // asking each shader for its errors makes the picture wait for it
 const most = small ? 1.25 : 1.5; r.setPixelRatio(Math.min(devicePixelRatio, most)); r.outputColorSpace = THREE.LinearSRGBColorSpace;
 const snd = new Sound(), stage = new Stage(r); stage.onBolt = () => setTimeout(() => snd.sfx("thunder", .7), 500); stage.motion = save.set.motion ? 1 : .25; snd.volume = save.set.vol;
 let lib: Library | null = null, player: Player | null = null, mode: 'title' | 'library' | 'story' | 'world' = 'title', books: Shelf[] = [], openBook = '';
@@ -30,10 +33,40 @@ let lib: Library | null = null, player: Player | null = null, mode: 'title' | 'l
 const stagings = import.meta.glob<{ default: Staging }>(['../content/world/*.json', '!../content/world/judea.json', '!../content/world/town-plots.json']), staged = (id: string) => stagings[`../content/world/${id}.json`];
 let world: World | null = null, making: Promise<World> | null = null, director: Director | null = null, whud: Hud | null = null, told: (f: number) => void = () => {};
 r.xr.enabled = true;
-function getWorld() { return making ??= World.create(r, canvas, small ? 'low' : 'high', f => told(f)).then(w => { world = w; w.motion = save.set.motion ? 1 : .25; w.onStep = hard => snd.sfx('footstep', hard ? .5 : .32, .92 + Math.random() * .16); size(); return w; }); }
-let sharp = 0, slow = 0, frames = 0;
-/** Trades sharpness for smoothness when a computer can't keep up. */
-function pace(dt: number) { if (r.xr.isPresenting) return; slow += dt; if (++frames < 45) return; const ms = slow / frames * 1000; slow = frames = 0; const top = Math.min(devicePixelRatio, most); sharp ||= Math.min(top, small ? 1.1 : 1.5); const want = ms > 24 ? Math.max(.6, sharp - .15) : ms < 15 && sharp < top ? Math.min(top, sharp + .1) : sharp; if (want !== sharp) { sharp = want; r.setPixelRatio(sharp); r.setSize(innerWidth, innerHeight, false); } }
+let aim: Needs = { things: [], people: [], at: [] };
+/** Builds the world round an opening moment. Asked again for another chapter while it is being built, it turns to that one. */
+function getWorld(first: Needs) { Object.assign(aim, first); return making ??= World.create(r, canvas, small ? 'low' : 'high', f => told(f), undefined, aim).then(w => { world = w; w.motion = save.set.motion ? 1 : .25; w.onStep = hard => snd.sfx('footstep', hard ? .5 : .32, .92 + Math.random() * .16); size(); return w; }); }
+/** A chapter's words and staging, and what its opening moment needs. */
+const chapters = new Map<string, Promise<{ S: Story; g?: { default: Staging } }>>(), chapter = (id: string) => { let p = chapters.get(id); if (!p) { chapters.set(id, p = Promise.all([fetch(`stories/${id}/story.json`).then(x => x.json()) as Promise<Story>, staged(id)?.()]).then(([S, g]) => ({ S, g }))); p.catch(() => chapters.delete(id)); } return p; };
+const opening = async (id: string, from: number) => { const [{ S, g }, T] = await Promise.all([chapter(id), townFile()]); return moments(S, g!.default, T.places, from)[0]; };
+/** While a menu is up, the next chapter's opening moment is fetched behind it. Not for those who asked to save data. */
+function soon(id?: string) { if (!id || !staged(id) || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; chapter(id).then(({ S }) => opening(id, resumes(id, S))).then(n => ahead(n, true, !world, small)).catch(() => {}); }
+const resumes = (id: string, S: Story) => { const at = save.at[id] ?? 0; return at > 4 && at < S.beats.length - 3 ? at : 0; };
+/** A chapter's first scene: its people in place, lit and drawn, with the curtain down. It is set behind the chapter list or the card, so stepping inside only has to raise the curtain. */
+type Act = { d: Director; w: World; raise: () => void; fin: Promise<boolean> };
+let act: { id: string; at: number; gone: boolean; one: Act | null; set: Promise<Act> } | null = null;
+function prepare(id: string, at: number): Promise<Act> {
+  if (act?.id === id && act.at === at) return act.set; drop();
+  const me = act = { id, at, gone: false, one: null as Act | null, set: null! as Promise<Act> }, still = () => { if (me.gone) throw new Error('another chapter'); };
+  me.set = (async () => {
+    const { S, g } = await chapter(id), need = await opening(id, at); still(); void ahead(need, false, true, small); if (world) void world.need(need); const w = await getWorld(need); still();
+    behind = true; w.rehearse(); const box = document.createElement('div'); ui.prepend(box); whud = new Hud(box); const d = director = new Director(S, g!.default, w, snd, whud, save.set); let raise = () => {}; d.curtain = new Promise<void>(ok => { raise = ok; }); const there = new Promise<void>(ok => { d.ready = ok; });
+    const one = me.one = { d, w, raise, fin: d.run(at, i => { save.at[id] = foothold(S, g!.default, i); keep(); }) }; one.fin.finally(() => box.remove()).catch(() => {}); await Promise.race([there, one.fin]); still(); return one;
+  })(); me.set.catch(() => { if (act === me) act = null; }); return me.set;
+}
+function drop() { if (!act) return; act.gone = true; act.one?.d.stop(); act.one?.raise(); act = null; director = null; behind = false; }
+const nextUp = () => { const b = books.find(b => b.ready), p = b?.parts?.filter(p => p.ready); return p ? (p.find(p => !save.done[p.id]) ?? p[0])?.id : b?.id; };
+let sharp = 0, calm = 0, patience = 4, tried = false; const beats: number[] = [];
+/** Trades sharpness for smoothness when a computer can't keep up, and gives it back when it can. A few hitches (a chapter loading) are not a slow computer, so it goes by the middle frame.
+ * A 60 Hz screen never shows a frame in under 16.7 ms, so holding that pace for a while is the sign to try a sharper picture; each try that fails doubles the wait for the next. */
+function pace(dt: number) {
+  if (r.xr.isPresenting) return; beats.push(dt); if (beats.length < 45) return; const ms = beats.sort((a, b) => a - b)[22] * 1000; beats.length = 0;
+  const top = Math.min(devicePixelRatio, most), start = Math.min(top, small ? 1.1 : 1.5); sharp ||= start; let want = sharp;
+  if (ms > 24 || tried && ms > 18) { want = Math.max(.6, sharp - .15); if (tried) patience = Math.min(64, patience * 2); calm = 0; }
+  else if (ms < 15) want = Math.min(top, sharp + .1); else if (ms < 18 && sharp < start) { if (++calm >= patience) { want = Math.min(start, sharp + .15); calm = 0; } } else calm = 0;
+  tried = want > sharp;
+  if (want !== sharp) { sharp = want; r.setPixelRatio(sharp); r.setSize(innerWidth, innerHeight, false); }
+}
 const libState = { space: r.outputColorSpace as THREE.ColorSpace, tone: r.toneMapping as THREE.ToneMapping, exp: 1 };
 
 const near = h('<h2></h2><p></p>', 'near'), hud = h('<button aria-label="Menu" class="m"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>', 'hud');
@@ -42,8 +75,9 @@ const cover = h(`<h1>I Was There</h1><p>A library of true stories, and a place f
 function size() { r.setSize(innerWidth, innerHeight, false); stage.resize(innerWidth, innerHeight); world?.resize(innerWidth, innerHeight); lib?.resize(innerWidth, innerHeight); }
 addEventListener('resize', size); size();
 addEventListener('pointermove', e => { if (mode === 'story') stage.pointer(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); });
+/** The first scene is being set behind the card; a card or the chapter list hides whatever is drawn. */ let behind = false, shut = false;
 let last = performance.now();
-r.setAnimationLoop(() => { const n = performance.now(), dt = Math.min(.05, (n - last) / 1000); last = n; if (menu) return; if (mode === 'world' && world) { readXR(r, world, dt); world.update(dt); director?.update(dt); world.ctl.clear(); world.draw(); pace(dt); } else if (mode === 'story') stage.update(dt); else lib?.update(dt); });
+r.setAnimationLoop(() => { const n = performance.now(), dt = Math.min(.05, (n - last) / 1000); last = n; if (menu) return; if ((mode === 'world' && director || behind) && world) { readXR(r, world, dt); world.update(dt); director?.update(dt); world.ctl.clear(); world.draw(); if (!behind) pace(dt); } else if (mode === 'story') stage.update(dt); else if (!shut) lib?.update(dt); });
 
 function useLib() { r.outputColorSpace = libState.space; r.toneMapping = libState.tone; r.toneMappingExposure = libState.exp; r.setRenderTarget(null); r.autoClear = true; }
 function useStage() { libState.space = r.outputColorSpace as THREE.ColorSpace; libState.tone = r.toneMapping; libState.exp = r.toneMappingExposure; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; }
@@ -71,7 +105,7 @@ function front() {
 }
 
 async function toLibrary(from?: string) {
-  mode = 'library'; if (r.xr.isPresenting) await r.xr.getSession()?.end(); if (!lib?.ready) { if (plain) return front(); await wake(); } useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus();
+  mode = 'library'; behind = shut = false; if (r.xr.isPresenting) await r.xr.getSession()?.end(); if (!lib?.ready) { if (plain) return front(); await wake(); } useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus();
 }
 const step = (e: HTMLElement) => { e.classList.add('gone'); setTimeout(() => e.remove(), 1000); };
 /** Takes a book off its stand: one story, or a book of chapters played one after another. */
@@ -81,23 +115,24 @@ async function pick(b: Shelf) {
   const next = Math.max(0, parts.findIndex(p => !save.done[p.id])), begun = parts.some(p => save.done[p.id] || save.at[p.id]);
   const list = h(`<div class="card"><h2>${esc(b.title)}</h2><p>${esc(b.roleLine)}</p><ol class="parts">${parts.map((p, i) => `<li><button data-i="${i}"><b>${esc(p.title)}</b><span>${esc(p.ref)}${save.done[p.id] ? ', finished' : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back to the library</button></div></div>`, 'cover'); ui.append(list);
   const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[begun ? next : 0].focus();
+  // While the list is read, the likeliest chapter's world is built behind it.
+  shut = true; if (small) shed(); const up = parts[begun ? next : 0].id; if (staged(up)) chapter(up).then(({ S }) => { if (shut && !act) return prepare(up, resumes(up, S)); }).catch(() => {});
   const from = await new Promise<number>(ok => { bs.forEach((x, i) => x.onclick = () => ok(i)); (list.querySelector('.back') as HTMLElement).onclick = () => ok(-1); });
-  await snd.unlock(); step(list); if (from < 0) { await toLibrary(b.id); return; }
-  const seen: Story[] = []; for (let i = from; i < parts.length; i++) { const S = await play(parts[i].id, undefined, parts.length > 1 ? `Chapter ${i + 1} of ${parts.length}` : ''); if (!S) return; seen.push(S); }
+  await snd.unlock(); step(list); if (from < 0) { drop(); await toLibrary(b.id); return; }
+  const seen: Story[] = []; for (let i = from; i < parts.length; i++) { const S = await play(parts[i].id, undefined, parts.length > 1 ? `Chapter ${i + 1} of ${parts.length}` : '', parts[i + 1]?.id); if (!S) return; seen.push(S); }
   await finish(b, seen);
 }
 /** Plays one story or chapter. Resolves with it when finished, or null when the player leaves. */
-async function play(id: string, fromBeat?: number, chapter = ''): Promise<Story | null> {
-  const S: Story = await (await fetch(`stories/${id}/story.json`)).json();
-  const inWorld = staged(id); if (small && inWorld !== undefined) { shed(); fell('world'); } if (!inWorld) { useStage(); mode = 'story'; stage.reset(); stage.base = `stories/${id}`; stage.shots = S.shots; }
+async function play(id: string, fromBeat?: number, nth = '', next?: string): Promise<Story | null> {
+  const inWorld = staged(id), { S } = await chapter(id); if (small && inWorld !== undefined) { shed(); fell('world'); } if (!inWorld) { useStage(); mode = 'story'; stage.reset(); stage.base = `stories/${id}`; stage.shots = S.shots; }
   const saved = fromBeat ?? save.at[id] ?? 0, resume = saved > 4 && saved < S.beats.length - 3 && fromBeat === undefined;
-  const card = h(`<div class="card">${chapter ? `<p>${chapter}</p>` : ''}<h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Step inside</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
+  const card = h(`<div class="card">${nth ? `<p>${nth}</p>` : ''}<h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Step inside</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
   if (!inWorld) stage.tex(S.beats.find(b => b.t === 'shot')!.to!).catch(() => {});
-  const load = inWorld ? Promise.all([getWorld(), inWorld()]) : null, row = card.querySelector('.row') as HTMLElement; if (load && !world) { row.style.display = 'none'; const bar = h('<i></i>', 'load'); row.before(bar); told = f => { (bar.firstChild as HTMLElement).style.width = f * 100 + '%'; }; await load; bar.remove(); row.style.display = 'flex'; }
+  const at = resume || fromBeat !== undefined ? saved : 0, row = card.querySelector('.row') as HTMLElement; if (inWorld !== undefined) { shut = true; row.style.display = 'none'; const bar = h('<i></i>', 'load'); row.before(bar); told = f => { (bar.firstChild as HTMLElement).style.width = f * 100 + '%'; }; await prepare(id, at); bar.remove(); row.style.display = 'flex'; }
   const start = await new Promise<number>(ok => { const go = card.querySelector('.go') as HTMLButtonElement; go.onclick = () => ok(resume ? saved : 0); const re = card.querySelector('.re') as HTMLButtonElement | null; if (re) re.onclick = () => ok(0); go.focus(); if (fromBeat !== undefined) ok(fromBeat); });
-  if (load) {
-    await snd.unlock(); const [w, g] = await load; mode = 'world'; w.enter(); looks(); setTimeout(() => fell(''), 8000); if (!small) w.ctl.lock(); step(card); hud.hidden = false; whud = new Hud(ui); ui.append(hud); director = new Director(S, g.default, w, snd, whud, save.set);
-    const fin = await director.run(start, i => { save.at[id] = i; keep(); }); director.stop(); director = null; w.leave(); if (!fin) return null; save.done[id] = true; save.at[id] = 0; keep(); return S;
+  if (inWorld !== undefined) {
+    await snd.unlock(); const one = act?.id === id && act.at === start ? act.one! : await prepare(id, start), w = one.w; act = null; behind = false; mode = 'world'; w.enter(); looks(); setTimeout(() => fell(''), 8000); if (!small) w.ctl.lock(); step(card); hud.hidden = false; ui.append(hud); one.d.whole = () => soon(next); one.raise();
+    const fin = await one.fin; one.d.stop(); director = null; w.leave(); if (!fin) return null; save.done[id] = true; save.at[id] = 0; keep(); return S;
   }
   await snd.unlock(); step(card); hud.hidden = false; player = new Player(S, stage, snd, save.set, ui); ui.append(hud);
   const fin = await player.run(start, i => { save.at[id] = i; keep(); }); player.stop(); player = null; if (!fin) return null;
@@ -140,5 +175,5 @@ document.addEventListener('pointerlockchange', () => { if (mode === 'world' && !
     const book = books.find(b => b.id === direct); if (book?.parts) return pick(book);
     const home = book ?? books.find(b => b.parts?.some(p => p.id === direct)); near.classList.remove('on'); lib?.leave(); openBook = home?.id ?? direct;
     const S = await play(direct, q.has('beat') ? +q.get('beat')! : undefined); if (S) { await ending([S], S.read); snd.hush(); await toLibrary(openBook); } };
-  go.querySelector('button')!.onclick = enter; go.querySelector('button')!.focus(); for (const k of ['walk', 'list']) { const w = go.querySelector('.' + k) as HTMLElement | null; if (w) w.onclick = () => { plain = k === 'list'; enter(); }; } if (!direct && lib) { useLib(); mode = 'library'; (lib as Library).enter(); (lib as Library).leave(); cover.classList.add('see'); } if (q.has('auto')) enter();
+  go.querySelector('button')!.onclick = enter; go.querySelector('button')!.focus(); for (const k of ['walk', 'list']) { const w = go.querySelector('.' + k) as HTMLElement | null; if (w) w.onclick = () => { plain = k === 'list'; enter(); }; } if (!direct && lib) { useLib(); mode = 'library'; (lib as Library).enter(); (lib as Library).leave(); cover.classList.add('see'); } if (!direct) soon(nextUp()); if (q.has('auto')) enter();
 })().catch(e => { console.error(e); cover.querySelector('p')!.textContent = 'The library didn’t load. Check your connection and reload the page.'; });

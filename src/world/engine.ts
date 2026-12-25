@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Controls } from './controls';
 import { LightPool } from './lights';
 import * as stand from './standins';
-import type { Ctx, Land, Part, Person, Quality, Time, Town } from './types';
+import type { Ctx, Land, Needs, Part, Person, Quality, Time, Town } from './types';
 import { Lens } from './lens';
 import { Ground } from './walk';
 import layout from '../../content/world/judea.json';
@@ -10,10 +10,10 @@ import layout from '../../content/world/judea.json';
 // The open world: ground, town, people and animals, and the person you are, walking through it.
 type Mod = Record<string, (...a: unknown[]) => Promise<unknown>>;
 const mods = import.meta.glob<Mod>(['./land/index.ts', './town/index.ts', './people/index.ts', './things/index.ts']);
-type People = Part & { add(id: string, at: [number, number], yaw: number, y?: number): Promise<Person>; remove(p: Person): void; crowd?(...a: unknown[]): Part; host?(v: number): void };
+type People = Part & { add(id: string, at: [number, number], yaw: number, y?: number): Promise<Person>; remove(p: Person): void; crowd?(...a: unknown[]): Part; host?(v: number): void; /** makes shaders ready; the world lends it */ cook?: (o: THREE.Object3D) => Promise<void>; /** fetches someone ahead of time */ ready?(id: string): Promise<void> };
 export type Animal = { group: THREE.Object3D; pose(p: string): void; walkTo?(p: [number, number][], s?: number): Promise<void>; look?(t: THREE.Vector3 | null): void; seat?(h: number, back: number, p: THREE.Vector3, q: THREE.Quaternion): THREE.Vector3; gait?(): [number, number]; dress?(on: boolean): void };
 export type Flock = { alert(on?: boolean): void; scatter?(): void };
-type Things = Part & { flock(at: [number, number], n: number, r: number): Flock; animal(k: string, at: [number, number], yaw: number): Animal; prop(k: string): THREE.Object3D };
+type Things = Part & { flock(at: [number, number], n: number, r: number): Flock; animal(k: string, at: [number, number], yaw: number): Animal; prop(k: string): THREE.Object3D; need?(what: string[]): Promise<void> };
 export const LAYOUT = layout;
 const EYE = 1.45;
 
@@ -26,14 +26,18 @@ export class World {
     this.quality = quality; this.ctl = new Controls(el); this.lights = new LightPool(quality === 'low' ? 3 : 6, quality === 'high'); this.scene.add(this.rig, this.lights.group); this.rig.add(this.camera); this.camera.rotation.order = 'YXZ'; this.camera.add(this.held);
     this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); this.veil.position.z = -.1; this.veil.renderOrder = 990; this.veil.frustumCulled = false; this.camera.add(this.veil);
   }
-  static async create(r: THREE.WebGLRenderer, el: HTMLElement, quality: Quality, tell: (f: number, what: string) => void = () => {}, only?: Set<string>) {
-    const w = new World(r, el, quality); w.setup(); w.lens = new Lens(r, quality); const ctx: Ctx = { renderer: r, quality, lights: w.lights, base: './' };
+  static async create(r: THREE.WebGLRenderer, el: HTMLElement, quality: Quality, tell: (f: number, what: string) => void = () => {}, only?: Set<string>, first?: Needs) {
+    const w = new World(r, el, quality); w.setup(); w.lens = new Lens(r, quality); const ctx: Ctx = { renderer: r, quality, lights: w.lights, base: './', first };
     const make = async <T>(k: string, fn: string, fall: () => Promise<T>, ...a: unknown[]): Promise<T> => { const m = mods[`./${k}/index.ts`]; if (!m || (only && !only.has(k))) return fall(); try { return await (await m())[fn](ctx, ...a) as T; } catch (e) { console.error(`${k} failed, using a stand-in`, e); return fall(); } };
-    tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); tell(.4, 'town');
+    tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); w.camera.updateMatrixWorld(); (w.land as Land & { sky?: { update(dt: number, c: THREE.Camera, s: THREE.Scene, deep: boolean): void } }).sky?.update(0, w.camera, w.scene, false); void w.cook(); w.lens.cook(); tell(.4, 'town');
     const [town, people, things] = await Promise.all([make('town', 'createTown', stand.town, w.land), make<People>('people', 'createPeople', async () => { const group = new THREE.Group(), all = new Set<Person>(); return { group, update(dt, t, c) { all.forEach(p => p.update(dt, t, c)); }, async add(id, at, yaw, y) { const p = stand.person(id, w.land); p.group.position.set(at[0], y ?? w.land.height(...at), at[1]); p.face(yaw); group.add(p.group); all.add(p); return p; }, remove(p) { all.delete(p); p.group.removeFromParent(); } }; }, w.land), make<Things | null>('things', 'createThings', async () => null, w.land)]);
     w.town = town; w.people = people; w.meet(people); w.things = things; w.scene.add(town.group, people.group); if (things) w.scene.add(things.group);
-    w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); (people as People & { setGround?(f: (x: number, z: number, y: number) => number): void }).setGround?.((x, z, y) => w.ground.height(x, z, y)); tell(1, 'ready'); return w;
+    w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); (people as People & { setGround?(f: (x: number, z: number, y: number) => number): void }).setGround?.((x, z, y) => w.ground.height(x, z, y)); w.people.cook = o => w.cook(o); tell(1, 'ready'); return w;
   }
+  /** Resolves when all of this can be put on stage. */
+  async need(n: Needs) { await Promise.all([this.things?.need?.(n.things), ...n.at.map(([x, z]) => this.town.need?.(x, z))]).catch(e => console.warn('not here yet', e)); }
+  /** Sends the shaders of `o` (or of all that shows here) to be made, all at once and off this thread; the promise is for when they can be drawn. Met one by one while drawing, each of some fifty stops the picture until it is done. */
+  cook(o?: THREE.Object3D) { const r = this.r, was = r.getRenderTarget(), here = this.scene, seen = { traverse: (f: (o: THREE.Object3D) => void) => here.traverseVisible(f), traverseVisible() {} } as unknown as THREE.Object3D; r.setRenderTarget(this.lens?.target ?? null); const all = r.compileAsync(o ?? seen, this.camera, here); r.setRenderTarget(was); return Promise.race([all, new Promise<void>(ok => setTimeout(ok, 6000))]).then(() => {}); }
   private setup() { const r = this.r; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = true; r.autoClear = true; r.setRenderTarget(null); }
   /** Call when coming back from the library, which draws with other settings. */
   enter() { this.setup(); this.ctl.start(); }
@@ -48,6 +52,8 @@ export class World {
   private unload(who: THREE.Object3D[]) {
     for (const o of who) o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isMesh) return; m.geometry.dispose(); m.skeleton?.dispose(); for (const k of [m.material].flat()) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); });
   }
+  /** Draws with the world's own settings before you are in it. */
+  rehearse() { this.setup(); }
   /** 1 is normal sight; more leans in toward what matters. */
   private shove = 0; zoom = 1; private zoomAt = 1; private fov = 62;
   resize(w: number, h: number) { this.camera.aspect = w / h; this.fov = w > h ? 62 : 74; this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }

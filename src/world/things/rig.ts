@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { glb, picture } from '../fetch';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // Every animal of a kind is drawn in at most three calls (one per level of detail). Bones live in a small float texture, a row per animal.
@@ -23,9 +24,9 @@ vec3 weave(vec3 p) { float s = atan(abs(p.x) + .02, p.y - 1.05) * .42, z = p.z, 
 `;
 const CLOTH = -3, THIN = -2, CURLS = { value: null as THREE.Texture | null }, HAIR = { value: null as THREE.Texture | null }; let curlsP: Promise<THREE.Texture> | null = null;
 /** The drawn locks of fleece every woolly thing shares. */
-export const curls = (base: string) => curlsP ??= new THREE.TextureLoader().loadAsync(`${base}curls.webp`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return CURLS.value = t; });
+export const curls = (base: string) => curlsP ??= picture(`${base}curls.webp`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return CURLS.value = t; });
 /** The short hair of ox, donkey and goat. */
-export const hairs = (base: string) => new THREE.TextureLoader().loadAsync(`${base}hair.webp`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; HAIR.value = t; });
+export const hairs = (base: string) => picture(`${base}hair.webp`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; HAIR.value = t; });
 function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, curl: number, depth = false, fleece = 0, tall = 1, lie = new THREE.Vector2()) {
   m.onBeforeCompile = s => {
     s.uniforms.tBones = tex; s.uniforms.uWool = { value: wool }; s.uniforms.uCurl = { value: curl }; s.uniforms.tCurl = CURLS; s.uniforms.tHair = HAIR; s.uniforms.uLie = { value: lie }; s.uniforms.uTall = { value: tall };
@@ -91,7 +92,7 @@ export class Herd {
   group = new THREE.Group(); shape!: Shape; tex: THREE.DataTexture; data = new Float32Array(NB * 3 * 4 * MAX); meshes: THREE.InstancedMesh[] = []; private rows: THREE.InstancedBufferAttribute[] = []; private fur: THREE.InstancedMesh | null = null; private furRow!: THREE.InstancedBufferAttribute; private furLay!: THREE.InstancedBufferAttribute; private furN = 0; private n = [0, 0, 0]; private shade: THREE.InstancedMesh | null = null; private shadeRow!: THREE.InstancedBufferAttribute; private shadeN = 0; private rug: THREE.InstancedMesh | null = null; private rugRow!: THREE.InstancedBufferAttribute; private rugN = 0;
   constructor(public kind: string) { this.tex = new THREE.DataTexture(this.data, NB * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
   async load(url: string, wool: number, curl: number, shadows: boolean, fleece = 0) {
-    const g = await loader.loadAsync(url); g.scene.updateMatrixWorld(true); const sk: THREE.SkinnedMesh[] = []; g.scene.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) sk.push(o as THREE.SkinnedMesh); }); sk.sort((a, b) => a.name.localeCompare(b.name)); const cloth = sk.findIndex(s => s.name.endsWith('_cloth')), rug = cloth < 0 ? null : sk.splice(cloth, 1)[0];
+    const g = await glb(loader, url); g.scene.updateMatrixWorld(true); const sk: THREE.SkinnedMesh[] = []; g.scene.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) sk.push(o as THREE.SkinnedMesh); }); sk.sort((a, b) => a.name.localeCompare(b.name)); const cloth = sk.findIndex(s => s.name.endsWith('_cloth')), rug = cloth < 0 ? null : sk.splice(cloth, 1)[0];
     const by = new Map<string, THREE.Vector3>(); for (const b of sk[0].skeleton.bones) by.set(b.name, b.getWorldPosition(new THREE.Vector3())); const rest = BONES.map(b => by.get(b)!), geos: THREE.BufferGeometry[] = [];
     const lie = new THREE.Vector2(rest[BONES.indexOf('f2L')].y, rest[3].z), uni = { value: this.tex as THREE.Texture }; let belly = 1e9; sk[0].geometry.computeBoundingBox(); const tall = sk[0].geometry.boundingBox!.max.y;
     for (const s of sk) {

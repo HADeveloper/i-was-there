@@ -4,6 +4,8 @@ import type { Ctx, Land, Part, Solid } from '../types';
 import { soften, wear } from '../people/cloth';
 import { faceDrive } from '../people/face';
 import { Beast, type Mode, type Nature } from './beast';
+import { thingFile, townFile } from '../ahead';
+import { glb } from '../fetch';
 import { loadHeld } from './held';
 import { Herd, hairs, loader } from './rig';
 import { Shade, shade } from './shade';
@@ -12,7 +14,7 @@ import { Shade, shade } from './shade';
 export type Kind = 'sheep' | 'lamb' | 'goat' | 'donkey' | 'ox' | 'camel';
 export interface Animal { group: THREE.Object3D; pose(p: 'lie' | 'stand' | 'graze' | 'sleep' | string): void; walkTo(path: [number, number][], speed?: number): Promise<void>; look(t: THREE.Vector3 | null): void; seat(h: number, back: number, p: THREE.Vector3, q: THREE.Quaternion): THREE.Vector3; gait(): [number, number]; /** lays a woven blanket on its back (donkey), or takes it off */ dress(on: boolean): void }
 export interface Flock { alert(on?: boolean, to?: THREE.Vector3): void; scatter(from?: THREE.Vector3): void; animals: Animal[] }
-export interface Things extends Part { flock(at: [number, number], n: number, radius: number): Flock; animal(kind: Kind | string, at: [number, number], yaw: number): Animal; prop(kind: string): THREE.Object3D; ids: string[] }
+export interface Things extends Part { flock(at: [number, number], n: number, radius: number): Flock; animal(kind: Kind | string, at: [number, number], yaw: number): Animal; prop(kind: string): THREE.Object3D; readonly ids: string[]; /** `animal:donkey`, `prop:loaf`: there when this resolves */ need(what: string[]): Promise<void> }
 // neck: how a bow of the head is shared between the two neck joints and the head
 const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   sheep: { speed: .8, run: 1.55, stride: .72, turn: 1.7, lift: .055, neck: [.95, .45, -.42], earsUp: 1, chew: 1, size: [.88, 1.12], side: 1, wool: 1, curl: 3.4 },
@@ -49,10 +51,13 @@ const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x -
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(), dark = new Map<string, () => void>(); let held: (() => THREE.Object3D) | null = null;
-  await Promise.all([hairs(url).catch(e => console.warn('hair missing', e)), ...(Object.keys(N) as Kind[]).map(async k => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : N[k].wool >= .8 ? -1 : -2, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); }),
-    ...['props', 'close', 'staff', 'child'].map(n => loader.loadAsync(`${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { if (n === 'props' && o.name === 'staff') continue; o.position.set(0, 0, 0); const fine: THREE.Mesh[] = []; o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { fine.push(q); q.castShadow = false; q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); if (o.name === 'child') childLooks(o); if (high) dark.set(o.name, () => { for (const q of fine) if (!/^staff|_face$|_hair$/.test(q.name)) shade(q, q.name === 'child' ? 1200 : 700); else if (/^staff(_cord)?$/.test(q.name)) q.castShadow = true; }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e))), loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e))]);
+  const kind = async (k: Kind) => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : N[k].wool >= .8 ? -1 : -2, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); };
+  const file = (n: string) => glb(loader, `${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { if (n === 'props' && o.name === 'staff') continue; o.position.set(0, 0, 0); const fine: THREE.Mesh[] = []; o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { fine.push(q); q.castShadow = false; q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); if (o.name === 'child') childLooks(o); if (high) dark.set(o.name, () => { for (const q of fine) if (!/^staff|_face$|_hair$/.test(q.name)) shade(q, q.name === 'child' ? 1200 : 700); else if (/^staff(_cord)?$/.test(q.name)) q.castShadow = true; }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e));
+  const got = new Map<string, Promise<unknown>>(), hair = hairs(url).catch(e => console.warn('hair missing', e)), load = (f: string) => { let p = got.get(f); if (!p) got.set(f, p = N[f as Kind] && !f.startsWith('held') ? hair.then(() => kind(f as Kind)) : f === 'held' ? loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e)) : file(f)); return p; };
+  const need = async (what: string[]) => { await Promise.all(what.map(w => load(thingFile(w)))); };
+  await Promise.all([hair, ctx.first ? need(ctx.first.things) : Promise.all([...Object.keys(N), 'props', 'close', 'staff', 'child', 'held'].map(load))]);
   // the rooms under a roof, and how high their floors are: an animal stands on that floor and takes the room's light, whatever the hill beneath it does
-  const rooms = await fetch(`${ctx.base}world/town/town.json`).then(r => r.json()).then((D: { rooms: Record<string, number[]>; floors: { x: number; z: number; y: number }[] }) => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
+  const rooms = await townFile().then(D => Object.values(D.rooms).flatMap(([x, y, z, yaw, w, h, d]) => { const f = D.floors.filter(f => Math.hypot(f.x - x, f.z - z) < 1 && f.y < y && f.y > y - h).pop(); return f && y > 0 ? [{ x, z, yaw, w: w + .4, d: d + .4, y: f.y }] : []; })).catch(() => []);
   const roof = (x: number, z: number) => rooms.find(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.yaw), n = Math.sin(r.yaw); return Math.abs(dx * c - dz * n) < r.w / 2 && Math.abs(dx * n + dz * c) < r.d / 2; });
   const f0 = layout.anchors.fold, y0 = f0.yaw * Math.PI / 180, ANGEL = new THREE.Vector3(f0.x + Math.sin(y0) * 21, f0.y + 8.5, f0.z + Math.cos(y0) * 21); ANGEL.y = land.height(ANGEL.x, ANGEL.z) + 8.5;
   const solids = land.solids, clear = (x: number, z: number, pad: number) => !solids.some(s => Math.abs(s.x - x) < 16 && Math.abs(s.z - z) < 16 && inside(s, x, z, pad));
@@ -69,7 +74,7 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   // single sheep are looked at one after another, so no two in a row are alike: size, then the shade of the wool
   const LOOKS = [[1.02, .98, .93, .83], [.88, .80, .76, .69], [1.12, .90, .82, .67], [.95, .27, .20, .15], [1.07, .70, .67, .61], [.84, 1.04, 1, .93], [1, .60, .50, .39]]; let nth = 0;
   const things: Things = {
-    group, ids: [...props.keys()],
+    group, need, get ids() { return [...props.keys()]; },
     animal(kind, at, yaw) { const k = (N[kind as Kind] ? kind : 'sheep') as Kind, b = add(k, at[0], at[1], yaw + Math.PI); if (k === 'sheep') { const [z, r, g, l] = LOOKS[nth++ % LOOKS.length], q = R(.96, 1.04); b.size = z * R(.98, 1.02); b.group.scale.setScalar(b.size); b.tint.setRGB(r * q, g * q, l * q); } b.settle('stand'); group.add(b.group); return face(b); },
     flock(at, n, radius) {
       const list: Beast[] = []; for (let i = 0; i < n; i++) {

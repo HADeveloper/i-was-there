@@ -22,7 +22,7 @@ export class Impostors {
     const o = this.mesh = new THREE.Mesh(g, mat); o.customDepthMaterial = dm; o.castShadow = true; o.frustumCulled = false; o.onBeforeShadow = () => { g.instanceCount = this.near; }; o.onAfterShadow = () => { g.instanceCount = this.n; };
   }
   begin() { this.n = this.near = 0; }
-  push(row: number, x: number, y: number, z: number, s: number, yaw: number, r: number, g: number, b: number) { const i = this.n; if (i >= this.A.count) return; (this.A.array as Float32Array).set([x, y, z, s], i * 4); (this.B.array as Float32Array).set([r, g, b, yaw], i * 4); this.C.array[i * 2] = row; this.n++; }
+  push(row: number, x: number, y: number, z: number, s: number, yaw: number, r: number, g: number, b: number) { const i = this.n; if (i >= this.A.count) return; const A = this.A.array, B = this.B.array, j = i * 4; A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = s; B[j] = r; B[j + 1] = g; B[j + 2] = b; B[j + 3] = yaw; this.C.array[i * 2] = row; this.n++; }
   end() { this.mesh.geometry.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const [a, k] of [[this.A, 4], [this.B, 4], [this.C, 2]] as const) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * k); a.needsUpdate = true; } }
   dispose() { this.a.dispose(); this.b.dispose(); }
 }

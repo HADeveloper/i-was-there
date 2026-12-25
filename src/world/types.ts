@@ -13,10 +13,13 @@ export interface Land extends Part {
 export interface Town extends Part {
   solids: Solid[]; floors: Floor2[]; places: Record<string, { pos: [number, number, number]; yaw: number }>;
   doors: Record<string, { set(open: number): void; pos: THREE.Vector3 }>; lamps: Record<string, { set(level: number): void }>; setTime(t: Time): void;
+  /** everything within sight of a doorstep there */ need?(x: number, z: number): Promise<void>; /** all that is still to come, one thing after another, or only the distant view of the town */ rest?(far?: boolean): Promise<void>;
 }
+/** What one moment of a story needs: `animal:donkey`, `prop:waterskin`, who is there, and where you stand. */
+export interface Needs { things: string[]; people: string[]; at: [number, number][]; time?: Time }
 /** What each part's create function is given. */
 /** base: where the site's files start; use `${ctx.base}world/land/...`. */
-export interface Ctx { renderer: THREE.WebGLRenderer; quality: Quality; lights: Lights; base: string }
+export interface Ctx { renderer: THREE.WebGLRenderer; quality: Quality; lights: Lights; base: string; /** the moment the story opens on, all else may follow; without it everything is loaded first */ first?: Needs }
 export type Pose = 'stand' | 'sit' | 'sit_ground' | 'kneel' | 'bow' | 'lie' | 'awe' | 'shield' | 'lean_staff' | 'hold' | 'work' | 'cradle' | 'sit_cradle' | 'write';
 export interface Person extends Part {
   id: string; pose(p: Pose, seconds?: number): void; walkTo(path: [number, number][], speed?: number): Promise<void>;

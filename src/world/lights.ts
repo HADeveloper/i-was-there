@@ -6,6 +6,9 @@ type Src = Light & { colour: THREE.Color; watts: number; flicker: number; range:
 // Flames here are close to faces and tables. A real flame has some size, so its light levels off instead of burning out whatever is within arm's reach.
 THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('1.0 / max( pow( lightDistance, decayExponent ), 0.01 )', '1.0 / ( pow( lightDistance, decayExponent ) + 0.45 )');
 
+// Most of the picture is out of reach of most lamps, so a lamp that adds nothing at a point is skipped there: the same picture, less work.
+{ const c = THREE.ShaderChunk, re = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', on = 'directLight.color != vec3( 0.0 )'; c.lights_fragment_begin = c.lights_fragment_begin.replaceAll(re, `if ( ${on} ) { ${re} }`).replaceAll('( directLight.visible && receiveShadow )', `( ${on} && receiveShadow )`); }
+
 export class LightPool implements Lights {
   group = new THREE.Group(); private src = new Set<Src>(); private lamps: { l: THREE.PointLight; s: Src | null; g: number }[] = [];
   constructor(n = 6, shadow = false) { for (let i = 0; i < n; i++) { const l = new THREE.PointLight(0xffffff, 0, 20, 2); if (!i && shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.004; l.shadow.normalBias = .04; l.shadow.camera.near = .12; } this.group.add(l); this.lamps.push({ l, s: null, g: 0 }); } }

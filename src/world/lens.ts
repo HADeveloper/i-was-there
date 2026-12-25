@@ -42,10 +42,14 @@ export class Lens {
     const n = { ...half, minFilter: THREE.NearestFilter, magFilter: THREE.LinearFilter } as const; this.a = new THREE.WebGLRenderTarget(w >> 1, h >> 1, n); this.b = new THREE.WebGLRenderTarget(w >> 1, h >> 1, n);
     for (let i = 1; i <= 6; i++) this.mips.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), half));
   }
+  /** what the world is drawn on; shaders made ready with it set are the ones the drawing will ask for */
+  get target() { this.fit(); return this.main; }
+  /** starts its own shaders cooking, for World.cook */
+  cook() { const r = this.r, was = r.getRenderTarget(), t = this.target; for (const [k, m] of Object.entries(this.m)) { if (this.quality === 'low' && (k === 'occl' || k === 'soften')) continue; this.quad.material = m; r.setRenderTarget(k === 'final' ? null : t); r.compile(this.sc, this.cam); } r.setRenderTarget(was); }
   drop() { if (!this.w) return; this.main.depthTexture?.dispose(); [this.main, this.a, this.b, ...this.mips].forEach(t => t.dispose()); this.mips = []; this.w = 0; }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null, u: Record<string, unknown> = {}) { for (const k in u) { const q = m.uniforms[k]; const v = u[k] as never; if (q.value?.isVector2) q.value.copy(v); else q.value = v; } this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.sc, this.cam); }
   draw(scene: THREE.Scene, cam: THREE.PerspectiveCamera, t: number, veil: number, veilC: THREE.Color) {
-    const r = this.r; this.fit(); r.setRenderTarget(this.main); r.clear(); r.render(scene, cam); const calls = r.info.render.calls, tris = r.info.render.triangles, auto = r.autoClear, V = (x: number, y: number) => new THREE.Vector2(x, y); r.autoClear = false; const M = this.m, low = this.quality === 'low';
+    const r = this.r; this.fit(); r.setRenderTarget(this.main); r.render(scene, cam); const calls = r.info.render.calls, tris = r.info.render.triangles, auto = r.autoClear, V = (x: number, y: number) => new THREE.Vector2(x, y); r.autoClear = false; const M = this.m, low = this.quality === 'low';
     if (!low) { const p = V(1 / this.a.width, 1 / this.a.height); this.pass(M.occl, this.a, { tD: this.main.depthTexture, px: V(1 / this.w, 1 / this.h), nf: V(cam.near, cam.far), ip: cam.projectionMatrixInverse, proj: V(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]) }); this.pass(M.soften, this.b, { tA: this.a.texture, dir: V(p.x, 0) }); this.pass(M.soften, this.a, { tA: this.b.texture, dir: V(0, p.y) }); }
     let src: THREE.Texture = this.main.texture, sw = this.w, sh = this.h; this.mips.forEach((q, i) => { this.pass(M.down, q, { tA: src, px: V(1 / sw, 1 / sh), cut: i ? 0 : .9 }); src = q.texture; sw = q.width; sh = q.height; });
     for (let i = this.mips.length - 1; i > 0; i--) { const q = this.mips[i]; this.pass(M.up, this.mips[i - 1], { tA: q.texture, px: V(.5 / q.width, .5 / q.height) }); }

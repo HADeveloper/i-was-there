@@ -4,6 +4,7 @@ import type { Sound } from '../audio';
 import type { Beat, Spot, Story } from '../story/types';
 import type { Animal, Flock, World } from './engine';
 import { Marker, type Hud } from './hud';
+import { moments, onto, people as fetchPeople, wants } from './ahead';
 import type { Person, Pose, Time } from './types';
 
 // Tells a story inside the world. People take their places and speak; the next moment waits until you are there for it.
@@ -73,30 +74,40 @@ export class Director {
 
   async run(from = 0, mark?: (i: number) => void): Promise<boolean> {
     try {
-      this.scenery(); let k = '', mus = this.S.music || 'none';
+      const all = moments(this.S, this.g, this.w.town.places, from); await this.w.need(all[0]); if (this.stopped) throw new Stop(); void this.follow(all.slice(1)); this.scenery(); let k = '', mus = this.S.music || 'none';
       for (let i = 0; i < from; i++) { const b = this.S.beats[i]; if (b.to && ['shot', 'act', 'walk'].includes(b.t)) { k = b.to; if (from) this.merge(k); } if (b.t === 'music') mus = b.id!; }
-      this.snd.music(mus); if (k) await this.stage(k, 'jump');
-      for (let i = from; i < this.S.beats.length; i++) { mark?.(i); this.hud.progress(i / this.many); this.preload(i); await this.beat(this.S.beats[i]); }
+      void this.curtain.then(() => { if (!this.stopped) this.snd.music(mus); }); if (k) await this.stage(k, 'jump');
+      for (let i = from; i < this.S.beats.length; i++) { mark?.(i); this.hud.progress(i / this.many); void this.set0.then(() => { this.preload(i); this.coming(i); }); await this.beat(this.S.beats[i]); }
       this.hud.progress(1); await this.w.fade(1, 1.6); return true;
     } catch (e) { if (e instanceof Stop) return false; throw e; }
   }
+  /** The first scene is set, lit and drawn behind this; it opens, and the sound starts, when you step inside. */ curtain: Promise<unknown> = Promise.resolve(); /** told when everyone stands there */ ready: () => void = () => {}; private shown = () => {}; private set0 = new Promise<void>(ok => { this.shown = ok; }); private risen = false;
+  /** Told when all of this story is here. */ whole: () => void = () => {};
+  /** Behind the first scene, the rest of the story's people, animals and houses come in the order it needs them. */
+  private async follow(ns: Awaited<ReturnType<typeof moments>>) { await this.curtain; await new Promise(r => setTimeout(r, 1500)); await this.w.town.rest?.(true); for (const n of ns) { if (this.stopped) return; await Promise.all([this.w.need(n), fetchPeople(n.people)]); } if (this.stopped) return; await this.w.town.rest?.(); if (!this.stopped) this.whole(); }
+  /** The people of the next scene are opened, and their shaders made, before the dark, not in it. */
+  private coming(i: number) {
+    const b = this.S.beats.slice(i + 1, i + 9).find(b => b.to && this.g.shots[b.to]); if (!b || b.to === this.opened) return; this.opened = b.to!; const c = this.g.shots[b.to!].cast || {};
+    void (async () => { for (const id of Object.keys(c)) if (c[id] && !this.w.cast.has(id)) await this.w.people.ready?.(id); })().catch(() => {});
+  }
+  private opened = '';
   private preload(i: number) { let n = 0, a = 0; const eat = (bs: Beat[]) => bs.forEach(b => { if (n++ > 22) return; if (b.a) { if (a++ < 4) this.snd.ready(b.a); else this.snd.load(b.a); } b.options?.forEach(o => eat(o.beats)); b.spots?.forEach(s => eat(s.beats || [])); }); eat(this.S.beats.slice(i, i + 12)); }
   private async all(bs?: Beat[]) { for (const b of bs || []) await this.beat(b); }
 
   // The scene -------------------------------------------------------------------------------------------------
   private scenery() { const w = this.w; w.setTime(this.g.shots[Object.keys(this.g.shots)[0]]?.time || 'night'); for (const [k, f] of Object.entries(this.g.fires || {})) this.fires.set(k, w.land.fire(w.at(f.at, this.g.place), f.size ?? 1)); for (const f of this.g.flock || []) if (w.things) { const p = w.at(f.at, this.g.place); this.flocks.push(w.things.flock([p.x, p.z], f.n, f.r)); } }
   private past: Set = {};
-  private merge(k: string) { const s = this.g.shots[k]; if (s) { if (s.place && s.place !== (this.past.place ?? this.g.place)) this.past = {}; const { tilt: _a, gaze: _b, gazeY: _c, zoom: _d, bare: _e, crouch: _f, pen: _g, ...kept } = this.past; this.past = { ...kept, ...s, cast: { ...kept.cast, ...s.cast }, animals: { ...kept.animals, ...s.animals }, fires: { ...kept.fires, ...s.fires } }; } }
+  private merge(k: string) { const s = this.g.shots[k]; if (s) this.past = onto(this.past, s, this.g.place); }
   private pt(a: At) { if (typeof a === 'string' && a[0] === '@') return this.w.cast.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); if (typeof a === 'string' && a[0] === '~') return this.zoo.get(a.slice(1))?.group.position.clone() ?? this.w.feet.clone(); return this.w.at(a, this.place); }
   private yaw(from: THREE.Vector3, f: At | number | undefined, def = 0) { if (f === undefined) return def; if (typeof f === 'number') return this.w.placeYaw(this.place) + f * Math.PI / 180; const p = f === 'you' ? this.w.feet : this.pt(f); return Math.atan2(from.x - p.x, from.z - p.z); }
   private arms: Awaited<ReturnType<typeof childArms>> | null = null; private armsAsked = false; private kind: string | null = null;
   private carry(kind: string | null) { const bare = !!kind && kind !== 'lamb'; if (bare && !this.armsAsked) { this.armsAsked = true; childArms(import.meta.env.BASE_URL).then(a => { if (this.stopped) return; this.arms = a; this.w.held.add(a.group); a.set(this.carried && this.kind !== 'lamb' && this.kind !== 'staff' ? 1 : 0); }).catch(e => console.warn('arms', e)); } this.kind = kind; this.arms?.set(bare && kind !== 'staff' ? 1 : 0); this.carried?.removeFromParent(); this.carried = null; if (kind && this.w.things) { this.carried = this.w.things.prop(kind); if (kind === 'staff') { this.carried.position.set(.36, -1.12, -.62); this.carried.rotation.set(-.10, 0, .07); this.w.held.add(this.carried); return; } const o = this.carried, box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3()), k = Math.min(1, .36 / Math.max(sz.x, sz.z, .01), .24 / Math.max(sz.y, .01)); o.scale.multiplyScalar(k); if (kind === 'cloth') { o.scale.y *= .3; box.max.y *= .3; } o.position.set(.02, (({ lamb: -.13, cloth: -.225, loaf: -.2 } as Record<string, number>)[kind] ?? -.24) - box.max.y * k, -.56); this.w.held.add(this.carried); } }
 
   private async stage(k: string, how: string) {
-    const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}, was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
-    if (this.S.shots[k]?.amb) this.snd.ambience(this.S.shots[k].amb);
+    const w = this.w; if (how === 'jump') { this.g = { ...this.g, shots: { ...this.g.shots, [k]: this.past } }; } const s = this.g.shots[k] || {}; await w.need(wants(s, s.place ?? this.place, w.town.places)); if (this.stopped) throw new Stop(); const was = this.place, place = s.place ?? was, moved = place !== was || how === 'jump' || !this.shot; this.shot = k; this.place = place;
+    const amb = this.S.shots[k]?.amb; if (amb) { if (this.risen) this.snd.ambience(amb); else void this.curtain.then(() => { if (!this.stopped) this.snd.ambience(amb); }); }
     const far = s.you && w.dist(w.at(s.you.at, place)) > (s.far ?? 30), cut = moved || far || !!s.veil, flash = how === 'flash';
-    if (cut) await w.fade(1, how === 'jump' || !was ? .01 : flash ? .12 : .7, flash); if (this.stopped) throw new Stop();
+    if (cut) await w.fade(1, how === 'jump' || !was || !this.risen ? .01 : flash ? .12 : .7, flash); if (this.stopped) throw new Stop();
     if (moved) for (const id of [...w.cast.keys()]) if (!s.cast?.[id]) this.dismiss(id);
     if (s.time) w.setTime(s.time, cut ? 0 : flash ? .25 : s.blend ?? 2.5);
     if (s.you && cut) { const p = w.at(s.you.at, place); w.feet.copy(p); const f = s.you.face; w.put(p, typeof f === 'number' || f === undefined ? this.yaw(p, f ?? 0) : Math.atan2(p.x - this.pt(f).x, p.z - this.pt(f).z), s.you.pitch || 0); }
@@ -107,6 +118,7 @@ export class Director {
     if (s.crowd !== undefined || moved) { this.crowd?.removeFromParent(); this.crowd = null; if (s.crowd && w.people.crowd) { const c = w.people.crowd(s.crowd, w); this.crowd = c.group; } }
     this.small(s, moved); if (s.warm !== undefined || moved) { this.warm?.remove(); this.warm = s.warm ? w.lights.add(w.at(s.warm.at, place).clone().add(new THREE.Vector3(0, s.warm.h, 0)), 0xffb878, s.warm.k, .05, s.warm.r) : null; }
     if (s.star !== undefined) (w.land as unknown as { star?: (p: THREE.Vector3 | null, l?: number) => void }).star?.(s.star ? w.at(s.star, place) : null, 1);
+    if (!this.risen) { let n = 0; await this.until(() => ++n > 3 ? undefined : wait); this.ready(); this.shown(); await this.curtain; this.risen = true; if (this.stopped) throw new Stop(); if (s.you) { const f = s.you.face, p = w.at(s.you.at, place); w.put(p, typeof f === 'number' || f === undefined ? this.yaw(p, f ?? 0) : Math.atan2(p.x - this.pt(f).x, p.z - this.pt(f).z), s.you.pitch || 0); } }
     if (cut) await w.fade(0, flash ? 1.1 : how === 'jump' ? .3 : 1.1, flash);
   }
   private crowd: THREE.Object3D | null = null; private babe: THREE.Object3D | null = null; private glow: { remove(): void } | null = null; private warm: { remove(): void } | null = null; private child: THREE.Object3D | null = null;
