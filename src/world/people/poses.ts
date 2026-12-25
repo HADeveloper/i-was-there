@@ -69,7 +69,7 @@ function sitAs(s: Shape, d: Dims, t: number, seed: number, id: string, warm: num
       const rub = Math.max(0, Math.sin(t * .45 + seed)) * Math.sin(t * 3.1) * .008; s.R = hand(0, [-.24, .02 + rub, .44], [.9, -1, .1], [-.5, .2, .9], 1.0); s.L = hand(2, [.30, .66, .20], [.9, -.2, -.8], [.3, -.1, .1], .45); s.talk = .8; turnBody(s, .17, .5); break;
     }
     case 'lap': {                                      // a child in her lap: one arm round, one hand under
-      foot([.12, .06, 0, .2], [.10, -.05, .05, .1]); s.spine = [.13 + br * .01, 0, .03]; s.chest = [.10, 0, .04]; s.head = [.02, 0, .09]; s.L = hand(2, [.15, .68 + br * .004, .27], [1, -.5, -.5], [.05, -.5, .5], .4); s.R = hand(2, [.10, .585, .34], [1, -.4, -.6], [.1, -.55, .2], .35); s.talk = .3; turnBody(s, -.10, .4); break;
+      foot([.12, .06, 0, .2], [.10, -.05, .05, .1]); s.spine = [.13 + br * .01, 0, .03]; s.chest = [.10, 0, .04]; s.head = [.02, 0, .09]; s.L = hand(2, [.15, .68 + br * .004, .27], [1, -.5, -.5], [.05, -.5, .5], .4); s.R = hand(2, [.062, .627, .285], [1, -.4, -.6], [.1, -.55, -.8], .3); s.talk = .3; turnBody(s, -.10, .4); break;
     }
   }
 }
