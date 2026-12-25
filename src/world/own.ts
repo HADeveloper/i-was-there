@@ -18,6 +18,7 @@ export interface Own {
   /** the scene is set, the curtain still down if there is one */ stage?(how: string, cut: boolean): void;
   before?(b: Beat): Promise<void> | void;
   /** takes over an act; the talk goes on meanwhile */ act?(b: Beat): Promise<void> | undefined;
+  /** how an act is done, when the usual words do not fit: with keys, by touch */ hint?(kind: string): [string, string] | undefined;
   /** your hands at work, 0 to 1 */ hands?(kind: string, p: number): void;
   /** where '#name' is */ point?(name: string): THREE.Vector3;
   /** where to look when this one speaks, if he is not simply standing there */ face?(who: Person): THREE.Vector3 | null;
@@ -25,4 +26,4 @@ export interface Own {
   /** how near the picture is, when it is not what the staging says */ zoom?: number;
   update(dt: number): void; stop(): void;
 }
-export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), loaves: () => import('./loaves').then(m => m.loaves), roof: () => import('./roof').then(m => m.roof), jericho: () => import('./war/jericho').then(m => m.jericho) };
+export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), loaves: () => import('./loaves').then(m => m.loaves), roof: () => import('./roof').then(m => m.roof), jonah: () => import('./jonah').then(m => m.jonah), jericho: () => import('./war/jericho').then(m => m.jericho), carmel: () => import('./war/carmel').then(m => m.carmel) };

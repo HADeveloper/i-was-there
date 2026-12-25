@@ -1,4 +1,4 @@
-// Plays the last beats of a chapter on a phone-sized screen and says how long the next chapter's card takes: node tools/endof.mjs <story> [port] [seconds] [beats from the end]
+// Plays the last beats of a chapter on a phone-sized screen and says how long the next chapter's card takes: node tools/endof.mjs <story> [port] [seconds] [beats from the end]   STAY=1 plays from where the player stands. A long hold needs press.mjs
 import { chromium, devices } from 'playwright';
 const [id, port = 5227, secs = 50, back = 5] = process.argv.slice(2);
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] });
@@ -20,15 +20,15 @@ await p.click('.cover .go');
 const t0 = Date.now(), now = () => ((Date.now() - t0) / 1000).toFixed(1);
 let last = '';
 while (Date.now() - t0 < secs * 1000) {
-  const s = await p.evaluate(() => {
+  const s = await p.evaluate(stay => {
     const g = window.__game, d = g.director;
     const w = g.world;
     if (d?.nexts) d.skip = true;
     else if (d?.marker?.on) w.put(d.marker.pos.clone(), w.yaw);
     else if (d?.hud?.choosing) w.ctl.pick = 1;
-    else if (d?.aim?.on) { const q = d.aim.pos; if (w.head.distanceTo(q) > 2.2) { const v = q.clone(); v.x += 1.2; w.put(v, w.yaw); } const h = w.head; w.yaw = Math.atan2(h.x - q.x, h.z - q.z); w.pitch = Math.atan2(q.y - h.y, Math.hypot(q.x - h.x, q.z - h.z)); w.ctl.use = w.ctl.held = true; w.ctl.stroke = .3; }
+    else if (d?.aim?.on) { const q = d.aim.pos; if (!stay && w.head.distanceTo(q) > 2.2) { const v = q.clone(); v.x += 1.2; w.put(v, w.yaw); } const h = w.head; w.yaw = Math.atan2(h.x - q.x, h.z - q.z); w.pitch = Math.atan2(q.y - h.y, Math.hypot(q.x - h.x, q.z - h.z)); w.ctl.use = w.ctl.held = true; w.ctl.stroke = .3; }
     return JSON.stringify([g.mode, d?.S.id, g.save.at, !!d?.nexts, d?.marker?.on, d?.aim?.on, d?.hud?.choosing, document.getElementById('ui').innerText.replace(/\s+/g, ' ').slice(0, 130)]);
-  });
+  }, !!process.env.STAY);
   if (s !== last) console.log(now(), last = s);
   if (s.includes('You were there')) { console.log(now(), 'end page'); break; }
   if (Date.now() - t0 > 4000 && await p.$('.cover .go:visible')) { console.log(now(), 'next card'); break; }

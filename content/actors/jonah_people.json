@@ -1,0 +1,77 @@
+{
+ "id": "jonah_people",
+ "cast": {
+  "captain": {
+   "look": "a broad barrel-chested Phoenician sea captain of about fifty, round weathered brown face with laughing creases beside the eyes, thick curled black beard shot with grey, short curly black-grey hair, bare head, a small bronze ring in one ear, faded indigo wool tunic"
+  },
+  "mago": {
+   "look": "a wiry old Phoenician steersman of about sixty-five, narrow leathery brown face with kind crinkled eyes, wispy short white beard, thin white hair at the temples, bare forehead, strings of small blue faience beads round his neck, undyed wool tunic"
+  },
+  "paser": {
+   "look": "an Egyptian sailor boy of seventeen, smooth young light-brown face, no beard, large friendly dark eyes, very short cropped black hair, bare head, plain white linen tunic"
+  },
+  "jonah": {
+   "look": "a Hebrew man of about forty, lean brown face, tired but gentle dark eyes with soft shadows beneath them, untrimmed black beard, thick eyebrows, short dark hair, bare head, plain brown wool tunic"
+  },
+  "trader": {
+   "look": "a stout cheerful Syrian market woman of about fifty, broad round laughing brown face, gold hoop earrings, dark hair under a madder-red wool head scarf, red wool dress"
+  }
+ },
+ "shots": {
+  "captain_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a broad barrel-chested Phoenician sea captain of about fifty, round weathered brown face with laughing creases beside the eyes, thick curled black beard shot with grey, short curly black-grey hair, bare head, a small bronze ring in one ear, faded indigo wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "captain"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "mago_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a wiry old Phoenician steersman of about sixty-five, narrow leathery brown face with kind crinkled eyes, wispy short white beard, thin white hair at the temples, bare forehead, strings of small blue faience beads round his neck, undyed wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "mago"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "paser_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an Egyptian sailor boy of seventeen, smooth young light-brown face, no beard, large friendly dark eyes, very short cropped black hair, bare head, plain white linen tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "paser"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jonah_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Hebrew man of about forty, lean brown face, tired but gentle dark eyes with soft shadows beneath them, untrimmed black beard, thick eyebrows, short dark hair, bare head, plain brown wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "jonah"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "trader_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a stout cheerful Syrian market woman of about fifty, broad round laughing brown face, gold hoop earrings, dark hair under a madder-red wool head scarf, red wool dress. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "trader"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}

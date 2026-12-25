@@ -11,7 +11,7 @@ import { Herd, hairs, loader } from './rig';
 import { Shade, shade } from './shade';
 
 // Animals and hand props. Animals are drawn per kind (rig.ts) and thought about one by one (beast.ts); this file gives them company and manners.
-export type Kind = 'sheep' | 'lamb' | 'goat' | 'donkey' | 'ox' | 'camel';
+export type Kind = 'sheep' | 'lamb' | 'goat' | 'donkey' | 'ox' | 'camel' | 'horse';
 export interface Animal { group: THREE.Object3D; pose(p: 'lie' | 'stand' | 'graze' | 'sleep' | string): void; walkTo(path: [number, number][], speed?: number): Promise<void>; look(t: THREE.Vector3 | null): void; seat(h: number, back: number, p: THREE.Vector3, q: THREE.Quaternion): THREE.Vector3; gait(): [number, number]; /** lays a woven blanket on its back (donkey), or takes it off */ dress(on: boolean): void }
 export interface Flock { alert(on?: boolean, to?: THREE.Vector3): void; scatter(from?: THREE.Vector3): void; animals: Animal[] }
 export interface Things extends Part { flock(at: [number, number], n: number, radius: number): Flock; animal(kind: Kind | string, at: [number, number], yaw: number): Animal; prop(kind: string): THREE.Object3D; readonly ids: string[]; /** `animal:donkey`, `prop:loaf`: there when this resolves */ need(what: string[]): Promise<void> }
@@ -23,6 +23,7 @@ const N: Record<Kind, Nature & { wool: number; curl: number }> = {
   donkey: { speed: 1.15, run: 2.4, stride: .92, turn: 1.1, lift: .05, neck: [.85, .45, -.42], earsUp: 1.6, chew: .5, size: [1, 1], side: .6, wool: .45, curl: 11 },
   ox: { speed: .95, run: 2.2, stride: .9, turn: .8, lift: .045, neck: [.8, .45, -.3], earsUp: 1, chew: 1, size: [1, 1], side: .8, wool: .4, curl: 11 },
   camel: { speed: 1.25, run: 2.8, stride: .95, turn: .7, lift: .05, neck: [1, .75, -.35], earsUp: 1, chew: 1, size: [.96, 1.04], side: .3, wool: .45, curl: 12 },
+  horse: { speed: 1.5, run: 4.2, stride: 1.30, turn: 1.0, lift: .07, neck: [.85, .45, -.42], earsUp: 1.4, chew: .4, size: [1.27, 1.31], side: .5, wool: .4, curl: 11 },
 };
 /** The young child looks at you: his eyes first, then his head, and now and then away for a moment, as small children do. He blinks and breathes. */
 function child(o: THREE.Object3D) {
@@ -51,7 +52,7 @@ const inside = (s: Solid, x: number, z: number, pad: number) => { const dx = x -
 export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
   const group = new THREE.Group(), high = ctx.quality !== 'low', herds = new Map<Kind, Herd>(), all: Beast[] = [], flocks: { list: Beast[]; at: [number, number]; r: number; on: number; to: THREE.Vector3; fled: boolean }[] = [], free = new Map<Kind, number[]>(), url = `${ctx.base}world/things/`;
   const props = new Map<string, THREE.Object3D>(), dark = new Map<string, () => void>(); let held: (() => THREE.Object3D) | null = null;
-  const kind = async (k: Kind) => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : N[k].wool >= .8 ? -1 : -2, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); };
+  const kind = async (k: Kind) => { const h = await new Herd(k).load(`${url}${k}.glb`, high ? N[k].wool : N[k].wool >= .8 ? -1 : -2, N[k].curl, high, ctx.quality === 'high' ? { sheep: .026, lamb: .009, goat: .016, donkey: .016, ox: .012, camel: .055, horse: .010 }[k] : 0); herds.set(k, h); free.set(k, Array.from({ length: 64 }, (_, i) => i)); group.add(h.group); };
   const file = (n: string) => glb(loader, `${url}${n}.glb`).then(g => { for (const o of [...g.scene.children]) { if (n === 'props' && o.name === 'staff') continue; o.position.set(0, 0, 0); const fine: THREE.Mesh[] = []; o.traverse(m => { const q = m as THREE.Mesh; if (q.isMesh) { fine.push(q); q.castShadow = false; q.receiveShadow = high; const w = q.material as THREE.MeshStandardMaterial; if (w.map) w.map.anisotropy = 4; } }); if (o.name === 'child') childLooks(o); if (high) dark.set(o.name, () => { for (const q of fine) if (!/^staff|_face$|_hair$/.test(q.name)) shade(q, q.name === 'child' ? 1200 : 700); else if (/^staff(_cord)?$/.test(q.name)) q.castShadow = true; }); props.set(o.name, o); } }).catch(e => console.warn(n + ' missing', e));
   const got = new Map<string, Promise<unknown>>(), hair = hairs(url).catch(e => console.warn('hair missing', e)), load = (f: string) => { let p = got.get(f); if (!p) got.set(f, p = N[f as Kind] && !f.startsWith('held') ? hair.then(() => kind(f as Kind)) : f === 'held' ? loadHeld(url, high).then(h => { held = h; }).catch(e => console.warn('held lamb missing', e)) : file(f)); return p; };
   const need = async (what: string[]) => { await Promise.all(what.map(w => load(thingFile(w)))); };

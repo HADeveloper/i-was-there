@@ -14,7 +14,7 @@ const euler = (p: number, y: number, r: number, out = new Q()) => out.setFromEul
 const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i]! - v) * k);
 const SK = 8;
 /** How friendly a face is at rest. Most people are glad to see a child; Herod is not. */
-const WARM: Record<string, number> = { herod: 0, guard: 0, imma: 0 }, WIDE: Record<string, number> = { imma: .15 };   // a portrait that already smiles needs no more of it
+const WARM: Record<string, number> = { herod: 0, guard: 0, imma: 0, captain: -.35, jonah: -.12 }, WIDE: Record<string, number> = { imma: .15 };   // a portrait that already smiles needs no more of it
 
 /** Rotation that carries a rest direction and hinge on to new ones. */
 function basis(d: THREE.Vector3, n: THREE.Vector3, out: THREE.Quaternion) {

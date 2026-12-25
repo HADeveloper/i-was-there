@@ -1,0 +1,242 @@
+{
+ "id": "jonah",
+ "place": "joppa",
+ "shots": {
+  "quay": {
+   "place": "joppa",
+   "time": "day",
+   "you": {"at": ["joppa",-8.5,2.75], "face": ["joppa",-3.6,1.35], "pitch": 0.05},
+   "cast": {
+    "captain": {"at": ["joppa",-2.15,1.75], "face": "you"},
+    "mago": {"at": ["joppa",-6.6,1.35], "pose": "sit", "face": "you"},
+    "paser": {"at": ["joppa",-1.6,-2.4], "face": ["joppa",-8,3]},
+    "jonah": {"at": ["joppa",-24,7.2], "own": true, "face": ["joppa",0,7]}
+   }
+  },
+  "quay_call": {
+   "cast": {
+    "captain": {"at": ["joppa",-2.15,1.75], "face": ["joppa",-8.5,7.5]}
+   }
+  },
+  "mago_close": {
+   "zoom": 1.3,
+   "cast": {
+    "mago": {"at": ["joppa",-6.6,1.35], "pose": "sit", "face": "you"}
+   }
+  },
+  "fare": {
+   "goal": ["joppa",-8.1,6.15],
+   "r": 0.8,
+   "ask": "Go to the passenger",
+   "zoom": 1.12,
+   "cast": {
+    "jonah": {"at": ["joppa",-8.5,7.5], "own": true, "face": "you"}
+   }
+  },
+  "open_sea": {
+   "veil": true,
+   "time": "day",
+   "you": {"at": ["joppa",1.55,3.7], "face": ["joppa",0.6,-5], "pitch": 0.17},
+   "cast": {
+    "captain": {"at": ["joppa",-1.45,-2.6], "face": ["joppa",0,-9]},
+    "mago": {"at": ["joppa",1.75,6.15], "face": "you"},
+    "paser": null,
+    "jonah": null
+   }
+  },
+  "storm": {
+   "veil": true,
+   "time": "dusk",
+   "you": {"at": ["joppa",1.35,2.6], "face": ["joppa",-0.2,-4], "pitch": 0.1},
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": "you"},
+    "paser": {"at": ["joppa",0.75,-0.75], "face": ["joppa",0,-1.3]},
+    "mago": {"at": ["joppa",2.05,4.6], "face": "you"}
+   }
+  },
+  "storm_sail": {
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": ["joppa",0,-1.2]}
+   }
+  },
+  "captain_close": {
+   "zoom": 1.2,
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": "you"}
+   }
+  },
+  "captain_sail": {
+   "zoom": 1.2,
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": "you"}
+   }
+  },
+  "cargo": {
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": "you"},
+    "paser": {"at": ["joppa",2,0.35], "face": ["joppa",3,0.3]}
+   }
+  },
+  "captain_lamp": {
+   "zoom": 1.12,
+   "cast": {
+    "captain": {"at": ["joppa",-0.55,0.35], "face": "you"},
+    "jonah": {"at": ["joppa",1.02,-2], "own": true, "pose": "lie", "y": -1.8800000000000001, "face": ["joppa",1.02,9]}
+   }
+  },
+  "hold": {
+   "cast": {
+    "captain": {"at": ["joppa",0,4.6], "own": true, "face": 0},
+    "jonah": {"at": ["joppa",1.02,-2], "own": true, "pose": "lie", "y": -1.8800000000000001, "face": ["joppa",1.02,9]},
+    "mago": null,
+    "paser": null
+   }
+  },
+  "storm_deck": {
+   "veil": true,
+   "time": "dusk",
+   "you": {"at": ["joppa",1.35,1.9], "face": ["joppa",-0.2,-1.6], "pitch": 0.04},
+   "cast": {
+    "mago": {"at": ["joppa",0.55,0.15], "face": "you"},
+    "captain": {"at": ["joppa",-0.85,0.55], "face": "you"},
+    "paser": {"at": ["joppa",-0.75,-0.8], "face": "you"},
+    "jonah": {"at": ["joppa",1.35,-0.65], "face": "you"}
+   }
+  },
+  "lots": {
+   "veil": true,
+   "time": "dusk",
+   "crouch": 0.62,
+   "you": {"at": ["joppa",0,1.22], "face": ["joppa",0,-0.62], "pitch": -0.24},
+   "cast": {
+    "jonah": {"at": ["joppa",0.02,-0.62], "pose": "kneel", "face": "you"},
+    "captain": {"at": ["joppa",-0.98,0.12], "pose": "kneel", "face": ["joppa",0,0.1]},
+    "paser": {"at": ["joppa",0.98,0.18], "pose": "kneel", "face": ["joppa",0,0.1]},
+    "mago": {"at": ["joppa",0.78,-0.62], "pose": "kneel", "face": ["joppa",0,0.1]}
+   }
+  },
+  "lots_open": {},
+  "captain_lots": {
+   "zoom": 1.15,
+   "cast": {
+    "captain": {"at": ["joppa",-0.98,0.12], "pose": "kneel", "face": ["joppa",0,-0.4]}
+   }
+  },
+  "jonah_close": {
+   "zoom": 1.25,
+   "cast": {
+    "jonah": {"at": ["joppa",1.05,-0.2], "face": "you"}
+   }
+  },
+  "jonah_lots": {
+   "zoom": 1.25,
+   "cast": {
+    "jonah": {"at": ["joppa",0.02,-0.62], "pose": "kneel", "face": "you"}
+   }
+  },
+  "storm_lots": {
+   "cast": {
+    "mago": {"at": ["joppa",0.78,-0.62], "pose": "kneel", "face": "you"}
+   }
+  },
+  "storm_mast": {
+   "veil": true,
+   "time": "dusk",
+   "you": {"at": ["joppa",0.25,-0.3], "face": ["joppa",-0.05,-4], "pitch": 0.05},
+   "cast": {
+    "jonah": {"at": ["joppa",1.45,-1.35], "face": "you"},
+    "captain": {"at": ["joppa",-1.3,-1.75], "face": "you"},
+    "paser": {"at": ["joppa",-1.35,0.3], "face": "you"},
+    "mago": {"at": ["joppa",1.5,0.75], "face": "you"}
+   }
+  },
+  "jonah_mast": {
+   "zoom": 1.25,
+   "cast": {
+    "jonah": {"at": ["joppa",1.45,-1.35], "face": "you"}
+   }
+  },
+  "captain_mast": {
+   "zoom": 1.15,
+   "cast": {
+    "captain": {"at": ["joppa",-1.3,-1.75], "face": "you"}
+   }
+  },
+  "rowing": {
+   "veil": true,
+   "time": "dusk",
+   "crouch": 0.52,
+   "you": {"at": ["joppa",1.74,-4.42], "face": ["joppa",1.55,3], "pitch": -0.03},
+   "cast": {
+    "mago": {"at": ["joppa",-1.75,-4.35], "pose": "sit", "face": 180},
+    "paser": {"at": ["joppa",1.95,-2.75], "pose": "sit", "face": 180},
+    "captain": {"at": ["joppa",0.62,-0.55], "face": 0},
+    "jonah": {"at": ["joppa",-0.85,-0.5], "pose": "sit_ground", "face": 0}
+   }
+  },
+  "rail": {
+   "veil": true,
+   "time": "dusk",
+   "you": {"at": ["joppa",1.35,1.05], "face": ["joppa",2.3,0.15], "pitch": -0.02},
+   "cast": {
+    "jonah": {"at": ["joppa",2.05,0.35], "face": "you"},
+    "captain": {"at": ["joppa",1.72,-0.55], "face": ["joppa",2.05,0.35]},
+    "mago": {"at": ["joppa",2.35,1.35], "face": ["joppa",2.05,0.35]},
+    "paser": {"at": ["joppa",0.75,-0.45], "face": ["joppa",2.05,0.35]}
+   }
+  },
+  "calm": {
+   "veil": true,
+   "time": "day",
+   "you": {"at": ["joppa",1.95,1.7], "face": ["joppa",20,-6], "pitch": -0.05},
+   "cast": {
+    "jonah": {"at": ["joppa",2,-6], "own": true, "face": 0},
+    "captain": {"at": ["joppa",1.95,-0.75], "face": ["joppa",20,-6]},
+    "mago": {"at": ["joppa",1.75,3.5], "face": ["joppa",20,-2]},
+    "paser": {"at": ["joppa",-0.4,-0.4], "face": ["joppa",20,-6]}
+   }
+  },
+  "trader_close": {
+   "veil": true,
+   "time": "day",
+   "zoom": 1.08,
+   "you": {"at": ["joppa",-9.3,-8.6], "face": ["joppa",-11.2,-8.6], "pitch": -0.05},
+   "cast": {
+    "captain": null,
+    "mago": null,
+    "paser": null,
+    "trader": {"at": ["joppa",-11.15,-8.6], "face": "you"}
+   }
+  },
+  "calm_home": {
+   "veil": true,
+   "time": "day",
+   "you": {"at": ["joppa",2.35,1], "face": ["joppa",20,-3], "pitch": -0.1},
+   "cast": {
+    "trader": null,
+    "mago": {"at": ["joppa",1.75,6.15], "face": 0},
+    "jonah": {"at": ["joppa",2,-6], "own": true, "face": 0}
+   }
+  }
+ },
+ "at": {
+  "the clay jars on the landing": {"at": "#jars", "h": 0, "r": 2.6},
+  "the bits of silver": {"at": "#silver", "h": 0, "r": 3},
+  "the big square sail": {"at": "#sail", "h": 0, "far": true},
+  "the thin dark line of cloud on the horizon at the right": {"at": "#cloud", "h": 0, "far": true},
+  "the torn sail": {"at": "#torn", "h": 0, "far": true},
+  "the clay jar on the rail": {"at": "#jar", "h": 0, "r": 1.35},
+  "the lamp flame": {"at": "#flame", "h": 0, "far": true},
+  "the man asleep between the jars": {"at": "#sleeper", "h": 0, "r": 3.6},
+  "the dripping ship's timbers": {"at": "#ribs", "h": 0, "r": 3},
+  "the sleeping man's shoulder": {"at": "#shoulder", "h": 0, "r": 1.75},
+  "your own closed fist": {"at": "#fist", "h": 0, "r": 2},
+  "the black pebble in the open hand opposite": {"at": "#black", "h": 0, "r": 3},
+  "the white pebble in my own palm": {"at": "#mine", "h": 0, "r": 2},
+  "the ship's mast": {"at": "#mast", "h": 0, "r": 1.5},
+  "the man's striped cloak": {"at": "#cloak", "h": 0, "r": 1.8},
+  "the flat shining sea beside the ship": {"at": "#water", "h": 0, "far": true},
+  "the far horizon under the golden light": {"at": "#horizon", "h": 0, "far": true},
+  "the glowing coals by the mast": {"at": "#coals", "h": 0, "r": 1.55}
+ }
+}
