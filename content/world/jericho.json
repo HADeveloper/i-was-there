@@ -1,0 +1,1163 @@
+{
+ "id": "jericho",
+ "place": "jericho",
+ "war": true,
+ "shots": {
+  "roof": {
+   "time": "dusk",
+   "war": "roof",
+   "you": {
+    "at": [
+     1.55,
+     1.45,
+     8.6
+    ],
+    "face": [
+     13,
+     -12
+    ],
+    "pitch": -0.08
+   },
+   "carry": null,
+   "crouch": 0,
+   "fence": {
+    "at": [
+     1.2,
+     1.2
+    ],
+    "r": 2.4
+   },
+   "cast": {
+    "rahab": {
+     "at": [
+      0.15,
+      0.55,
+      8.6
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "rahab_close": {},
+  "roof_men": {
+   "time": "night",
+   "war": "hide",
+   "veil": true,
+   "you": {
+    "at": [
+     1.45,
+     1.05,
+     8.6
+    ],
+    "face": [
+     1.45,
+     -1.1
+    ],
+    "pitch": -0.42
+   },
+   "crouch": 0.45,
+   "carry": "armful",
+   "fence": {
+    "at": [
+     1.45,
+     1.0
+    ],
+    "r": 0.5
+   },
+   "cast": {
+    "spy": {
+     "at": [
+      1.02,
+      -0.75,
+      8.6
+     ],
+     "as": "jer_spy",
+     "pose": "lie",
+     "face": [
+      1.02,
+      3
+     ]
+    },
+    "spy2": {
+     "at": [
+      1.88,
+      -0.75,
+      8.6
+     ],
+     "as": "jer_spy2",
+     "pose": "lie",
+     "face": [
+      1.88,
+      3
+     ]
+    },
+    "rahab": {
+     "at": [
+      0.1,
+      -0.55,
+      8.6
+     ],
+     "pose": "kneel",
+     "face": [
+      1.2,
+      -0.6
+     ]
+    }
+   }
+  },
+  "roof_covered": {
+   "war": "heap",
+   "carry": null,
+   "cast": {
+    "rahab": {
+     "at": [
+      0.1,
+      -0.55,
+      8.6
+     ],
+     "face": [
+      -1.8,
+      2.2
+     ]
+    }
+   }
+  },
+  "roof_back": {
+   "time": "night",
+   "war": "heap",
+   "veil": true,
+   "you": {
+    "at": [
+     1.45,
+     1.05,
+     8.6
+    ],
+    "face": [
+     1.45,
+     -1.1
+    ],
+    "pitch": -0.38
+   },
+   "crouch": 0.45,
+   "carry": null,
+   "fence": {
+    "at": [
+     1.45,
+     1.0
+    ],
+    "r": 0.5
+   },
+   "cast": {
+    "spy": {
+     "at": [
+      1.02,
+      -0.75,
+      8.6
+     ],
+     "as": "jer_spy",
+     "pose": "lie",
+     "face": [
+      1.02,
+      3
+     ]
+    },
+    "spy2": {
+     "at": [
+      1.88,
+      -0.75,
+      8.6
+     ],
+     "as": "jer_spy2",
+     "pose": "lie",
+     "face": [
+      1.88,
+      3
+     ]
+    },
+    "rahab": {
+     "at": [
+      0.25,
+      -0.4,
+      8.6
+     ],
+     "pose": "kneel",
+     "face": [
+      1.3,
+      -0.8
+     ]
+    },
+    "captain": null
+   }
+  },
+  "roof_talk": {
+   "war": "talk",
+   "crouch": 0.35,
+   "carry": null,
+   "fence": {
+    "at": [
+     0.8,
+     1.6
+    ],
+    "r": 3
+   },
+   "cast": {
+    "spy": {
+     "at": [
+      1.1,
+      -0.95,
+      8.6
+     ],
+     "as": "jer_spy",
+     "pose": "sit_ground",
+     "face": [
+      0.4,
+      0.2
+     ]
+    },
+    "spy2": {
+     "at": [
+      1.95,
+      -0.8,
+      8.6
+     ],
+     "as": "jer_spy2",
+     "pose": "sit_ground",
+     "face": [
+      0.4,
+      0.2
+     ]
+    },
+    "rahab": {
+     "at": [
+      0.35,
+      -0.3,
+      8.6
+     ],
+     "pose": "kneel",
+     "face": [
+      1.3,
+      -0.8
+     ]
+    }
+   }
+  },
+  "spy_close": {},
+  "door_soldiers": {
+   "time": "night",
+   "war": "door",
+   "veil": true,
+   "you": {
+    "at": [
+     1.35,
+     0.45,
+     5.6
+    ],
+    "face": [
+     -2.9,
+     0.45
+    ],
+    "pitch": -0.02
+   },
+   "crouch": 0,
+   "carry": "lamplight",
+   "fence": {
+    "at": [
+     1.35,
+     0.45
+    ],
+    "r": 0.6
+   },
+   "cast": {
+    "captain": {
+     "at": [
+      -2.78,
+      0.62,
+      5.6
+     ],
+     "as": "jer_captain",
+     "face": [
+      1.3,
+      0.3
+     ]
+    },
+    "rahab": {
+     "at": [
+      -1.45,
+      -0.02,
+      5.6
+     ],
+     "face": [
+      -2.8,
+      0.62
+     ]
+    },
+    "spy": null,
+    "spy2": null
+   }
+  },
+  "window": {
+   "time": "night",
+   "war": "window",
+   "veil": true,
+   "you": {
+    "at": [
+     0.15,
+     -0.05,
+     5.6
+    ],
+    "face": [
+     2.6,
+     -0.05
+    ],
+    "pitch": -0.03
+   },
+   "goal": [
+    -1.5,
+    1.9,
+    8.6
+   ],
+   "r": 1.5,
+   "ask": "Take them down to the window",
+   "crouch": 0,
+   "carry": null,
+   "fence": {
+    "at": [
+     0.3,
+     0
+    ],
+    "r": 1.2
+   },
+   "cast": {
+    "spy": {
+     "at": [
+      2.05,
+      0.74,
+      5.6
+     ],
+     "as": "jer_spy",
+     "face": "you"
+    },
+    "rahab": {
+     "at": [
+      2.0,
+      -0.78,
+      5.6
+     ],
+     "face": "you"
+    },
+    "spy2": {
+     "at": [
+      1.35,
+      1.55,
+      5.6
+     ],
+     "as": "jer_spy2",
+     "face": "you"
+    }
+   }
+  },
+  "window_rope": {
+   "war": "rope",
+   "veil": true,
+   "you": {
+    "at": [
+     4.0,
+     -0.02,
+     5.75
+    ],
+    "face": [
+     9,
+     -0.02
+    ],
+    "pitch": -1.27
+   },
+   "carry": "rope",
+   "fence": {
+    "at": [
+     4.0,
+     -0.02
+    ],
+    "r": 0.1
+   },
+   "cast": {
+    "rahab": {
+     "at": [
+      2.3,
+      -0.75,
+      5.6
+     ],
+     "face": [
+      3.6,
+      -0.05
+     ]
+    },
+    "spy": {
+     "at": [
+      4.5,
+      -0.05,
+      5.0
+     ],
+     "as": "jer_spy",
+     "pose": "climb",
+     "own": true
+    },
+    "spy2": {
+     "at": [
+      5.9,
+      -0.75,
+      0
+     ],
+     "as": "jer_spy2",
+     "face": [
+      4.5,
+      -0.05
+     ]
+    }
+   }
+  },
+  "window_knot": {
+   "war": "cord",
+   "veil": true,
+   "you": {
+    "at": [
+     1.62,
+     -0.02,
+     5.6
+    ],
+    "face": [
+     2.6,
+     -0.05
+    ],
+    "pitch": 0.1
+   },
+   "carry": "coil",
+   "fence": {
+    "at": [
+     1.62,
+     -0.02
+    ],
+    "r": 0.3
+   },
+   "cast": {
+    "rahab": {
+     "at": [
+      2.18,
+      -0.62,
+      5.6
+     ],
+     "pose": "tie",
+     "face": [
+      2.6,
+      -0.08
+     ]
+    },
+    "spy": null,
+    "spy2": null
+   }
+  },
+  "window_cord": {
+   "war": "cord",
+   "carry": null,
+   "cast": {
+    "rahab": {
+     "at": [
+      2.1,
+      -0.85,
+      5.6
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "family": {
+   "time": "day",
+   "war": "family",
+   "veil": true,
+   "you": {
+    "at": [
+     0.85,
+     1.05,
+     5.6
+    ],
+    "face": [
+     -1.3,
+     -1.6
+    ],
+    "pitch": -0.1
+   },
+   "crouch": 0,
+   "carry": "loaf",
+   "fence": {
+    "at": [
+     -0.1,
+     0.1
+    ],
+    "r": 2.9
+   },
+   "cast": {
+    "father": {
+     "at": [
+      -1.95,
+      -1.05,
+      5.6
+     ],
+     "as": "jer_father",
+     "pose": "sit_ground",
+     "face": [
+      0.6,
+      0.6
+     ]
+    },
+    "mother": {
+     "at": [
+      -1.25,
+      -1.95,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "sit_cradle",
+     "face": [
+      0.6,
+      0.9
+     ]
+    },
+    "rahab": {
+     "at": [
+      -0.25,
+      -1.75,
+      5.6
+     ],
+     "face": "you"
+    },
+    "abdi": {
+     "at": [
+      -2.15,
+      0.1,
+      5.6
+     ],
+     "face": [
+      0.6,
+      0.6
+     ]
+    }
+   }
+  },
+  "father_close": {},
+  "column": {
+   "time": "day",
+   "war": "column",
+   "goal": [
+    2.0,
+    -0.05,
+    5.6
+   ],
+   "r": 1.0,
+   "veil": true,
+   "you": {
+    "at": [
+     3.2,
+     -0.05,
+     5.75
+    ],
+    "face": [
+     44,
+     2
+    ],
+    "pitch": -0.12
+   },
+   "carry": null,
+   "fence": {
+    "at": [
+     3.1,
+     -0.05
+    ],
+    "r": 0.35
+   },
+   "cast": {
+    "father": {
+     "at": [
+      -1.95,
+      -1.05,
+      5.6
+     ],
+     "as": "jer_father",
+     "pose": "sit_ground",
+     "face": [
+      0.6,
+      0.6
+     ]
+    },
+    "mother": {
+     "at": [
+      -1.25,
+      -1.95,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "sit_cradle",
+     "face": [
+      0.6,
+      0.9
+     ]
+    },
+    "rahab": {
+     "at": [
+      2.0,
+      -0.95,
+      5.6
+     ],
+     "face": [
+      4,
+      -0.05
+     ]
+    },
+    "abdi": {
+     "at": [
+      1.7,
+      0.75,
+      5.6
+     ],
+     "face": [
+      4,
+      -0.05
+     ]
+    }
+   }
+  },
+  "family_door": {
+   "time": "day",
+   "war": "door7",
+   "veil": true,
+   "you": {
+    "at": [
+     -0.55,
+     1.0,
+     5.6
+    ],
+    "face": [
+     -2.6,
+     0.2
+    ],
+    "pitch": -0.04
+   },
+   "carry": null,
+   "fence": {
+    "at": [
+     -0.9,
+     0.4
+    ],
+    "r": 2.2
+   },
+   "cast": {
+    "father": {
+     "at": [
+      -1.95,
+      -1.05,
+      5.6
+     ],
+     "as": "jer_father",
+     "pose": "sit_ground",
+     "face": [
+      0.6,
+      0.6
+     ]
+    },
+    "mother": {
+     "at": [
+      -1.25,
+      -1.95,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "sit_cradle",
+     "face": [
+      0.6,
+      0.9
+     ]
+    },
+    "rahab": {
+     "at": [
+      -0.25,
+      -1.75,
+      5.6
+     ],
+     "pose": "fold",
+     "face": [
+      -0.6,
+      0.8
+     ]
+    },
+    "abdi": {
+     "at": [
+      -2.05,
+      -0.05,
+      5.6
+     ],
+     "face": [
+      -0.6,
+      1
+     ]
+    }
+   }
+  },
+  "marks": {
+   "time": "dawn",
+   "war": "marks",
+   "veil": true,
+   "you": {
+    "at": [
+     -2.26,
+     -0.62,
+     5.6
+    ],
+    "face": [
+     -3,
+     -0.64
+    ],
+    "pitch": -0.2
+   },
+   "crouch": 0.45,
+   "carry": "flint",
+   "fence": {
+    "at": [
+     -2.26,
+     -0.62
+    ],
+    "r": 0.3
+   },
+   "cast": {
+    "father": {
+     "at": [
+      -1.25,
+      -1.0,
+      5.6
+     ],
+     "as": "jer_father",
+     "pose": "sit_ground",
+     "face": "you"
+    },
+    "mother": {
+     "at": [
+      -1.25,
+      -1.95,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "sit_cradle",
+     "face": [
+      0.6,
+      0.9
+     ]
+    },
+    "rahab": {
+     "at": [
+      -0.25,
+      -1.75,
+      5.6
+     ]
+    },
+    "abdi": {
+     "at": [
+      -1.6,
+      1.2,
+      5.6
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "fall": {
+   "time": "day",
+   "war": "fall",
+   "veil": true,
+   "you": {
+    "at": [
+     1.76,
+     -1.72,
+     5.6
+    ],
+    "face": [
+     1.9,
+     -3.4
+    ],
+    "pitch": -0.02
+   },
+   "crouch": 0,
+   "carry": null,
+   "fence": {
+    "at": [
+     1.7,
+     -1.6
+    ],
+    "r": 0.35
+   },
+   "cast": {
+    "rahab": {
+     "at": [
+      1.12,
+      -2.02,
+      5.6
+     ],
+     "pose": "hug",
+     "face": "you"
+    },
+    "mother": {
+     "at": [
+      -0.05,
+      -1.75,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "sit_cradle",
+     "face": [
+      1.6,
+      -0.9
+     ]
+    },
+    "father": {
+     "at": [
+      -0.35,
+      -0.75,
+      5.6
+     ],
+     "as": "jer_father",
+     "pose": "huddle",
+     "face": [
+      0.9,
+      -1.3
+     ]
+    },
+    "abdi": {
+     "at": [
+      0.35,
+      -0.35,
+      5.6
+     ],
+     "pose": "huddle",
+     "face": [
+      0.9,
+      -1.3
+     ]
+    }
+   }
+  },
+  "door_open": {
+   "time": "day",
+   "war": "open",
+   "fence": {
+    "at": [
+     -1.2,
+     0.2
+    ],
+    "r": 3
+   },
+   "carry": null,
+   "goal": [
+    -2.6,
+    0.65,
+    5.6
+   ],
+   "cast": {
+    "spy": {
+     "at": [
+      -3.35,
+      0.4,
+      5.6
+     ],
+     "as": "jer_spy",
+     "face": "you"
+    },
+    "spy2": {
+     "at": [
+      -3.75,
+      0.95,
+      5.6
+     ],
+     "as": "jer_spy2",
+     "face": "you"
+    },
+    "rahab": {
+     "at": [
+      -0.75,
+      -0.75,
+      5.6
+     ],
+     "face": [
+      -3.2,
+      0.6
+     ]
+    },
+    "father": {
+     "at": [
+      -1.55,
+      -1.1,
+      5.6
+     ],
+     "as": "jer_father",
+     "face": [
+      -3.2,
+      0.6
+     ]
+    },
+    "mother": {
+     "at": [
+      -0.55,
+      -1.7,
+      5.6
+     ],
+     "as": "jer_mother",
+     "pose": "cradle",
+     "face": [
+      -3.2,
+      0.6
+     ]
+    },
+    "abdi": {
+     "at": [
+      -1.0,
+      1.55,
+      5.6
+     ],
+     "face": [
+      -3.2,
+      0.6
+     ]
+    }
+   }
+  },
+  "standing": {
+   "time": "day",
+   "war": "standing",
+   "veil": true,
+   "goal": [
+    -2.6,
+    0.65,
+    5.6
+   ],
+   "r": 0.9,
+   "you": {
+    "at": [
+     31.5,
+     4.2
+    ],
+    "face": [
+     4,
+     -1.5
+    ],
+    "pitch": 0.1
+   },
+   "carry": null,
+   "fence": {
+    "at": [
+     31.5,
+     4.2
+    ],
+    "r": 5
+   },
+   "cast": {
+    "father": {
+     "at": [
+      29.0,
+      1.75
+     ],
+     "as": "jer_father",
+     "face": "you",
+     "pose": "arm"
+    },
+    "rahab": {
+     "at": [
+      28.9,
+      2.45
+     ],
+     "face": "you",
+     "pose": "arm"
+    },
+    "mother": {
+     "at": [
+      29.9,
+      6.4
+     ],
+     "as": "jer_mother",
+     "pose": "cradle",
+     "face": [
+      4,
+      0
+     ]
+    },
+    "abdi": {
+     "at": [
+      30.9,
+      7.4
+     ],
+     "face": [
+      4,
+      0
+     ]
+    },
+    "spy": {
+     "at": [
+      27.4,
+      -3.4
+     ],
+     "as": "jer_spy",
+     "face": [
+      4,
+      0
+     ]
+    },
+    "spy2": {
+     "at": [
+      26.5,
+      -4.6
+     ],
+     "as": "jer_spy2",
+     "face": [
+      4,
+      0
+     ]
+    }
+   }
+  }
+ },
+ "at": {
+  "the tiny campfires on the far horizon": {
+   "at": "#fires",
+   "h": 0,
+   "far": true
+  },
+  "the square gate tower at the left, fifty paces away": {
+   "at": "#gate",
+   "h": 0,
+   "far": true
+  },
+  "the bundles of flax in the foreground": {
+   "at": "#flax",
+   "h": 0,
+   "r": 6
+  },
+  "the two men lying on the roof": {
+   "at": "#heap",
+   "h": 0,
+   "r": 4,
+   "far": true
+  },
+  "the clay lamp in my hand": {
+   "at": "#lamp",
+   "h": 0,
+   "far": true
+  },
+  "the heap of flax": {
+   "at": "#heap",
+   "h": 0,
+   "r": 4,
+   "far": true
+  },
+  "the skinny younger man lying on the roof": {
+   "at": "#head_spy2",
+   "h": 0,
+   "r": 6
+  },
+  "the bearded man with the scar through his eyebrow": {
+   "at": "#head_spy",
+   "h": 0,
+   "r": 6
+  },
+  "the roof hatch with the ladder": [
+   -1.5,
+   1.9,
+   8.6
+  ],
+  "my hands on the rope": {
+   "at": [
+    0,
+    0
+   ],
+   "far": true,
+   "front": true
+  },
+  "the scarlet cord": {
+   "at": "#knot",
+   "h": 0,
+   "r": 3
+  },
+  "each person sitting in the room": {
+   "at": "#head_father",
+   "h": 0,
+   "r": 2.9,
+   "each": [
+    "#head_father",
+    "#head_rahab",
+    "#head_abdi",
+    "#head_mother"
+   ]
+  },
+  "the window with the scarlet cord": [
+   2.0,
+   -0.05,
+   5.6
+  ],
+  "the seven men in white linen blowing horns, a hundred paces off": {
+   "at": "#horns",
+   "h": 0,
+   "far": true
+  },
+  "the chest under the blue cloth, carried on poles behind the horns": {
+   "at": "#ark",
+   "h": 0,
+   "far": true
+  },
+  "the ranks of spearmen farther along the column": {
+   "at": "#men",
+   "h": 0,
+   "far": true
+  },
+  "the barred wooden door": {
+   "at": [
+    -2.95,
+    0.65,
+    6.6499999999999995
+   ],
+   "r": 1.6
+  },
+  "the plaster beside the last scratched line": {
+   "at": "#mark",
+   "h": 0,
+   "r": 2
+  },
+  "the woman in the red head cloth": {
+   "at": "#head_rahab",
+   "h": 0,
+   "r": 4
+  },
+  "the bald old man at the left": {
+   "at": "#head_father",
+   "h": 0,
+   "r": 5
+  },
+  "the old woman with the baby": {
+   "at": "#head_mother",
+   "h": 0,
+   "r": 5
+  },
+  "the heavy bar across the door": {
+   "at": "#bar",
+   "h": 0,
+   "r": 1.6
+  },
+  "the bright open doorway": [
+   -2.6,
+   0.65,
+   5.6
+  ],
+  "the scarlet cord in the high window of the standing wall, sixty paces away": {
+   "at": "#cord",
+   "h": 0,
+   "far": true
+  },
+  "the long slope of fallen bricks at the right": {
+   "at": "#rubble",
+   "h": 0,
+   "far": true
+  }
+ }
+}

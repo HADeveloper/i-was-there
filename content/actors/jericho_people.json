@@ -1,0 +1,105 @@
+{
+ "id": "jericho_people",
+ "cast": {
+  "rahab": {
+   "look": "a strong beautiful Canaanite woman of about thirty, oval face, high cheekbones, deep warm brown skin, dark thoughtful eyes, full natural brows, black hair parted in the middle and drawn back under a faded madder-red wool head cloth that covers the head and neck, plain cream wool dress closed at the throat, no make-up, no jewellery"
+  },
+  "jer_spy": {
+   "look": "a lean Israelite man of about twenty-five, short trimmed black beard, a thin old scar through one eyebrow, sunburnt brown skin, honest dark eyes, a plain tan cloth wound round the head as a turban, sand-coloured wool cloak"
+  },
+  "jer_spy2": {
+   "look": "a skinny Israelite youth of about nineteen, only a wisp of dark beard on the chin, large ears that stand out, wide brown eyes, narrow face, short tousled dark brown hair, bare head, dusty brown wool tunic"
+  },
+  "jer_captain": {
+   "look": "a thickset Canaanite guard officer of about forty-five, wide face, square-cut grey-black beard, heavy level brows, short grey-black hair, bare head, deep olive-brown skin, a broad plain leather collar over a dark red wool tunic"
+  },
+  "jer_father": {
+   "look": "an old Canaanite potter of about sixty-five, bald smooth brown head with no hair on top, short white beard, broad nose, lined kind cheeks, brown wool cloak"
+  },
+  "abdi": {
+   "look": "a stocky Canaanite man of about twenty-two, round open face, thick curly black hair, bare head, short soft black beard, warm brown skin, brown wool tunic"
+  },
+  "jer_mother": {
+   "look": "a small Canaanite grandmother of about sixty, gentle lined brown face, laughter lines, grey hair parted in the middle under a dark indigo wool shawl that covers the head and neck"
+  }
+ },
+ "shots": {
+  "rahab_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a strong beautiful Canaanite woman of about thirty, oval face, high cheekbones, deep warm brown skin, dark thoughtful eyes, full natural brows, black hair parted in the middle and drawn back under a faded madder-red wool head cloth that covers the head and neck, plain cream wool dress closed at the throat, no make-up, no jewellery. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Steady, brave and tender. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "rahab"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jer_spy_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a lean Israelite man of about twenty-five, short trimmed black beard, a thin old scar through one eyebrow, sunburnt brown skin, honest dark eyes, a plain tan cloth wound round the head as a turban, sand-coloured wool cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Serious and careful, but friendly. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jer_spy"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jer_spy2_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a skinny Israelite youth of about nineteen, only a wisp of dark beard on the chin, large ears that stand out, wide brown eyes, narrow face, short tousled dark brown hair, bare head, dusty brown wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. A little shy and funny. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jer_spy2"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jer_captain_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a thickset Canaanite guard officer of about forty-five, wide face, square-cut grey-black beard, heavy level brows, short grey-black hair, bare head, deep olive-brown skin, a broad plain leather collar over a dark red wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. A calm, stern and watchful look, level brows, not angry, no grimace. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jer_captain"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jer_father_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an old Canaanite potter of about sixty-five, bald smooth brown head with no hair on top, short white beard, broad nose, lined kind cheeks, brown wool cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Gruff but kind. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jer_father"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "abdi_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a stocky Canaanite man of about twenty-two, round open face, thick curly black hair, bare head, short soft black beard, warm brown skin, brown wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Lively and eager. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "abdi"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "jer_mother_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a small Canaanite grandmother of about sixty, gentle lined brown face, laughter lines, grey hair parted in the middle under a dark indigo wool shawl that covers the head and neck. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Tender and patient. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "jer_mother"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}

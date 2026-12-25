@@ -231,7 +231,7 @@ The weights themselves are not shipped with the game.
 | `torch_roar` | a torch flame roaring | SA3 medium | 3 | gideon |
 | `tumult_far` | a distant crowd in panic | SA3 small sfx | 6 | jericho |
 | `ui_find` | a soft short plucked string | SA3 medium | 0.7 | shepherd |
-| `wall_fall` | a building collapsing, rubble and rumble | SA3 small sfx | 6 | jericho |
+| `wall_fall` | a building collapsing, rubble and rumble | SA3 small sfx, made longer by tools/audio/wall_long.py | 15.5 | jericho |
 | `water_pour` | pouring a lot of water | SA3 medium | 3.5 | road, carmel |
 | `water_scoop` | scooping water by hand with a splash | SA3 small sfx | 1.8 | gideon |
 | `wave_crash` | a huge wave crashing | SA3 medium | 5 | jonah |

@@ -115,7 +115,7 @@ const step = (e: HTMLElement) => { e.classList.add('gone'); setTimeout(() => e.r
 /** The stories as a plain list, for those who don't walk to them. */
 async function choose() {
   const all = ready(); if (all.length < 2) return pick(all[0]); hud.hidden = true;
-  const list = h(`<div class="card"><h2>Choose a story</h2><ol class="parts">${all.map((b, i) => `<li><button data-i="${i}"><b>${esc(b.title)}</b><span>${esc(b.ref)}${save.done[b.id] ? ', finished' : b.parts ? `, ${b.parts.filter(p => p.ready).length} chapters` : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back</button></div></div>`, 'cover'); ui.append(list); const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[0].focus();
+  const list = h(`<div class="card"><h2>Choose a story</h2><ol class="parts${all.length > 4 ? " many" : ""}">${all.map((b, i) => `<li><button data-i="${i}"><b>${esc(b.title)}</b><span>${esc(b.ref)}${save.done[b.id] ? ', finished' : b.parts ? `, ${b.parts.filter(p => p.ready).length} chapters` : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back</button></div></div>`, 'cover'); ui.append(list); const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[0].focus();
   const i = await new Promise<number>(ok => { bs.forEach((x, i) => x.onclick = () => ok(i)); (list.querySelector('.back') as HTMLElement).onclick = () => ok(-1); }); step(list); if (i < 0) return front(); return pick(all[i]);
 }
 /** Takes a book off its stand: one story, or a book of chapters played one after another. */

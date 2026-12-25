@@ -48,3 +48,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .panel.choice button.sel{background:var(--wax)}
 .cover .card p{margin-inline:auto}.cover .card .load{margin:0 auto 24px}
 .cover.front .btn+.btn{margin-top:14px}
+.cover{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:safe center}
+@media (orientation:landscape) and (max-height:520px){.cover .card h2{margin-top:0}.cover{padding:14px 24px}.cover .card h2{font-size:30px}.cover .parts{margin:6px auto 10px}.cover .parts button{padding:9px 10px;min-height:44px}.parts.many{width:min(820px,92vw);display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.parts.many button{display:block}.parts.many b,.parts.many span{display:block;text-align:left}.parts.many button{font-size:15px;line-height:1.25;padding:6px 8px}}
