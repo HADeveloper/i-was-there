@@ -4,9 +4,13 @@ if (!process.argv.includes('--no-build')) execSync('npx tsc --noEmit && npx vite
 const D = 'dist', walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const index = JSON.parse(fs.readFileSync(`${D}/stories/index.json`)), staged = new Set(index.flatMap(b => (b.parts || [b]).filter(p => fs.existsSync(`content/world/${p.id}.json`)).map(p => p.id)));
 for (const b of index) { for (const p of b.parts || []) p.ready ||= staged.has(p.id); if (b.parts) b.ready = b.parts.some(p => p.ready); else b.ready = staged.has(b.id); } fs.writeFileSync(`${D}/stories/index.json`, JSON.stringify(index));
+// Sounds that no staged story and no code names stay home: they belong to stories still being made.
+const said = [...walk('src'), 'content/world/judea.json', ...[...staged].flatMap(id => [`content/world/${id}.json`, `${D}/stories/${id}/story.json`])].map(f => fs.readFileSync(f, 'utf8')).join('\n'), used = id => new RegExp(`\\b${id}\\b`).test(said) || new RegExp(`\\b${id.replace(/[-_]?\d+$/, '')}\\b`).test(said);
 for (const f of walk(D)) {
   const r = path.relative(D, f), s = r.split('/'); let out = /\.woff$/.test(r) || /\.DS_Store|\.map$/.test(r);
   if (s[0] === 'stories' && s.length > 2 && !(staged.has(s[1]) && (/story\.json$|\.mp3$/.test(r))) && s[2] !== 'cover.jpg') out = true;
+  if (s[0] === 'audio' && s.length === 3 && !used(s[2].replace(/\.\w+$/, ''))) out = true;
+  if (/-(cyrillic|greek|vietnamese)[-\w]*\.woff2$/.test(r)) out = true;
   if (out) fs.rmSync(f);
 }
 // Pictures stay as they are; models and data share a .bin, and spoken lines or sounds follow one another in one .mp3.
@@ -19,3 +23,5 @@ const packs = []; for (const [g, xs] of Object.entries(groups)) { xs.sort((a, b)
 fs.writeFileSync(`${P}/packs.js`, fs.readFileSync('tools/pack-runtime.js', 'utf8').replace('/*PACKS*/[]', () => JSON.stringify(packs)));
 fs.writeFileSync(`${P}/index.html`, fs.readFileSync(`${D}/index.html`, 'utf8').replace(/<script type="module"/, '<script src="./packs.js"></script><script type="module"').replace(/ crossorigin/g, ''));
 const out = walk(P).map(f => ({ f: path.relative(P, f), n: fs.statSync(f).size })); console.log(`dist: ${fl.length} files, ${(fl.reduce((a, x) => a + x.n, 0) / 1e6).toFixed(1)} MB; dist-pack: ${out.length} files`); for (const x of out) console.log((x.n / 1e6).toFixed(2).padStart(7), x.f);
+// Hosting: hashed code is kept for good, everything else is checked again after an hour.
+fs.writeFileSync(`${D}/vercel.json`, JSON.stringify({ headers: [{ source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }, { source: '/(library|world|audio|stories)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }] }, { source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] }] }, null, 1));
