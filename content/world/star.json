@@ -66,13 +66,13 @@
   },
   "house": {
    "lead": ["mary", "ardavan", "mihran"],
-   "goal": "star_in",
+   "gaze": "star_mary", "gazeY": 0.2, "warm": {"at": ["star_mary", 1.0, -1.1], "h": 1.55, "k": 11, "r": 6}, "goal": "star_in",
    "r": 0.6,
    "doors": {"star_door": 1},
    "cast": {
     "mary": {"at": "star_mary", "y": -0.33, "pose": "sit", "face": "star_in"},
-    "ardavan": {"via": [["star_door", 0, 0], ["star_door", 0, -1.6]], "at": ["star_in", -0.9, -0.6], "pose": "bow", "face": "star_mary"},
-    "mihran": {"via": [["star_door", 0, 0], ["star_door", 0, -1.6]], "at": ["star_in", 0.9, -0.4], "pose": "bow", "face": "star_mary"}
+    "ardavan": {"via": [["star_door", 0, 0], ["star_door", 0, -1.6]], "at": ["star_mary", 1.1, -0.75], "pose": "bow", "face": "star_mary"},
+    "mihran": {"via": [["star_door", 0, 0], ["star_door", 0, -1.6]], "at": ["star_mary", -1.15, -0.85], "pose": "bow", "face": "star_mary"}
    },
    "child": "mary"
   },
