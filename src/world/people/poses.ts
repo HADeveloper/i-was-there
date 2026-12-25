@@ -41,6 +41,7 @@ function atEase(s: Shape, d: Dims, t: number, seed: number, id: string, sh: numb
   s.hips = [w * .042 * k * sway, d.hip - .016 * k, d.hipZ - .012]; s.hipR = [-.03, 0, w * .075 * sway]; s.spine = [.05 + (o.stoop ?? 0), 0, -w * .085 * sway]; s.chest = [.02 + (o.stoop ?? 0) * .7, 0, -w * .045 * sway]; s.head = [-(o.stoop ?? 0) * 1.1, 0, w * .035 + (o.tilt ?? 0)]; s.clav = [w > 0 ? -.05 : .03, w > 0 ? .03 : -.05];
   const free = [d.hipX * 1.35 * W + .01, d.ankle, .11 * k, 0, .42], still = [d.hipX * .92 * W, d.ankle, -.015, 0, .14]; const [l, r] = w > 0 ? [still, free] : [free, still]; s.footL = [...l]; s.footR = [-r[0]!, r[1]!, r[2]!, r[3]!, -r[4]!]; s.kneeL = [w > 0 ? .15 : .42, 0, 1]; s.kneeR = [w > 0 ? -.42 : -.15, 0, 1];
   const put = (n: string, q: number): Hand => { const [at, pole, rot, curl] = REST[n]!; return hand(0, [(n === 'loose' ? out + .02 : at[0]!) + br * .006 * q, at[1]! + Math.sin(t * .43 + q + seed) * .006, at[2]! + .006 * br], pole, rot, curl); }; s.L = put(womb && o.L === 'grip' ? 'belly' : o.L, 1); s.R = put(o.R, -1);
+  if (id === 'mihran') for (const h of [s.L, s.R]) if (h.at[2]! > .2) h.at[2]! += .13;                // a stout man's hand rests on the outside of him
   if (o.R === 'cloth') { const b = Math.sin(t * 2.1) * Math.max(0, Math.sin(t * .35 + seed)); s.R.at[0]! += b * .05; s.R.at[1]! += b * .02; }        // wiping her hand on her dress, now and then
   turnBody(s, o.turn);
 }
