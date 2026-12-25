@@ -8,7 +8,7 @@ export interface FaceDrive { set(p: FacePose): void }
 const D = Math.PI / 180, way = (az: number, el: number) => `vec3(${(Math.sin(az * D) * Math.cos(el * D)).toFixed(4)}, ${Math.sin(el * D).toFixed(4)}, ${(Math.cos(az * D) * Math.cos(el * D)).toFixed(4)})`;
 const WAYS = [way(0, 85), ...[0, 1, 2, 3, 4, 5].map(k => way(k * 60, 48)), ...[0, 48, 100, 180, -100, -48].map(k => way(k, 10)), ...[0, 80, -80].map(k => way(k, -35))];
 const SELF = `uniform mat3 uHead; varying vec4 vA0, vA1, vA2, vA3; const vec3 WAYS[16] = vec3[16](${WAYS.join(', ')});
-  float seen(vec3 l) { l = normalize(uHead * l); float s = 0., t = 0.; for (int i = 0; i < 4; i++) { vec4 w = exp(9. * (vec4(dot(l, WAYS[i * 4]), dot(l, WAYS[i * 4 + 1]), dot(l, WAYS[i * 4 + 2]), dot(l, WAYS[i * 4 + 3])) - 1.)); s += dot(w, i == 0 ? vA0 : i == 1 ? vA1 : i == 2 ? vA2 : vA3); t += w.x + w.y + w.z + w.w; } return smoothstep(.12, .82, s / t); }
+  float seen(vec3 l) { l = normalize(uHead * l); float s = 0., t = 0.; for (int i = 0; i < 4; i++) { vec4 w = exp(9. * (vec4(dot(l, WAYS[i * 4]), dot(l, WAYS[i * 4 + 1]), dot(l, WAYS[i * 4 + 2]), dot(l, WAYS[i * 4 + 3])) - 1.)); s += dot(w, i == 0 ? vA0 : i == 1 ? vA1 : i == 2 ? vA2 : vA3); t += w.x + w.y + w.z + w.w; } return mix(.26, 1., smoothstep(.10, .80, s / t)); }
   float openness() { return clamp(dot(vA0 + vA1 + vA2 + vA3, vec4(1. / 16.)) * 1.55, 0., 1.); }
   #define SELF(l) seen(l)\n`;
 export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
@@ -22,18 +22,18 @@ export function faceDrive(m: THREE.SkinnedMesh, own = true): FaceDrive {
       vec3 turnEye(vec3 v) { float a = uGaze.x, b = uGaze.y; v.yz = mat2(cos(b), sin(b), -sin(b), cos(b)) * v.yz; v.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * v.xz; return v; }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (own_ ? 'vA0 = _a0; vA1 = _a1; vA2 = _a2; vA3 = _a3;' : '') + ' vK = _k; if (_k > .5 && _k < 1.5) objectNormal = turnEye(objectNormal);')
       .replace('#include <morphtarget_vertex>', `#include <morphtarget_vertex>
-      vShade = 1.; if (_k > .5 && _k < 1.5) { transformed = _e + turnEye(transformed - _e); vec3 d = normalize(transformed - _e); vShade = (1. - .55 * smoothstep(.12, .56, d.y)) * (1. - .30 * smoothstep(.5, .95, abs(d.x))) * (1. - .3 * smoothstep(-.1, -.5, d.y)); }`);
+      vShade = 1.; if (_k > .5 && _k < 1.5) { transformed = _e + turnEye(transformed - _e); vec3 d = normalize(transformed - _e); vShade = (1. - .62 * smoothstep(.02, .50, d.y)) * (1. - .30 * smoothstep(.5, .95, abs(d.x))) * (1. - .3 * smoothstep(-.1, -.5, d.y)); }`);
     if (own_) s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(/(directionalLightShadows|spotLightShadows|pointLightShadows)\[ i \]\.shadowNormalBias/g, '($1[ i ].shadowNormalBias + .06)'));
     s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', '#include <common>\nvarying float vK, vShade; uniform float uOpen; float vSoft;\n' + (own_ ? SELF : ''))
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + (own_ ? '\n{ float o = openness(); reflectedLight.indirectDiffuse *= mix(.22, 1., o); reflectedLight.indirectSpecular *= o * o; }' : ''))
-      .replace('#include <map_fragment>', '#include <map_fragment>\n vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : 0.; if (vK > 1.5) diffuseColor.rgb = vK > 2.5 ? diffuseColor.rgb * vec3(.09, .055, .05) * (1. + .5 * uOpen) : min(diffuseColor.rgb, vec3(.62, .53, .41)) * (.10 + .26 * uOpen); diffuseColor.rgb *= vShade;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (vK > .5 && vK < 1.5) roughnessFactor = .11; else if (vK > 1.5) roughnessFactor = .75;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + (own_ ? '\n{ float o = openness(); reflectedLight.indirectDiffuse *= mix(.45, 1., o); reflectedLight.indirectSpecular *= o * o; }' : ''))
+      .replace('#include <map_fragment>', '#include <map_fragment>\n vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : 0.; if (vK > 1.5) diffuseColor.rgb = vK > 2.5 ? diffuseColor.rgb * vec3(.09, .055, .05) * (1. + .5 * uOpen) : min(diffuseColor.rgb, vec3(.62, .53, .41)) * (.10 + .26 * uOpen); if (vK > .5 && vK < 1.5) { float lm = max(diffuseColor.r, .001); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb, .8) * min(1., .34 / lm); } diffuseColor.rgb *= vShade;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (vK > .5 && vK < 1.5) roughnessFactor = .20; else if (vK > 1.5) roughnessFactor = .75;')
       .replace('#include <normal_fragment_maps>', 'if (vK < .5) {\n#include <normal_fragment_maps>\n}');
   };
-  mat.customProgramCacheKey = () => 'face11' + own_;
+  mat.customProgramCacheKey = () => 'face12' + own_;
   const d = m.morphTargetDictionary ?? {}, w = m.morphTargetInfluences ?? [], put = (n: string, v: number) => { const i = d[n]; if (i !== undefined) w[i] = v; };
   return { set(p) {
-    put('jaw', p.jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, p.blink + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
+    const jaw = p.jaw < .05 ? 0 : p.jaw; put('jaw', jaw); put('round', p.round * (1 - p.smile * .6)); put('wide', p.wide); put('smile', p.smile); put('brow', p.brow); put('blink', Math.min(1, Math.max(.17 - .17 * Math.max(0, p.brow), p.blink) + Math.max(0, p.gy) * .55 * (1 - p.blink))); put('squint', p.smile * .7 + Math.max(0, -p.brow) * .5);
     gaze.value.set(p.gx, p.gy); open.value = p.jaw; shut.value = p.blink;
   } };
 }

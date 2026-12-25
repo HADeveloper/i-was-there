@@ -28,6 +28,22 @@ def turban(M, B, colour, seed=1, low=0.):
     V, F, C = np.vstack(Vs), np.vstack(Fs), np.concatenate(Cs); return V, F, colour * (C * (1 + .10 * (vnoise(V, .03, 4) - .5) + .12 * (vnoise(V, .004, 5) - .5)))[:, None]
 
 
+def cap(M, B, colour, seed=1, tall=1., tip=0., brim=.011):
+    """A felt cap: a rounded crown, a little dented, and a rolled brim. tip: how far it runs up to a soft point that leans back."""
+    u = B['u']; c = B['c']; r = B['r'] + .006; na, nk = 96, 34; a = np.linspace(0, 2 * np.pi, na, endpoint=False); yF, yB = M[10, 1] + .004 * u, B['ear'][0][1] + .024 * u; A, K = np.meshgrid(a, np.linspace(0, 1, nk), indexing='ij'); y0 = (yF + yB) / 2 + (yF - yB) / 2 * np.cos(A); q0 = np.clip((y0 - c[1]) / r[1], 0, .9); th = np.arcsin(q0) + (np.pi / 2 - np.arcsin(q0)) * K; n1 = vnoise(np.stack([np.sin(A), K, np.cos(A)], -1).reshape(-1, 3), .5, seed).reshape(A.shape) - .5; o = .004 * u + .006 * np.sin(np.pi * np.minimum(1, K * 1.6)) + .010 * n1 * np.sin(np.pi * np.clip(K, 0, 1) ** .7)
+    V = np.stack([np.sin(A) * np.cos(th) * (r[0] + o), c[1] + np.sin(th) * (r[1] + o), c[2] + np.cos(A) * np.cos(th) * (r[2] + o)], -1); up = sm(.25, 1., K); V[..., 1] += up * (.028 * (tall - 1) + tip * up ** 2) ; V[..., 2] -= tip * .45 * up ** 3; V = V.reshape(-1, 3); F = _outward(V, _grid(na, nk), c); Vs, Fs, Cs = [V], [F], [np.ones(len(V)) * (1 - .10 * (n1.ravel() < -.12))]; n = len(V)
+    if brim:
+        P = V.reshape(na, nk, 3)[:, 0] + [0, .006, 0]; T = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); O = unit((P - c) * [1, .15, 1]); S = np.cross(T, O); t = np.linspace(0, 2 * np.pi, 12, endpoint=False); rr = brim * u * (1 + .25 * (vnoise(P, .05, seed) - .5)); R = P[:, None] + O[:, None] * (np.cos(t)[None, :, None] * (rr * .62)[:, None, None] + .003) + S[:, None] * (np.sin(t)[None, :, None] * (rr * 1.15)[:, None, None]); Q = R.reshape(-1, 3); i, j = np.meshgrid(np.arange(na), np.arange(12), indexing='ij'); a_, b_, c_, d_ = i * 12 + j, i * 12 + (j + 1) % 12, ((i + 1) % na) * 12 + j, ((i + 1) % na) * 12 + (j + 1) % 12; f = np.vstack([np.c_[a_.ravel(), b_.ravel(), c_.ravel()], np.c_[b_.ravel(), d_.ravel(), c_.ravel()]]); fn = np.cross(Q[f[:, 1]] - Q[f[:, 0]], Q[f[:, 2]] - Q[f[:, 0]]); f = f if (fn * (Q[f].mean(1) - np.repeat(P, 12, 0)[f[:, 0]])).sum() > 0 else f[:, ::-1]; Vs.append(Q); Fs.append(f + n); Cs.append(np.full(len(Q), .93))
+    V, F, C = np.vstack(Vs), np.vstack(Fs), np.concatenate(Cs); return V, F, np.array(colour) * (C * (1 + .14 * (vnoise(V, .03, 4) - .5) + .16 * (vnoise(V, .004, 5) - .5)))[:, None]
+
+
+def helm(M, B, colour, seed=1):
+    """A plain bronze cap that comes down over the ears and the nape, with a low ridge along the top and a rolled rim."""
+    u = B['u']; c = B['c']; r = B['r'] + .010; na, nk = 120, 30; a = np.linspace(-np.pi, np.pi, na, endpoint=False); ey = B['ear'][0][1]; y0 = np.interp(np.abs(a), np.radians([0, 40, 62, 74, 105, 125, 180]), [M[10, 1] + .002, M[10, 1] - .006, M[10, 1] - .030, ey - .030, ey - .036, ey - .046, ey - .048]); y0 = gaussian_filter1d(y0, 2., mode='wrap'); A, K = np.meshgrid(a, np.linspace(0, 1, nk), indexing='ij'); q0 = np.clip((y0[:, None] - c[1]) / r[1], -.9, .9); th = np.arcsin(q0) + (np.pi / 2 - np.arcsin(q0)) * K; cs = np.where(th < 0, 1 - (1 - np.cos(th)) * .25, np.cos(th)); fl = .010 * sm(-.15, -.75, np.sin(th)) * sm(1.3, 2.4, np.abs(A)); ridge = .012 * np.exp(-(np.sin(A) * cs * r[0] / .0060) ** 2) * sm(.02, .3, K); o = .004 + fl + ridge
+    V = np.stack([np.sin(A) * cs * (r[0] + o), c[1] + np.sin(th) * (r[1] + o), c[2] + np.cos(A) * cs * (r[2] + o)], -1); P = V[:, 0].copy(); V = V.reshape(-1, 3); F = _outward(V, _grid(na, nk), c); T = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0)); O = unit((P - c) * [1, .1, 1]); S = np.cross(T, O); t = np.linspace(0, 2 * np.pi, 8, endpoint=False); Q = (P[:, None] + O[:, None] * np.cos(t)[None, :, None] * .0032 + S[:, None] * np.sin(t)[None, :, None] * .0032).reshape(-1, 3); i, j = np.meshgrid(np.arange(na), np.arange(8), indexing='ij'); a_, b_, c_, d_ = i * 8 + j, i * 8 + (j + 1) % 8, ((i + 1) % na) * 8 + j, ((i + 1) % na) * 8 + (j + 1) % 8; f = np.vstack([np.c_[a_.ravel(), b_.ravel(), c_.ravel()], np.c_[b_.ravel(), d_.ravel(), c_.ravel()]]); fn = np.cross(Q[f[:, 1]] - Q[f[:, 0]], Q[f[:, 2]] - Q[f[:, 0]]); f = f if (fn * (Q[f].mean(1) - np.repeat(P, 8, 0)[f[:, 0]])).sum() > 0 else f[:, ::-1]
+    n = len(V); V = np.vstack([V, Q]); F = np.vstack([F, f + n]); return V, F, np.array(colour) * (.78 + .34 * vnoise(V, .022, seed) + .16 * (vnoise(V, .005, seed + 1) - .5))[:, None]
+
+
 def clip(V, F, g, *more):
     """Cuts a cloth exactly along g = 0 and keeps g > 0: every triangle on the line is split, so the edge is as clean as scissors."""
     V = np.asarray(V, float); g = np.where(np.abs(g) < 1e-6, 1e-6, g); s = g[F] > 0; n = s.sum(1); A = [np.asarray(m, float) for m in more]; new, idx, count = {}, [], [len(V)]; keep = [F[n == 3]]
@@ -48,10 +64,10 @@ def clip(V, F, g, *more):
 
 def veil(M, B, colour, seed=1, back=0.):
     """A veil laid loosely over the hair: an arch behind the hairline, down past the temples in front of the ears, folds that open towards the shoulders, and in under the wrap. back: how much further back the edge sits."""
-    u = B['u']; c, r = B['c'], B['r']; f = MQ.Field([-.20, B['ny'] - .07, -.22], [.20, c[1] + r[1] + .05, .15], .0030); R = r + [.0085, .0070, .0110]; ey = B['e'][1]
+    u = B['u']; c, r = B['c'], B['r']; f = MQ.Field([-.20, B['ny'] - .07, -.22], [.20, c[1] + r[1] + .05, .15], .0030); R = r + [.0065, .0055, .0095]; ey = B['e'][1]
     def ell(G): a = (G - c) / R; k0 = np.linalg.norm(a, axis=-1); return k0 * (k0 - 1) / (np.linalg.norm(a / R, axis=-1) + 1e-9)
     f.put(ell, c - R - .03, c + R + .03, .02); f.cap([0, ey - .006, c[2] - .006], [0, B['jy'] - .010, c[2] - .012], .0800 * u, .0880 * u, .035, (1, 1, 1.10)); f.cap([0, B['jy'] - .010, c[2] - .012], [0, B['ny'] - .04, -.050], .0890 * u, .118 * u, .04, (1, 1, .80)); V, F = f.mesh(); a = np.arctan2(V[:, 0], V[:, 2] - c[2]); N = head.normals(V, F)
-    yT = M[10, 1] + .030 * u; tz = B['tz']; xm = B['fw'] + .011 * u; x = np.abs(V[:, 0] - .0025); arch = yT - (yT - ey - .010 * u) * np.clip(x / xm, 0, 1.05) ** 2.7; ys = np.array([B['ny'] - .07, B['ny'] + .02, M[152, 1], B['jy'], ey - .02, ey + .03 * u, yT]); zs = np.array([.034, .016, tz - .002, tz + .003, tz + .009 * u, tz + .016 * u, tz + .018 * u]) - back; zf = PchipInterpolator(ys, zs)(np.clip(V[:, 1], ys[0], ys[-1])); gap = np.maximum(V[:, 1] - arch, zf - V[:, 2])                # gap: how far behind the edge
+    yT = M[10, 1] + .030 * u; tz = B['tz']; xm = B['fw'] + .008 * u; x = np.abs(V[:, 0] - .0025); arch = yT - (yT - ey - .010 * u) * np.clip(x / xm, 0, 1.05) ** 2.7; ys = np.array([B['ny'] - .07, B['ny'] + .02, M[152, 1], B['jy'], ey - .02, ey + .03 * u, yT]); zs = np.array([.034, .016, tz - .002, tz + .003, tz + .009 * u, tz + .016 * u, tz + .018 * u]) - back; zf = PchipInterpolator(ys, zs)(np.clip(V[:, 1], ys[0], ys[-1])); gap = np.maximum(V[:, 1] - arch, zf - V[:, 2])                # gap: how far behind the edge
     dn = sm(ey + .055, B['jy'] - .03, V[:, 1]); n1, n2 = vnoise(V, .055, seed) - .5, vnoise(V, .11, seed + 2) - .5; wv = a * 5.2 + .9 * np.sin(a * 2.3 + seed) + n1 * 2.2 + V[:, 1] * 5 * np.sign(a); fold = 1 - 2 * np.abs(np.sin(wv)) ** 1.4; long_ = 1 - 2 * np.abs(np.sin(np.maximum(gap, 0) / .021 + n1 * 1.8 + V[:, 0] * 9)) ** 1.5; top = np.exp(-np.maximum(gap, 0) / .055) * (1 - dn * .8); V = V + N * (.0095 * dn * fold * sm(.5, 1.1, np.abs(a)) + .0024 * top * long_ + .010 * n2 * (1 - top) + .006 * n1 + .0010 * (vnoise(V, .013, seed + 1) - .5))[:, None]
     wob = .0035 * (vnoise(np.c_[V[:, 1], V[:, 0], V[:, 0] * 0], .024, seed + 3) - .5); V, F, fold, long_, dn, top = clip(V, F, np.minimum(gap + wob, V[:, 1] - B['ny'] + .016), fold, long_, dn, top); m = trimesh.Trimesh(V, F, process=False); cc = max(trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(F))), key=len); V, F, fold, long_, dn, top = _pack(V, F[cc], fold, long_, dn, top)
     V = smooth_edge(V, F); return V, F, np.array(colour) * (1 - .20 * dn * (1 - fold) / 2 - .12 * top * (1 - long_) / 2 + .12 * (vnoise(V, .03, 4) - .5) + .10 * (vnoise(V, .004, 5) - .5))[:, None]
@@ -73,7 +89,7 @@ def rolled(V, F, C, r=.0042, where=None, seed=1, step=.0095):
     N = head.normals(V, F); Vs, Fs, Cs, n = [], [], [], 0
     for l in head.order_loop(F, None):
         P = V[l]; ln = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum()
-        if ln < .10: continue
+        if ln < .20: continue
         ok = np.ones(len(l), bool) if where is None else where(P)
         if ok.mean() < .05: continue
         t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1))]; m = max(12, int(ln / step)); q = np.linspace(0, ln, m, endpoint=False); at = lambda A: np.stack([np.interp(q, t, np.r_[A[:, k], A[0, k]]) for k in range(A.shape[1])], 1); K = at(ok[:, None].astype(float))[:, 0] > .5; Pq = gaussian_filter1d(at(P), 1.2, axis=0, mode='wrap'); Nq = unit(gaussian_filter1d(at(N[l]), 2., axis=0, mode='wrap')); Cq = at(C[l]); T = unit(np.roll(Pq, -1, 0) - np.roll(Pq, 1, 0)); Nq = unit(Nq - T * (Nq * T).sum(1, keepdims=True)); S = np.cross(T, Nq); rr = r * (.82 + .36 * vnoise(Pq, .02, seed)); s = 6; th = np.linspace(0, 2 * np.pi, s, endpoint=False); cen = Pq - Nq * (rr * .55)[:, None]; R = cen[:, None] + (Nq[:, None] * np.cos(th)[None, :, None] + S[:, None] * np.sin(th)[None, :, None]) * rr[:, None, None]; Vq = R.reshape(-1, 3); i, j = np.meshgrid(np.arange(m), np.arange(s), indexing='ij'); a, b, c, d = i * s + j, i * s + (j + 1) % s, ((i + 1) % m) * s + j, ((i + 1) % m) * s + (j + 1) % s; good = (K & np.roll(K, -1))[i.ravel()]; f = np.vstack([np.c_[a.ravel(), b.ravel(), c.ravel()][good], np.c_[b.ravel(), d.ravel(), c.ravel()][good]])
@@ -88,7 +104,7 @@ def settle(V, h):
     y0 = .755 * h; c = .60 + .16 * sm(.07, .17, np.abs(V[:, 0])); V = V.copy(); up = V[:, 1] > y0; V[up, 1] = y0 + (V[up, 1] - y0) * c[up]; return V
 
 
-def beneath(P, V, F, gap=.004, rounds=3):
+def beneath(P, V, F, gap=.0065, rounds=6):
     """Strands stay under the cloth that covers them."""
     from scipy.spatial import cKDTree
     N = head.normals(V, F); t = cKDTree(V)
@@ -123,6 +139,39 @@ def calm(V, F, far=.022, rounds=6):
         if not bad.any(): break
         V[bad] = m[bad]
     return V
+
+
+def lie_down(V, F, SV, SF, B, gap):
+    """Round the neck a garment lies on the shoulders: folds that stand higher than gap sink most of the way."""
+    from scipy.spatial import cKDTree
+    k = (SV[:, 1] < B['ny'] + .05) & (np.hypot(SV[:, 0], SV[:, 2] + .045) > .045); N = head.normals(SV, SF)[k]; P = SV[k]; d, i = cKDTree(P).query(V, 4); h = np.einsum('ijk,ijk->ij', V[:, None] - P[i], N[i]).mean(1); r = np.hypot(V[:, 0], V[:, 2] + .045); w = sm(B['ny'] - .15, B['ny'] - .08, V[:, 1]) * sm(.27, .20, r) * (d[:, 0] < .12); n = unit(N[i].mean(1)); E = trimesh.Trimesh(V, F, process=False).edges_unique; dn = np.maximum(0, h - gap) * .85 * w; deg = np.bincount(E.ravel(), minlength=len(V)) + 1e-9
+    for _ in range(4): a = np.zeros(len(V)); np.add.at(a, E[:, 0], dn[E[:, 1]]); np.add.at(a, E[:, 1], dn[E[:, 0]]); dn = np.maximum(dn * .5 + a / deg * .5, 0)
+    V = V - n * dn[:, None]; w = w[:, None] * .75; deg = deg[:, None]
+    for _ in range(14): a = np.zeros_like(V); np.add.at(a, E[:, 0], V[E[:, 1]]); np.add.at(a, E[:, 1], V[E[:, 0]]); V = V + w * (a / deg - V)
+    return V
+
+
+def patch(V, F, arm, longest=.40):
+    """Small holes in a cloth are darned: each is closed from its middle, and the place is made smooth."""
+    N = head.normals(V, F); V = list(V); arm = list(arm); add = []
+    for l in head.order_loop(F, None):
+        P = np.array([V[i] for i in l]); ln = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum()
+        if len(l) < 3 or ln > longest: continue
+        c = P.mean(0); ring = list(l); a_ = float(np.mean([arm[i] for i in l])); n = len(l)
+        for t in (.62, .28) if ln > .05 else (): k = len(V); V += list(c + (P - c) * t); arm += [a_] * n; add += [[ring[i], ring[(i + 1) % n], k + i] for i in range(n)] + [[ring[(i + 1) % n], k + (i + 1) % n, k + i] for i in range(n)]; ring = list(range(k, k + n))
+        k = len(V); V.append(c); arm.append(a_); add += [[ring[i], ring[(i + 1) % n], k] for i in range(n)]; q = np.array(add[-n:]); W = np.array(V); nn = np.cross(W[q[:, 1]] - W[q[:, 0]], W[q[:, 2]] - W[q[:, 0]]).sum(0)
+        if nn @ N[l].sum(0) < 0: m = n * (5 if ln > .05 else 1); add[-m:] = [x[::-1] for x in add[-m:]]
+    return np.array(V), np.vstack([F, np.array(add)]) if add else F, np.array(arm)
+
+
+def armhole(V, F, arm, L):
+    """Where the wrap is torn open under an arm it gets a clean oval opening."""
+    y0, zs = L['shoulder'][1] - .245, L['shoulder'][2]
+    for s in (1, -1):
+        ed = [i for l in head.order_loop(F, None) for i in l]; P = V[ed]; near = (P[:, 0] * s > .09) & (np.abs(P[:, 1] - y0) < .11) & (np.abs(P[:, 2] - zs) < .10)
+        if near.sum() < 12: continue
+        g = np.hypot((V[:, 1] - y0) / .150, (V[:, 2] - zs - .012) / .084) - 1; g = np.where((V[:, 0] * s > .07) & (arm * s < .45), g * .06, .06); V, F, arm = clip(V, F, g, arm); m = trimesh.Trimesh(V, F, process=False); cc = [c for c in trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(F))) if len(c) > 600]; V, F, arm = _pack(V, F[np.concatenate(cc)], arm); print('   armhole', s, near.sum())
+    return V, F, arm
 
 
 def lie(V, arm, y0, y1):

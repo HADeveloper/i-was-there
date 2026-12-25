@@ -187,7 +187,7 @@ def finish(id_, L, raw, layers, f, k, por):
 
 def _hair_prim(g, L, k, s, nodes, sk):
     if not s: return
-    V = s['V']; y = V[:, 1]; H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; h = sm(L['eyey'] - .20, L['eyey'] - .08, y); c = sm(L['shoulder'][1] + .06, L['shoulder'][1] - .04, y); W = np.zeros((len(V), len(skel.IDX))); W[:, H] = h; W[:, CH] = (1 - h) * c; W[:, NK] = (1 - h) * (1 - c); O, Q = skel.pack(W)
+    V = s['V']; y = V[:, 1]; H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; h = sm(L['eyey'] - .20, L['eyey'] - .08, y); c = sm(L['shoulder'][1] + .06, L['shoulder'][1] - .04, y); W = np.zeros((len(V), len(skel.IDX))); W[:, H] = h; W[:, CH] = (1 - h) * c; W[:, NK] = (1 - h) * (1 - c); b = s.get('W'); b = np.full((len(V), 2), np.nan) if b is None else b; r = np.isfinite(b[:, 0]); W[r] = 0; W[r, skel.IDX['jaw']] = b[r, 1] * (1 - b[r, 0]); W[r, H] = (1 - b[r, 1]) * (1 - b[r, 0]); W[r, NK] = b[r, 0] * .5; W[r, CH] = b[r, 0] * .5; O, Q = skel.pack(W)
     p = g.prim(V * k, s['F'], g.material('hair', roughness=.5), N=s['N'], JNT=O, W=Q, C=s['C'], extra={'_S': s['UV']}); g.j['meshes'].append({'name': 'hair', 'primitives': [p]}); nodes.append(g.node(name='hair', mesh=len(g.j['meshes']) - 1, skin=sk)); print('   hair', len(s['F']))
 
 

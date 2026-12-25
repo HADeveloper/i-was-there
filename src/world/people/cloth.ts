@@ -26,12 +26,12 @@ export function wear(m: THREE.SkinnedMesh, asleep = false, child?: { value: numb
 ${NOISE}
       float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 4400.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vSoft = vK < .5 ? 1. : .5; float edgeA = 1.; float isCloth = step(.6, vK) * step(vK, 1.5), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55 && vK < 1.395) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; float cut = e - .60 - .55 * th, wide = max(fwidth(cut), .02); if (fwidth(vK) < 30. * length(fwidth(vP))) edgeA = clamp(.5 - cut / wide, 0., 1.); if (edgeA < EDGE_MIN) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); } diffuseColor.a = edgeA;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .66 : .95;')
+      vSoft = vK < .5 ? 1. : .5; float edgeA = 1.; float isCloth = step(.6, vK) * step(vK, 1.5), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55 && vK < 1.395) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; float cut = e - .60 - .55 * th, wide = max(fwidth(cut), .02); if (fwidth(vK) < 30. * length(fwidth(vP))) edgeA = clamp(.5 - cut / wide, 0., 1.); if (edgeA < EDGE_MIN) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); } if (!gl_FrontFacing && isCloth > .5) diffuseColor.rgb *= vK > 1.42 ? .42 : .55; diffuseColor.a = edgeA;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .66 : vK > 2.6 && vK < 3.4 ? .42 : .95;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if (vK > 2.6 && vK < 3.4) metalnessFactor = .55;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00016, hy = dFdy(wv) * .00016; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
   };
-  mat.customProgramCacheKey = () => 'wear14' + asleep + !!child + msaa; return breath;
+  mat.customProgramCacheKey = () => 'wear16' + asleep + !!child + msaa; return breath;
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
