@@ -8,7 +8,7 @@ sm = head.sm
 unit = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
 
 
-def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None, back=False, seam=0):
+def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width=(.022, .040), colour=(.34, .225, .145), tips=1.35, wave=.010, lift=(.002, .010), top=None, gather=None, seed=3, nr=11, keep=None, back=False, seam=0, over=.011):
     """hairy: 0..1 for every point of the head, where hair grows. cloth: (points, normals) the hair lies on. gather: a point the hair is drawn back to."""
     g = np.random.default_rng(seed); HN = head.normals(HV, HF); tree = cKDTree(HV); ey = L['eyey']; cz = float(np.median(HV[:, 2])); crown = HV[:, 1].max()
     P, fi = trimesh.sample.sample_surface(trimesh.Trimesh(HV, HF, process=False), 40000, seed=seed); h = hairy[HF[fi]].mean(1); y = P[:, 1] - ey; ok = h > .5
@@ -22,7 +22,7 @@ def cards(HV, HF, hairy, L, cloth, style='part', n=150, length=(.30, .40), width
         q = P[(np.abs(P[:, 0]) < .007) & (P[:, 1] > ey + .05)]; row = [int(np.argmax(q[:, 2]))]; d = np.linalg.norm(q - q[row[0]], axis=1)
         for _ in range(seam - 1): i = int(np.argmax(d * g.uniform(.7, 1, len(q)))); row.append(i); d = np.minimum(d, np.linalg.norm(q - q[i], axis=1))
         P = np.vstack([P[pick], q[row]]); pick = np.arange(len(P))
-    p = P[pick].copy(); m = len(p); s = np.where(np.abs(p[:, 0]) < .004, g.choice([-1., 1.], m), np.sign(p[:, 0])); n_ = m - seam if seam else m; s[n_:] = np.where(np.arange(m - n_) % 2, 1., -1.); p[n_:, 0] -= s[n_:] * .011; ln = g.uniform(*length, m); wd = g.uniform(*width, m); up = g.uniform(*lift, m); ph = g.uniform(0, 6.28, m); fr = g.uniform(.7, 1.3, m); jit = g.normal(0, .16, (m, 3)); C, N = [], []; step = ln / (nr - 1); T = np.zeros((m, 3)); free = np.zeros(m)
+    p = P[pick].copy(); m = len(p); s = np.where(np.abs(p[:, 0]) < .004, g.choice([-1., 1.], m), np.sign(p[:, 0])); n_ = m - seam if seam else m; s[n_:] = np.where(np.arange(m - n_) % 2, 1., -1.); p[n_:, 0] -= s[n_:] * over; ln = g.uniform(*length, m); wd = g.uniform(*width, m); up = g.uniform(*lift, m); ph = g.uniform(0, 6.28, m); fr = g.uniform(.7, 1.3, m); jit = g.normal(0, .16, (m, 3)); C, N = [], []; step = ln / (nr - 1); T = np.zeros((m, 3)); free = np.zeros(m)
     chin = L['chin'][1] if 'chin' in L else ey - .115
     for k in range(nr):
         dd, ii = tree.query(p, 8); w = 1 / (dd + 1e-4); w /= w.sum(1, keepdims=True); q = np.einsum('ij,ijk->ik', w, HV[ii]); nn = unit(np.einsum('ij,ijk->ik', w, HN[ii])); hh = (w * hairy[ii]).sum(1); t = k / (nr - 1)

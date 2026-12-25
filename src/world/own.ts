@@ -25,4 +25,4 @@ export interface Own {
   /** how near the picture is, when it is not what the staging says */ zoom?: number;
   update(dt: number): void; stop(): void;
 }
-export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), roof: () => import('./roof').then(m => m.roof) };
+export const OWN: Record<string, () => Promise<(h: Hand) => Own | Promise<Own>>> = { elah: () => import('./war/elah').then(m => m.elah), loaves: () => import('./loaves').then(m => m.loaves), roof: () => import('./roof').then(m => m.roof) };

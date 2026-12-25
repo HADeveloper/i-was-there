@@ -1,0 +1,91 @@
+{
+ "id": "loaves_people",
+ "cast": {
+  "imma": {
+   "look": "a young Galilean village mother of about thirty, round soft cheerful brown face, smooth young skin, thick dark eyebrows, dark hair under a plain ochre wool head covering, mended brown wool dress"
+  },
+  "girl": {
+   "look": "a sweet Galilean village girl of about five, round soft brown child face, big dark eyes, tangled dark curls to the jaw, bare head, plain undyed wool dress"
+  },
+  "lad": {
+   "look": "a Galilean village boy of nine, an open honest kind child face, big dark eyes, soft round cheeks, smooth brown skin, tousled short dark curly hair, bare head, plain undyed wool tunic"
+  },
+  "baruch": {
+   "look": "a small bony lively Galilean grandfather of about seventy-five, long wrinkled brown face, big ears, bushy white eyebrows, thin white beard, a faded striped cloth wound round his head, faded brown cloak"
+  },
+  "andrew": {
+   "look": "a stocky Galilean fisherman of about thirty-five, sunburnt square brown face, thick curly black beard, wind-tangled short black hair, bare head, faded indigo wool tunic"
+  },
+  "philip": {
+   "look": "a slender Galilean man of about thirty, long narrow brown face, thoughtful eyes, neat short black beard, neat short black hair, bare head, olive green wool cloak"
+  }
+ },
+ "shots": {
+  "imma_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a young Galilean village mother of about thirty, round soft cheerful brown face, smooth young skin, thick dark eyebrows, dark hair under a plain ochre wool head covering, mended brown wool dress. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "imma"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "girl_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a sweet Galilean village girl of about five, round soft brown child face, big dark eyes, tangled dark curls to the jaw, bare head, plain undyed wool dress. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. A calm, trusting, ordinary child. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "girl"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "lad_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a Galilean village boy of nine, an open honest kind child face, big dark eyes, soft round cheeks, smooth brown skin, tousled short dark curly hair, bare head, plain undyed wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. A calm, trusting, ordinary child. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "lad"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "baruch_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a small bony lively Galilean grandfather of about seventy-five, long wrinkled brown face, big ears, bushy white eyebrows, thin white beard, a faded striped cloth wound round his head, faded brown cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "baruch"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "andrew_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a stocky Galilean fisherman of about thirty-five, sunburnt square brown face, thick curly black beard, wind-tangled short black hair, bare head, faded indigo wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "andrew"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "philip_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a slender Galilean man of about thirty, long narrow brown face, thoughtful eyes, neat short black beard, neat short black hair, bare head, olive green wool cloak. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture, very sharp focus, photorealistic",
+   "cast": [
+    "philip"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}

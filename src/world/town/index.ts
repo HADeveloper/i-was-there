@@ -13,7 +13,7 @@ type Cut = { far: Rec[]; packs: Record<string, { bytes: number; v: string }> };
 type Data = { cut?: Cut; v: string; bytes: number; indmax: number; parts: Rec[]; rooms: Record<string, number[]>; solids: Solid[]; floors: Floor2[]; places: Town['places']; /** Capernaum's own ground, as heights */ ground?: Grid; lamps: Record<string, { pos?: [number, number, number]; watts?: number; range?: number; fill?: number[]; group?: string[] }>;
   doors: Record<string, { pos: number[]; hinge: number[]; yaw: number; swing: number; start: number; solid: { x: number; z: number; w: number; d: number; yaw: number; y0: number; y1: number } }> };
 const LOOK: Record<string, { rough?: number; metal?: number; bump?: number; side?: THREE.Side; color?: number }> = { straw: { side: THREE.DoubleSide, bump: .8 }, weave: { side: THREE.DoubleSide }, bronze: { metal: .85, rough: .40, bump: .25, color: 0xd9a55c }, ashlar: { bump: .8 }, limestone: { bump: .6 }, rubble: { bump: .55 }, fresco: { bump: .6 }, plaster: { bump: .8 } };
-const GLOW: Record<Time, number> = { night: 1, glory: 1, predawn: .8, dawn: .25, day: 0, dusk: 1, dark: 1 };
+const GLOW: Record<Time, number> = { night: 1, glory: 1, predawn: .8, dawn: .25, day: 0, gold: 0, dusk: 1, dark: 1 };
 /** Rooms you can only see from close by, and which house they are in. */
 const NEAR: Record<string, number> = { r_guest: 34, r_upper: 34, r_star: 30, r_hills: 34, r_hall: 60, r_priv: 30, r_naz1: 30, r_naz2: 30, r_cap: 60 };
 
@@ -47,7 +47,7 @@ export async function createTown(ctx: Ctx, land: Land): Promise<Town> {
   const town: Town = { group, solids: [...main.solids], floors: [...main.floors], places: { ...main.places }, doors, lamps, async visit(p) { if (p === 'capernaum' || p.startsWith('cap_')) await visit(); },
     async need(x, z) { there = atCap([[x, z]]); if (there) return visit(); if (far) await main.rest!(true); await main.need!(x, z); }, async rest(f) { await (there ? visit() : main.rest!(f)); },
     setTime(t) { time = t; main.setTime(t); cap?.setTime(t); },
-    update(dt, t, c) { c.getWorldPosition(cam); const d = cam.distanceTo(mid), here = d < 170; if (d < 200) void visit(); main.group.visible = !(here && cap); if (main.group.visible) main.update(dt, t, c); if (cap) { cap.group.visible = here; if (here) { cap.update(dt, t, c); sea!.update(t); } } },
+    update(dt, t, c) { c.getWorldPosition(cam); const d = cam.distanceTo(mid), here = d < 205; if (d < 230) void visit(); main.group.visible = !(here && cap); if (main.group.visible) main.update(dt, t, c); if (cap) { cap.group.visible = here; if (here) { cap.update(dt, t, c); sea!.update(t); } } },
     dispose() { main.dispose?.(); cap?.dispose?.(); sea?.dispose(); } };
   if (far) await visit(); return town;
 }

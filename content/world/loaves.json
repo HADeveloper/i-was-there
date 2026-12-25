@@ -1,0 +1,216 @@
+{
+ "id": "loaves",
+ "place": "capernaum",
+ "shots": {
+  "packing": {
+   "place": "capernaum",
+   "time": "day",
+   "doors": {"roof_mud": 0, "roof_sticks": 0, "roof_new": 1},
+   "you": {"at": ["cap_floor", -0.55, 0.75], "face": ["cap_floor", -1.75, 1.75], "pitch": -0.38},
+   "cast": {
+    "mother": {"as": "imma", "at": ["cap_floor", -1.95, 1.95], "pose": "kneel", "face": "you"},
+    "p1": {"as": "man_a_l", "at": ["cap_threshold", -3.2, 1.6], "own": true},
+    "p2": {"as": "woman_a_l", "at": ["cap_threshold", -4.4, 1.9], "own": true},
+    "p3": {"as": "traveller_a_l", "at": ["cap_threshold", -6, 1.5], "own": true},
+    "p4": {"as": "woman_b_l", "at": ["cap_threshold", -7.2, 2.0], "own": true}
+   }
+  },
+  "mother_close": {
+   "zoom": 1.35
+  },
+  "shore": {
+   "place": "capernaum",
+   "time": "day",
+   "veil": true,
+   "goal": ["cap_threshold", 0, 1.5],
+   "r": 1.6,
+   "ask": "Run!",
+   "you": {"at": ["cap_shore", 0.62, -3.11], "face": ["cap_shore", 59.42, 20.24], "pitch": -0.02},
+   "cast": {
+    "mother": null
+   }
+  },
+  "hill": {
+   "place": "hillside",
+   "time": "day",
+   "veil": true,
+   "you": {"at": ["hillside", -4.66, 6.89], "face": "hillside", "pitch": 0.02},
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": ["hillside", -2.71, 5.35]},
+    "andrew": {"at": ["hillside", 0.96, 0.76], "face": ["hillside", -1.08, 1.47]},
+    "philip": {"at": ["hillside", -1.18, -0.21], "face": ["hillside", -0.9, 1.34]},
+    "baruch": {"at": ["hillside", -3.79, 7.5], "pose": "sit_ground", "face": ["hillside", -1.35, 2.68]},
+    "s1": {"as": "man_a_l", "at": ["hillside", -3.77, 3.58], "pose": "sit_ground", "face": "hillside"},
+    "s2": {"as": "woman_b_l", "at": ["hillside", -1.45, 5.32], "pose": "sit_ground", "face": "hillside"},
+    "s3": {"as": "traveller_b_l", "at": ["hillside", 0.16, 4.56], "pose": "sit_ground", "face": "hillside"}
+   }
+  },
+  "baruch_close": {
+   "zoom": 1.3,
+   "cast": {
+    "baruch": {"at": ["hillside", -3.79, 7.5], "pose": "sit_ground", "face": "you"}
+   }
+  },
+  "council": {
+   "goal": ["hillside", -1.33, 2.41],
+   "r": 0.75,
+   "ask": "Creep closer and listen",
+   "blend": 4,
+   "time": "gold",
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": "you"},
+    "andrew": {"at": ["hillside", 0.96, 0.76], "face": ["hillside", -1.08, 1.47]},
+    "philip": {"at": ["hillside", -1.18, -0.21], "face": ["hillside", -0.9, 1.34]}
+   }
+  },
+  "council_cut": {},
+  "andrew_close": {
+   "zoom": 1.25,
+   "cast": {
+    "andrew": {"at": ["hillside", 0.22, 1.79], "face": "you"}
+   }
+  },
+  "council_lad": {
+   "cast": {
+    "andrew": {"at": ["hillside", 0.87, 1.05], "face": "you"}
+   }
+  },
+  "jesus_close": {
+   "zoom": 1.35,
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": "you"}
+   }
+  },
+  "offer": {
+   "goal": ["hillside", -0.65, 1.29],
+   "r": 0.55,
+   "ask": "Go to Him",
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": "you"},
+    "andrew": {"at": ["hillside", 1.29, 0.54], "face": ["hillside", -0.68, 1.34]},
+    "philip": {"at": ["hillside", -1.16, -0.7], "face": ["hillside", -0.68, 1.34]}
+   }
+  },
+  "groups": {
+   "veil": true,
+   "time": "gold",
+   "you": {"at": [-3.4, 0.6], "face": [-40, 2], "pitch": -0.13},
+   "cast": {
+    "philip": null,
+    "andrew": null,
+    "baruch": null,
+    "s1": null,
+    "s2": null,
+    "s3": null
+   }
+  },
+  "offer_kneel": {
+   "veil": true,
+   "time": "gold",
+   "you": {"at": ["hillside", -0.6, 1.18], "face": "hillside", "pitch": -0.22},
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": "you"},
+    "andrew": {"at": ["hillside", 1.29, 0.54], "face": ["hillside", -0.68, 1.34]},
+    "philip": {"at": ["hillside", -1.16, -0.7], "face": ["hillside", -0.68, 1.34]}
+   }
+  },
+  "blessed": {},
+  "andrew_basket": {
+   "zoom": 1.2,
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": ["hillside", -2.71, 5.35]},
+    "andrew": {"at": ["hillside", 0.66, 1.68], "face": "you"},
+    "philip": {"at": ["hillside", -1.16, -0.7], "face": ["hillside", -0.68, 1.34]}
+   }
+  },
+  "basket": {
+   "goal": ["hillside", -3.38, 6.02],
+   "r": 1.0,
+   "ask": "Take it to the old man",
+   "cast": {
+    "baruch": {"at": ["hillside", -4.24, 7.61], "pose": "sit_ground", "face": "you"},
+    "woman": {"as": "woman_b", "at": ["hillside", -5.26, 6.53], "pose": "sit_ground", "face": "you"},
+    "man": {"as": "man_b", "at": ["hillside", -2.72, 7.81], "pose": "sit_ground", "face": "you"},
+    "lad": {"as": "lad", "at": ["hillside", -5.21, 5.1], "pose": "sit_ground", "face": "you"},
+    "trav": {"as": "traveller_b", "at": ["hillside", -1.51, 6.86], "pose": "sit_ground", "face": "you"}
+   }
+  },
+  "basket_after": {},
+  "baruch_after": {
+   "zoom": 1.2
+  },
+  "groups_eat": {
+   "veil": true,
+   "time": "gold",
+   "you": {"at": [-3.4, 0.6], "face": [-40, 2], "pitch": -0.13},
+   "cast": {
+    "philip": null,
+    "andrew": null,
+    "baruch": null,
+    "woman": null,
+    "man": null,
+    "lad": null,
+    "trav": null
+   }
+  },
+  "jesus_end": {
+   "veil": true,
+   "time": "gold",
+   "zoom": 1.2,
+   "you": {"at": ["hillside", -1.04, 1.83], "face": "hillside", "pitch": -0.06},
+   "cast": {
+    "jesus": {"at": "hillside", "pose": "sit", "face": "you"},
+    "andrew": {"at": ["hillside", 1.38, 0.59], "face": ["hillside", -0.68, 1.34]}
+   }
+  },
+  "twelve": {
+   "veil": true,
+   "time": "dusk",
+   "you": {"at": [-0.9, 1.8], "face": [-6, 0.5], "pitch": -0.3},
+   "cast": {
+    "jesus": null,
+    "philip": {"at": [-6.6, 1.5], "pose": "kneel", "face": [-4.6, 1.2]},
+    "s1": {"as": "man_a_l", "at": [-9.6, 0.1], "face": [-10.5, -2]}, "s2": null, "s3": {"as": "traveller_b_l", "at": [-12.6, -0.6], "face": [-12, -3]},
+    "andrew": {"at": [-4.35, -1.35], "face": "you"}
+   }
+  },
+  "andrew_dusk": {
+   "zoom": 1.2,
+   "cast": {
+    "andrew": {"at": [-2.9, 0.9], "face": "you"}
+   }
+  },
+  "twelve_after": {
+   "veil": true,
+   "you": {"at": [-1.6, 1.0], "face": [-10, -1.2], "pitch": -0.1},
+   "cast": {
+    "andrew": null
+   }
+  },
+  "home": {
+   "place": "capernaum",
+   "time": "night",
+   "veil": true,
+   "lamps": {"cap": 1},
+   "you": {"at": ["cap_threshold", 0.1, 2.0], "face": "cap_threshold", "pitch": -0.1},
+   "cast": {
+    "mother": {"as": "imma", "at": ["cap_threshold", -0.05, 0.35], "face": "you"},
+    "tirzah": {"as": "girl", "at": ["cap_threshold", 0.42, 0.6], "face": "you"}
+   }
+  }
+ },
+ "at": {
+  "the linen cloth with the loaves": {"at": ["cap_floor", -1.35, 1.4], "h": 0.45, "r": 2.6},
+  "the small boat with a patched sail far out on the lake": {"at": "#boat", "h": 0, "far": true},
+  "the seated man and the two men standing beside him": {"at": "hillside", "h": 1},
+  "the thousands of people sitting in groups": {"at": [-45, 2], "h": 1, "far": true},
+  "the man's open hands": {"at": "#hands", "h": 0.05, "r": 2.4},
+  "the reaching hands": {"at": "#t0", "h": 0.05, "r": 2.9, "each": ["#t0", "#t1", "#t2", "#t3", "#t4"]},
+  "the heaped basket": {"at": "#next", "h": 0, "r": 3},
+  "the piece of bread on the flat pale stone at the left": {"at": "#last0", "h": 0.02},
+  "the piece of bread in the grass at the centre": {"at": "#last1", "h": 0.02},
+  "the piece of bread on the folded cloak at the right": {"at": "#last2", "h": 0.02},
+  "the pale footpath running down towards the shore": {"at": "#path", "h": 0.1},
+  "the knotted bundle in my hands": {"at": "cap_threshold", "far": true, "front": true}
+ }
+}

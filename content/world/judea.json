@@ -13,6 +13,7 @@
   "hillside": {"x": -352.5, "z": -165, "y": 60, "yaw": 0, "note": "the green slope above the lake, north-east shore (John 6): the low rock Jesus sits on; the lake is west, Capernaum's shore north"},
   "elah_brook":  {"x": -308, "z": 372, "y": 21, "yaw": -90, "note": "the brook in the middle of the valley of Elah"},
   "elah_king":   {"x": -412, "z": 334, "y": 36, "yaw": 0, "note": "Saul's tent at Elah, its mouth to the south"},
+  "jericho":   {"x": 302, "z": -20, "y": 6, "yaw": 0, "note": "Rahab's house on the east wall of Jericho (Joshua 2 and 6), looking east over the plain to the Jordan; the city lies west of it, x 208..303. Another age, so nothing of it shows in the others (src/world/war/jericho.ts)"},
   "harod":     {"x": -236, "z": -252, "y": 39, "yaw": -90, "note": "Gideon's hill above the valley (Judges 7), looking east over it; a story of another age, so nothing of it shows in the others"},
   "spring":    {"x": -234.9, "z": -215.1, "y": 34, "yaw": 0, "note": "the spring of Harod, water standing in a closed hollow (src/world/war/spring.ts)"},
   "ridge":     {"x": -206, "z": -262, "y": 32, "yaw": -90, "note": "where the hundred stand with their jars"},

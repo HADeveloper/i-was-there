@@ -14,7 +14,7 @@ const euler = (p: number, y: number, r: number, out = new Q()) => out.setFromEul
 const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i]! - v) * k);
 const SK = 8;
 /** How friendly a face is at rest. Most people are glad to see a child; Herod is not. */
-const WARM: Record<string, number> = { herod: 0, guard: 0 };
+const WARM: Record<string, number> = { herod: 0, guard: 0, imma: 0 }, WIDE: Record<string, number> = { imma: .15 };   // a portrait that already smiles needs no more of it
 
 /** Rotation that carries a rest direction and hinge on to new ones. */
 function basis(d: THREE.Vector3, n: THREE.Vector3, out: THREE.Quaternion) {
@@ -304,7 +304,7 @@ export class Rig implements Person {
     const closed = this.cur === 'lie' ? 1 : this.cur === 'shield' || this.cur === 'bow' ? .85 : 0, m = this.say, t = this.t; this.smile = damp(this.smile, ov.smile, 5, dt);
     const vary = .5 + .5 * Math.sin(t * 7.3 + Math.sin(t * 3.1) * 2), jaw = clamp(m * (.42 + .24 * vary) + ov.jaw + (this.cur === 'awe' ? .22 : 0), 0, 1), round = clamp(m * 1.3 * Math.max(0, Math.sin(t * 4.1 + Math.sin(t * 1.7) * 3)), 0, 1);
     this.b.get('jaw')!.quaternion.setFromAxisAngle(X, jaw * .2 * (this.faceDrive ? .75 : 1.2));
-    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * .7, 0, 1), blink: Math.max(b, closed), smile: this.cur === 'shield' || this.cur === 'bow' ? -.25 : Math.max(this.smile, WARM[this.id] ?? .05), brow: (this.cur === 'awe' ? .6 : 0) + this.energy * (.08 + .14 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
+    this.faceDrive?.set({ jaw, round, wide: clamp(m * (1 - round) * (WIDE[this.id] ?? .55), 0, 1), blink: Math.max(b, closed), smile: this.cur === 'shield' || this.cur === 'bow' ? -.25 : Math.max(this.smile, WARM[this.id] ?? .05), brow: (this.cur === 'awe' ? .6 : 0) + this.energy * (.08 + .14 * Math.sin(t * 1.9)) + (this.cur === 'shield' ? -.8 : 0), gx: this.ex, gy: this.ey + br * .002 });
   }
 
   /** Named gestures and the small talk of hands, as places for the hands to be drawn to. */

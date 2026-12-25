@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-export type Time = 'night' | 'glory' | 'predawn' | 'dawn' | 'day' | 'dusk' | 'dark';
+export type Time = 'night' | 'glory' | 'predawn' | 'dawn' | 'day' | 'gold' | 'dusk' | 'dark';
 export type Quality = 'low' | 'mid' | 'high';
 export interface Part { group: THREE.Group; update(dt: number, t: number, cam: THREE.Camera): void; dispose?(): void }
 export type Solid = { x: number; z: number; w: number; d: number; yaw: number; y0: number; y1: number; r?: undefined } | { x: number; z: number; r: number; y0: number; y1: number };

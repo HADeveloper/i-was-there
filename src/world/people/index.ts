@@ -82,7 +82,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> { let 
       return r;
     },
     babe: newborn,
-    hour(t) { kind = { day: 1.15, dawn: 1.0, dusk: .62, predawn: .42, night: .40, glory: .5, dark: .46 }[t] ?? .5; },
+    hour(t) { kind = { day: 1.15, gold: 1.05, dawn: 1.0, dusk: .62, predawn: .42, night: .40, glory: .5, dark: .46 }[t] ?? .5; },
     host(level) { host.set(level); }, setGround(f) { ground = f; },
     remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); for (const s of shines) if (s[0] === p) shines.delete(s); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
     crowd(where) {
