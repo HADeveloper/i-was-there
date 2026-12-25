@@ -86,7 +86,7 @@ export async function createCarmel(w: World) {
   function beat(i: number) {
     now = i; const p = (x: number, up: number, z: number) => () => wp(x, up, z); pouring = i === 62 || i === 65 || i === 67; if (i === 64 || i === 66) { full = 1; tip = 0; }
     if (i === 76) { A.fire(1); } if (i === 81) A.fire(0); if (i === 103) gull.t = 0; if (i === 130) { sky.v.cloudTo = .55; sky.v.cloudK = .22; } if (i === 131) sky.v.cloudTo = 1;
-    if (i === 134) { sky.v.frontTo = .16; sky.v.frontK = .012; } if (i === 137) { sky.to('black', 15); sky.v.frontTo = .72; sky.v.frontK = .06; sky.v.storm = true; } if (i === 139) { sky.v.frontTo = 1; sky.v.frontK = .10; } if (i === 140) sky.bolt(1); if (i === 141) { sky.v.rainTo = .22; sky.v.rainK = .05; } if (i === 144) { sky.v.rainTo = 1; sky.v.rainK = .10; } if (i === 145) seeAt = null; if (i === 149) { later = 1.1; const e = rig('elijah'); if (e) { const s = ([[106, 14.6], [121, 32], ...ROAD.slice(4)] as P2[]).map(([x, z]) => [x + O.x, z + O.z] as P2); e.pose('stand', .3); void e.walkTo(s, 3.4); zoomTo = { p: () => headOf('elijah') ?? p(131, 1, 62)(), k: 1.4 }; } seeAt = () => { const h = headOf('elijah'); return h && w.dist(h) < 60 ? h : p(131, 1, 62)(); }; }
+    if (i === 134) { sky.v.frontTo = .16; sky.v.frontK = .012; } if (i === 137) { sky.to('black', 15); sky.v.frontTo = .72; sky.v.frontK = .06; sky.v.storm = true; } if (i === 139) { sky.v.frontTo = 1; sky.v.frontK = .10; } if (i === 140) { sky.bolt(1); sky.to('black', 3.5); sky.v.frontK = .30; } if (i === 141) { sky.v.rainTo = .22; sky.v.rainK = .05; } if (i === 144) { sky.v.rainTo = 1; sky.v.rainK = .10; } if (i === 145) seeAt = null; if (i === 149) { later = 1.1; const e = rig('elijah'); if (e) { const s = ([[106, 14.6], [121, 32], ...ROAD.slice(4)] as P2[]).map(([x, z]) => [x + O.x, z + O.z] as P2); e.pose('stand', .3); void e.walkTo(s, 3.4); zoomTo = { p: () => headOf('elijah') ?? p(131, 1, 62)(), k: 1.4 }; } seeAt = () => { const h = headOf('elijah'); return h && w.dist(h) < 60 ? h : p(131, 1, 62)(); }; }
     if (i === 78) seeAt = null; if (i === 134) { zoomTo = { p: horizon, k: 1.5 }; } if (i === 135) zoomTo = null;
   }
   const horizon = () => { const c = sky.v.cloud > .3 ? 2.0 : .4, az = Math.PI + .30, e = w.head; return new V(e.x + Math.cos(az) * 90, e.y + c * .9, e.z + Math.sin(az) * 90); }, sun = { col: new V(), mid: new V() };
@@ -133,8 +133,10 @@ export function carmel(hand: Hand): Own {
   }
   const give = (k: string | null) => { live?.carry(k ?? 'empty'); };
   return {
-    which(k) { if (now >= 0) return SCENE[now] ?? (beats[now].shot === k && beats[now].t !== 'shot' && beats[now].to !== k && !/close|spring/.test(k) ? '' : k); for (let i = cur + 1; i < beats.length; i++) if (beats[i].to === k) { cur = i; break; } return SCENE[cur] || k; },
-    before(b: Beat) { const i = beats.indexOf(b); if (i < 0) return; now = i; if (i === 72) hand.snd.ambience(['wind_dry']); if (i === 75) hand.snd.ambience([]); live?.beat(i); },
+    which(k) { let i0 = now; while (i0 > 0 && beats[i0].to !== k && beats[i0].shot !== k) i0--;   // you may arrive while a later line is still being said
+      if (now >= 0 && i0 >= 0 && i0 !== now && SCENE[i0] && beats[i0].to === k) return SCENE[i0]; if (now >= 0) return SCENE[now] ?? (beats[now].shot === k && beats[now].t !== 'shot' && beats[now].to !== k && !/close|spring/.test(k) ? '' : k); for (let i = cur + 1; i < beats.length; i++) if (beats[i].to === k) { cur = i; break; } return SCENE[cur] || k; },
+    before(b: Beat) { const i = beats.indexOf(b); if (i < 0) return; now = i; if (i === 72) hand.snd.ambience(['wind_dry']); if (i === 75) hand.snd.ambience([]); live?.beat(i);
+      if (b.t === 'walk' || b.how === 'walk' || b.kind === 'row' || i >= 136 && i < 142) w.fence(null); },   // opened again here, one may still be shut in where the last scene stood
     act(b) { const i = beats.indexOf(b); if (i === 46 || i === 51) return stones(i === 46 ? 0 : 6, b.to ?? ''); return undefined; },
     face: who => live?.face(who) ?? null, get see() { return live?.see() ?? null; }, get zoom() { return live?.zoom(); }, point: n => live?.point(n) ?? w.feet.clone(), update() {}, stop() {},
   };

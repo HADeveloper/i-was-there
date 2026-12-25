@@ -1,215 +1,1225 @@
 {
-  "id": "carmel", "order": 4,
+  "id": "carmel",
+  "order": 4,
   "title": "Seven Times",
-  "ref": "1 Kings 18", "read": "1 Kings 18:20-46",
-  "place": "Mount Carmel, above the sea", "era": "about 860 BC",
-  "role": { "name": "Obed", "line": "You are Obed, servant to the prophet Elijah. It hasn't rained for three years.", "src": "1 Kings 18:43" },
+  "ref": "1 Kings 18",
+  "read": "1 Kings 18:20-46",
+  "place": "Mount Carmel, above the sea",
+  "era": "about 860 BC",
+  "role": {
+    "name": "Obed",
+    "line": "You are Obed, servant to the prophet Elijah. It hasn't rained for three years.",
+    "src": "1 Kings 18:43"
+  },
   "blurb": "The prophet's servant, on the day of the fire, sent to look at an empty sea.",
   "music": "drought",
   "cast": {
-    "you": { "name": "Obed", "voice": "A young man of about eighteen, light husky tenor, dry-throated, wry and observant, slightly out of breath, close to the microphone", "look": "" },
-    "narr": { "name": "Narrator", "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone", "look": "" },
-    "elijah": { "name": "Elijah", "voice": "A man of fifty-five, weathered strong baritone with a grain like dry wood, short plain phrases, commanding without shouting, very still between words", "look": "a lean, sun-blackened Israelite man of about fifty-five, long tangled dark hair and beard streaked with grey, deep-set steady dark eyes, a rough dark goat-hair cloak over a plain undyed tunic, wide leather belt, bare dusty feet" },
-    "gaddi": { "name": "Gaddi", "voice": "A farmer of about forty-five, nasal, quick and grumbling, comic timing, country warmth, voice cracks when he is moved", "look": "a thin Israelite farmer of about forty-five, hollow cheeks, short patchy brown beard, big ears, worried humorous eyes, a faded striped madder-and-brown head cloth, patched undyed wool tunic with a fringed hem", "imagined": true },
-    "noa": { "name": "Noa", "voice": "A girl of six, small high clear voice, serious and curious, unhurried, a slight lisp", "look": "a small Israelite girl of about six, round solemn brown face, large dark eyes, dusty tangled black hair in one loose braid, a too-big undyed wool tunic tied with cord", "imagined": true },
-    "baal": { "name": "The prophets of Baal", "voice": "A hoarse, exhausted, chanting man of forty, high and strained, ragged at the edges, crying upward", "look": "" },
-    "people": { "name": "The people", "voice": "A plain deep countryman's voice of about fifty, one of a great crowd outdoors, loud and unpolished, full of awe", "look": "" }
+    "you": {
+      "name": "Obed",
+      "voice": "A young man of about eighteen, light husky tenor, dry-throated, wry and observant, slightly out of breath, close to the microphone",
+      "look": ""
+    },
+    "narr": {
+      "name": "Narrator",
+      "voice": "A warm, low, unhurried older man's voice, a storyteller by a fire, gentle gravity, close to the microphone",
+      "look": ""
+    },
+    "elijah": {
+      "name": "Elijah",
+      "voice": "A man of fifty-five, weathered warm baritone with a grain like dry wood, short plain phrases, sure of himself and kind, never shouting, very still between words",
+      "look": "a lean, sun-blackened Israelite man of about fifty-five, long tangled dark hair and beard streaked with grey, deep-set steady dark eyes, a rough dark goat-hair cloak over a plain undyed tunic, wide leather belt, bare dusty feet"
+    },
+    "gaddi": {
+      "name": "Gaddi",
+      "voice": "A farmer of about forty-five, nasal, quick and grumbling, comic timing, country warmth, voice cracks when he is moved",
+      "look": "a thin Israelite farmer of about forty-five, hollow cheeks, short patchy brown beard, big ears, worried humorous eyes, a faded striped madder-and-brown head cloth, patched undyed wool tunic with a fringed hem",
+      "imagined": true
+    },
+    "noa": {
+      "name": "Noa",
+      "voice": "A girl of six, small high clear voice, serious and curious, unhurried, a slight lisp",
+      "look": "a small Israelite girl of about six, round solemn brown face, large dark eyes, dusty tangled black hair in one loose braid, a too-big undyed wool tunic tied with cord",
+      "imagined": true
+    },
+    "baal": {
+      "name": "The prophets of Baal",
+      "voice": "A hoarse, exhausted, chanting man of forty, high and strained, ragged at the edges, crying upward",
+      "look": ""
+    },
+    "people": {
+      "name": "The people",
+      "voice": "A plain deep countryman's voice of about fifty, one of a great crowd outdoors, loud and unpolished, full of awe",
+      "look": ""
+    }
   },
   "shots": {
-    "sea": { "prompt": "view from a high dry rocky headland looking west over a vast empty sea far below, hard hazy pale daylight, a completely clear cloudless bleached sky filling the upper two thirds of the picture, a sharp straight horizon, brown dead scrub and cracked limestone in the foreground, no ships, no people", "fx": ["dust"], "amb": ["wind_dry"] },
-    "noa_close": { "prompt": "close portrait of a small six-year-old girl standing on a dry rocky mountaintop in hazy morning light, dust on her cheeks, looking up at the camera with serious curiosity, brown dead scrub out of focus behind her", "cast": ["noa"], "fx": ["dust"], "amb": ["wind_dry", "crowd_far"], "talk": "noa" },
-    "gaddi_close": { "prompt": "close portrait of a thin worried farmer in a faded striped head cloth on a dry mountaintop, hard daylight from one side, looking at the camera with a sideways, doubtful half smile, a distant blurred line of people sitting on the slope behind him", "cast": ["gaddi"], "fx": ["dust"], "amb": ["wind_dry", "crowd_far"], "talk": "gaddi" },
-    "elijah_close": { "prompt": "close portrait of a lean sun-blackened man in a rough goat-hair cloak standing alone on a bare mountaintop, hard daylight from one side, wind in his tangled grey-streaked hair, looking straight at the camera with absolute calm, a great crowd far behind him only as a blurred dark line along the ridge", "cast": ["elijah"], "fx": ["dust"], "amb": ["wind_dry", "crowd_far"], "talk": "elijah" },
-    "baal": { "prompt": "harsh noon sun on a bare dusty mountaintop, thirty paces away a heaped fieldstone altar with a pile of unlit split wood and plain joints of meat on top, around it about a dozen men in long red-and-ochre fringed robes caught mid-leap with arms thrown up, mostly silhouettes in a cloud of kicked-up dust, one loose leather sandal lying on the ground in the foreground, an empty white sky above", "fx": ["dust"], "amb": ["wind_dry", "drums_far"] },
-    "ruin": { "prompt": "first person view looking slightly down, my own two dusty young man's hands at the bottom of the frame lifting a rough limestone block the size of a bread loaf, in front of me three paces away the scattered stones of an old torn-down altar half buried in dry weeds, a lean man in a dark goat-hair cloak kneeling on the left side setting one stone in place, warm low late-afternoon sun from the left, bare mountaintop, a distant blurred crowd along the ridge", "cast": ["elijah"], "fx": ["dust"], "amb": ["wind_dry", "crowd_far"] },
-    "altar": { "from": "ruin", "edit": "The same mountaintop, camera and low sun. My hands are gone from the frame. The scattered stones are now stacked into a neat square waist-high altar of exactly twelve rough limestone blocks, with split wood laid across the top and plain joints of meat on the wood. A narrow dry trench has been dug in the earth all the way around it, with fresh soil heaped beside it. The man in the goat-hair cloak stands on the left side of the altar.", "cast": ["elijah"], "fx": ["dust"], "amb": ["wind_dry", "crowd_far"] },
-    "pouring": { "prompt": "first person view, my own two dusty hands and forearms coming from the bottom of the frame tilting a large round-bellied clay water jar, clear water about to spill from its lip over a stack of dry split wood on a rough stone altar right in front of me, low golden late-afternoon sun shining through the first drops, dry cracked earth and a narrow empty trench below", "fx": ["dust"], "amb": ["wind_dry", "crowd_far"] },
-    "altar_wet": { "from": "altar", "edit": "The same mountaintop, camera and people. Everything on the altar is now soaking wet: the wood is dark and dripping, water runs in streams down all the stones, and the trench around the altar is brim-full of still water reflecting the sky. The man in the goat-hair cloak stands on the left with his arms raised and his face lifted. The sun is lower and the light is deeper gold.", "cast": ["elijah"], "fx": ["motes"], "amb": ["wind_dry", "water_drip"] },
-    "fire": { "from": "altar_wet", "edit": "The same mountaintop and camera. A single enormous column of white-gold fire is falling straight down out of the clear empty sky onto the altar, taller than the picture, blinding at its heart, with the water in the trench bursting into rolling steam lit orange. The whole mountaintop is lit as if by a second sun. The man in the goat-hair cloak stands at the left as a small dark silhouette, his cloak blown back. In the distance the crowd is thrown into silhouette, falling to their knees.", "fx": ["fire", "embers", "glory"], "amb": ["fire_great"] },
-    "scorched": { "from": "altar", "edit": "The same mountaintop and camera. The altar has completely vanished: no stones, no wood. Where it stood there is only a smooth square of bare blackened earth with thin smoke drifting over it, ringed by a trench that is now empty, dry and scorched. In the distance the whole crowd lies face down on the ground. The low sun is orange through the smoke. The man in the goat-hair cloak stands at the left with his head bowed.", "cast": ["elijah"], "fx": ["smoke", "embers"], "amb": ["wind_dry"] },
-    "bowed": { "prompt": "late afternoon on the highest bare rock of a dry mountain, a lean man in a dark goat-hair cloak crouched low on the ground a few paces away, bent double with his face hidden between his knees, seen from the side, long shadows, warm low sun, behind him a stony goat path climbing to a ledge against an empty pale sky", "cast": ["elijah"], "fx": ["dust"], "amb": ["wind_dry"] },
-    "sea_cloud": { "from": "sea", "edit": "The same headland, sea and camera, now in late golden light. My own dusty right hand is raised at arm's length into the frame from the lower right, palm toward the sea, fingers together. Just beside my fingertips, sitting low on the far horizon, is one single tiny dark grey cloud, no bigger than my palm. The rest of the sky is completely empty.", "fx": ["motes"], "amb": ["wind_sea"] },
-    "storm": { "prompt": "standing on a stony mountain slope at dusk under a gigantic wall of black storm cloud rolling in from the sea and covering half the sky, a last strip of orange light along the horizon, a wide parched brown valley far below, ten paces in front of me a bearded king in a dark red fringed robe standing beside a light two-wheeled wooden chariot with two restless horses, his cloak whipping in the wind", "fx": ["dust"], "amb": ["wind_storm"] },
-    "rain": { "prompt": "first person view, my own two cupped dusty hands held out in front of me from the bottom of the frame filling with heavy rain, mud running off my wrists, behind them a thin farmer in a soaked striped head cloth with his face turned up laughing and a small girl beside him with both arms spread wide and her mouth open to the rain, dark stormy dusk, one last band of pale light behind them, silver streaks of falling rain", "cast": ["gaddi", "noa"], "fx": ["rain"], "amb": ["rain_heavy"] }
+    "sea": {
+      "prompt": "view from a high dry rocky headland looking west over a vast empty sea far below, hard hazy pale daylight, a completely clear cloudless bleached sky filling the upper two thirds of the picture, a sharp straight horizon, brown dead scrub and cracked limestone in the foreground, no ships, no people",
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry"
+      ]
+    },
+    "noa_close": {
+      "prompt": "close portrait of a small six-year-old girl standing on a dry rocky mountaintop in hazy morning light, dust on her cheeks, looking up at the camera with serious curiosity, brown dead scrub out of focus behind her",
+      "cast": [
+        "noa"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ],
+      "talk": "noa"
+    },
+    "gaddi_close": {
+      "prompt": "close portrait of a thin worried farmer in a faded striped head cloth on a dry mountaintop, hard daylight from one side, looking at the camera with a sideways, doubtful half smile, a distant blurred line of people sitting on the slope behind him",
+      "cast": [
+        "gaddi"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ],
+      "talk": "gaddi"
+    },
+    "elijah_close": {
+      "prompt": "close portrait of a lean sun-blackened man in a rough goat-hair cloak standing alone on a bare mountaintop, hard daylight from one side, wind in his tangled grey-streaked hair, looking straight at the camera with absolute calm, a great crowd far behind him only as a blurred dark line along the ridge",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ],
+      "talk": "elijah"
+    },
+    "baal": {
+      "prompt": "harsh noon sun on a bare dusty mountaintop, thirty paces away a heaped fieldstone altar with a pile of unlit split wood and plain joints of meat on top, around it about a dozen men in long red-and-ochre fringed robes caught mid-leap with arms thrown up, mostly silhouettes in a cloud of kicked-up dust, one loose leather sandal lying on the ground in the foreground, an empty white sky above",
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "drums_far"
+      ]
+    },
+    "ruin": {
+      "prompt": "first person view looking slightly down, my own two dusty young man's hands at the bottom of the frame lifting a rough limestone block the size of a bread loaf, in front of me three paces away the scattered stones of an old torn-down altar half buried in dry weeds, a lean man in a dark goat-hair cloak kneeling on the left side setting one stone in place, warm low late-afternoon sun from the left, bare mountaintop, a distant blurred crowd along the ridge",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ]
+    },
+    "altar": {
+      "from": "ruin",
+      "edit": "The same mountaintop, camera and low sun. My hands are gone from the frame. The scattered stones are now stacked into a neat square waist-high altar of exactly twelve rough limestone blocks, with split wood laid across the top and plain joints of meat on the wood. A narrow dry trench has been dug in the earth all the way around it, with fresh soil heaped beside it. The man in the goat-hair cloak stands on the left side of the altar.",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ]
+    },
+    "pouring": {
+      "prompt": "first person view, my own two dusty hands and forearms coming from the bottom of the frame tilting a large round-bellied clay water jar, clear water about to spill from its lip over a stack of dry split wood on a rough stone altar right in front of me, low golden late-afternoon sun shining through the first drops, dry cracked earth and a narrow empty trench below",
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry",
+        "crowd_far"
+      ]
+    },
+    "altar_wet": {
+      "from": "altar",
+      "edit": "The same mountaintop, camera and people. Everything on the altar is now soaking wet: the wood is dark and dripping, water runs in streams down all the stones, and the trench around the altar is brim-full of still water reflecting the sky. The man in the goat-hair cloak stands on the left with his arms raised and his face lifted. The sun is lower and the light is deeper gold.",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "motes"
+      ],
+      "amb": [
+        "wind_dry"
+      ]
+    },
+    "fire": {
+      "from": "altar_wet",
+      "edit": "The same mountaintop and camera. A single enormous column of white-gold fire is falling straight down out of the clear empty sky onto the altar, taller than the picture, blinding at its heart, with the water in the trench bursting into rolling steam lit orange. The whole mountaintop is lit as if by a second sun. The man in the goat-hair cloak stands at the left as a small dark silhouette, his cloak blown back. In the distance the crowd is thrown into silhouette, falling to their knees.",
+      "fx": [
+        "fire",
+        "embers",
+        "glory"
+      ],
+      "amb": [
+        "fire_great"
+      ]
+    },
+    "scorched": {
+      "from": "altar",
+      "edit": "The same mountaintop and camera. The altar has completely vanished: no stones, no wood. Where it stood there is only a smooth square of bare blackened earth with thin smoke drifting over it, ringed by a trench that is now empty, dry and scorched. In the distance the whole crowd lies face down on the ground. The low sun is orange through the smoke. The man in the goat-hair cloak stands at the left with his head bowed.",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "smoke",
+        "embers"
+      ],
+      "amb": [
+        "wind_dry"
+      ]
+    },
+    "bowed": {
+      "prompt": "late afternoon on the highest bare rock of a dry mountain, a lean man in a dark goat-hair cloak crouched low on the ground a few paces away, bent double with his face hidden between his knees, seen from the side, long shadows, warm low sun, behind him a stony goat path climbing to a ledge against an empty pale sky",
+      "cast": [
+        "elijah"
+      ],
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_dry"
+      ]
+    },
+    "sea3": {
+      "prompt": "",
+      "amb": [
+        "wind_dry"
+      ]
+    },
+    "sea_cloud": {
+      "from": "sea",
+      "edit": "The same headland, sea and camera, now in late golden light. My own dusty right hand is raised at arm's length into the frame from the lower right, palm toward the sea, fingers together. Just beside my fingertips, sitting low on the far horizon, is one single tiny dark grey cloud, no bigger than my palm. The rest of the sky is completely empty.",
+      "fx": [
+        "motes"
+      ],
+      "amb": [
+        "wind_sea"
+      ]
+    },
+    "storm": {
+      "prompt": "standing on a stony mountain slope at dusk under a gigantic wall of black storm cloud rolling in from the sea and covering half the sky, a last strip of orange light along the horizon, a wide parched brown valley far below, ten paces in front of me a bearded king in a dark red fringed robe standing beside a light two-wheeled wooden chariot with two restless horses, his cloak whipping in the wind",
+      "fx": [
+        "dust"
+      ],
+      "amb": [
+        "wind_storm"
+      ]
+    },
+    "rain": {
+      "prompt": "first person view, my own two cupped dusty hands held out in front of me from the bottom of the frame filling with heavy rain, mud running off my wrists, behind them a thin farmer in a soaked striped head cloth with his face turned up laughing and a small girl beside him with both arms spread wide and her mouth open to the rain, dark stormy dusk, one last band of pale light behind them, silver streaks of falling rain",
+      "cast": [
+        "gaddi",
+        "noa"
+      ],
+      "fx": [
+        "rain"
+      ],
+      "amb": [
+        "rain_heavy"
+      ]
+    },
+    "spring": {
+      "prompt": "",
+      "amb": [
+        "wind_dry"
+      ]
+    }
   },
   "beats": [
-    { "t": "shot", "to": "sea", "how": "fade" },
-    { "t": "narr", "text": "So Ahab sent unto all the children of Israel, and gathered the prophets together unto mount Carmel.", "src": "1 Kings 18:20" },
-    { "t": "wait", "s": 1.2 },
-    { "t": "think", "text": "Three years. No rain. Not even dew. Every morning I look at the sky, and every morning it's the same one." },
-    { "t": "look", "ask": "Look for a cloud", "need": 1, "spots": [
-      { "id": "horizon", "at": "the straight empty horizon where the sea meets the sky", "beats": [ { "t": "think", "text": "Nothing there." } ] },
-      { "id": "scrub", "at": "the dead brown scrub in the foreground", "beats": [ { "t": "think", "text": "That used to be thyme. The whole mountain used to smell of it." } ] }
-    ] },
-    { "t": "think", "text": "I'm servant to a prophet. I carry his cloak and his waterskin. The waterskin's the light one." },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "What are you looking for?" },
-    { "t": "say", "who": "you", "text": "Clouds." },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "What do they look like?" },
-    { "t": "wait", "s": 1.2 },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Noa! Come away from him. That's the prophet's servant. We don't make friends until we see who wins." },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "It's nothing against you, lad. I've a little Baal by my gate, and I say the LORD's name at supper. A man with four dead fields can't afford to upset anybody." },
-    { "t": "choice", "ask": "Answer the farmer", "options": [
-      { "text": "“Does it work?”", "beats": [
-        { "t": "say", "who": "you", "text": "Does it work?" },
-        { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Do you see any barley?" } ] },
-      { "text": "“What if one of them minds?”", "beats": [
-        { "t": "say", "who": "you", "text": "What if one of them minds?" },
-        { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Then I hope it's the small one." } ] }
-    ] },
-    { "t": "sfx", "id": "crowd_hush" },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "How long halt ye between two opinions? if the LORD be God, follow him: but if Baal, then follow him.", "src": "1 Kings 18:21" },
-    { "t": "narr", "text": "And the people answered him not a word.", "src": "1 Kings 18:21" },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Why's he looking at me? Is he looking at me?" },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Let them therefore give us two bullocks.", "src": "1 Kings 18:23" },
-    { "t": "say", "who": "elijah", "text": "And call ye on the name of your gods, and I will call on the name of the LORD: and the God that answereth by fire, let him be God.", "src": "1 Kings 18:24" },
-    { "t": "say", "who": "people", "text": "It is well spoken.", "src": "1 Kings 18:24", "many": true },
-    { "t": "walk", "ask": "Go and watch the prophets of Baal", "at": "the blurred line of people along the ridge", "to": "baal" },
-    { "t": "music", "id": "baal_drums" },
-    { "t": "say", "who": "baal", "text": "O Baal, hear us.", "src": "1 Kings 18:26", "many": true },
-    { "t": "look", "ask": "Look for any sign of fire", "need": 2, "spots": [
-      { "id": "wood", "at": "the unlit wood on top of the stone altar", "beats": [ { "t": "think", "text": "A bull, and wood, and nobody's allowed to light it. That's the whole test. Not a thread of smoke." } ] },
-      { "id": "sky", "at": "the empty white sky above the altar", "beats": [ { "t": "think", "text": "Not a cloud. Not a spark. Not even a bird." } ] },
-      { "id": "sandal", "at": "the loose sandal on the ground in the foreground", "beats": [ { "t": "think", "text": "They've been leaping since sunrise. Somebody's leapt right out of his sandal." } ] }
-    ] },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Cry aloud: for he is a god; either he is talking, or he is pursuing, or he is in a journey, or peradventure he sleepeth, and must be awaked.", "src": "1 Kings 18:27" },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "Papa? Is Baal asleep?" },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "I've been shouting at him for three years, sweetheart. If he's asleep, he's very good at it." },
-    { "t": "shot", "to": "baal", "how": "cut" },
-    { "t": "sfx", "id": "drums_wild" },
-    { "t": "say", "who": "baal", "text": "O Baal, hear us.", "src": "1 Kings 18:26", "many": true },
-    { "t": "think", "text": "Now they've got knives out. They're cutting their own arms." },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Noa. Look at me, now. Not over there. Just at your papa." },
-    { "t": "shot", "to": "noa_close", "how": "cut" },
-    { "t": "act", "kind": "hold", "ask": "Stand where she can't see past you", "at": "the little girl", "s": 3 },
-    { "t": "music", "id": "none" },
-    { "t": "wait", "s": 2 },
-    { "t": "narr", "text": "there was neither voice, nor any to answer, nor any that regarded.", "src": "1 Kings 18:29" },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Come near unto me.", "src": "1 Kings 18:30" },
-    { "t": "shot", "to": "ruin", "how": "walk" },
-    { "t": "music", "id": "stones" },
-    { "t": "think", "text": "There was an altar here once. The LORD's. Somebody pulled it down, and the weeds did the rest." },
-    { "t": "act", "kind": "give", "ask": "Carry the stones to him, one by one", "at": "the kneeling man setting stones", "n": 6, "sfx": "stone_set" },
-    { "t": "say", "who": "you", "text": "Reuben. Simeon. Levi. Judah. He wants twelve. One for every tribe." },
-    { "t": "say", "who": "gaddi", "text": "Twelve? There've been ten of us up here since my grandfather's day." },
-    { "t": "say", "who": "you", "text": "He says twelve. Here, take this one. It's Issachar." },
-    { "t": "say", "who": "gaddi", "text": "That's my tribe. Oof. It would be the heavy one." },
-    { "t": "act", "kind": "give", "ask": "Carry the last six stones", "at": "the kneeling man setting stones", "n": 6, "sfx": "stone_set", "to": "altar" },
-    { "t": "narr", "text": "And with the stones he built an altar in the name of the LORD.", "src": "1 Kings 18:32" },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "What's the ditch for?" },
-    { "t": "say", "who": "you", "text": "I don't know. He hasn't said." },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Fill four barrels with water, and pour it on the burnt sacrifice, and on the wood.", "src": "1 Kings 18:33" },
-    { "t": "wait", "s": 1.2 },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Water? Did he say water?" },
-    { "t": "think", "text": "There's one spring on this mountain that hasn't died. It's a long way down. It's longer coming up." },
-    { "t": "act", "kind": "row", "ask": "Climb with the full jar, step by step", "n": 8, "sfx": "climb_step", "to": "pouring" },
-    { "t": "choice", "ask": "The jar is full, and everyone is thirsty", "options": [
-      { "text": "Let Noa touch the water", "beats": [
-        { "t": "say", "who": "you", "text": "Quick. Put your hand in." },
-        { "t": "say", "who": "noa", "text": "It's cold! It's all cold!" } ] },
-      { "text": "Don't look at it. Pour.", "beats": [
-        { "t": "think", "text": "My tongue's like a strip of leather. Don't look at it. Just pour." } ] }
-    ] },
-    { "t": "act", "kind": "pour", "ask": "Pour it all on the wood", "at": "the lip of the clay jar", "sfx": "water_pour" },
-    { "t": "say", "who": "gaddi", "text": "Three years I've carried water like a newborn baby. And now I'm tipping it on a dead bull." },
-    { "t": "say", "who": "elijah", "text": "Do it the second time.", "src": "1 Kings 18:34" },
-    { "t": "act", "kind": "pour", "ask": "Pour again", "at": "the lip of the clay jar", "sfx": "water_pour" },
-    { "t": "say", "who": "elijah", "text": "Do it the third time.", "src": "1 Kings 18:34" },
-    { "t": "act", "kind": "pour", "ask": "Pour the last jar", "at": "the lip of the clay jar", "sfx": "water_pour", "to": "altar_wet" },
-    { "t": "music", "id": "none" },
-    { "t": "narr", "text": "And the water ran round about the altar; and he filled the trench also with water.", "src": "1 Kings 18:35" },
-    { "t": "say", "who": "gaddi", "text": "Well. Nobody can say he's hidden a hot coal in there." },
-    { "t": "say", "who": "noa", "text": "Shh, Papa. He's going to talk to Him." },
-    { "t": "wait", "s": 2 },
-    { "t": "say", "who": "elijah", "text": "LORD God of Abraham, Isaac, and of Israel, let it be known this day that thou art God in Israel, and that I am thy servant, and that I have done all these things at thy word.", "src": "1 Kings 18:36" },
-    { "t": "say", "who": "elijah", "text": "Hear me, O LORD, hear me, that this people may know that thou art the LORD God, and that thou hast turned their heart back again.", "src": "1 Kings 18:37" },
-    { "t": "act", "kind": "hold", "ask": "Hold your breath", "at": "the dripping altar", "s": 5 },
-    { "t": "sfx", "id": "fire_fall" },
-    { "t": "shot", "to": "fire", "how": "flash" },
-    { "t": "music", "id": "fire_glory" },
-    { "t": "wait", "s": 3.5 },
-    { "t": "narr", "text": "Then the fire of the LORD fell, and consumed the burnt sacrifice, and the wood, and the stones, and the dust, and licked up the water that was in the trench.", "src": "1 Kings 18:38" },
-    { "t": "say", "who": "people", "text": "The LORD, he is the God; the LORD, he is the God.", "src": "1 Kings 18:39", "many": true },
-    { "t": "shot", "to": "scorched", "how": "fade" },
-    { "t": "music", "id": "none" },
-    { "t": "wait", "s": 2 },
-    { "t": "act", "kind": "hold", "ask": "Put your hand on the ground where the altar stood", "at": "the square of blackened earth", "s": 4, "sfx": "ash_touch" },
-    { "t": "think", "text": "The trench is dry. The stones are gone. I carried those stones. How do you burn a stone?" },
-    { "t": "say", "who": "gaddi", "text": "The LORD. Just Him, then. Just Him." },
-    { "t": "narr", "text": "Then Elijah had the prophets of Baal seized, and down at the brook Kishon they were put to death. The chapter doesn't hide it. Obed didn't see it. He was up on the mountain, with the ashes." },
-    { "t": "narr", "text": "And Elijah said unto Ahab,", "src": "1 Kings 18:41" },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Get thee up, eat and drink; for there is a sound of abundance of rain.", "src": "1 Kings 18:41" },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "I don't hear anything." },
-    { "t": "act", "kind": "hold", "ask": "Listen", "at": "the little girl", "s": 4 },
-    { "t": "say", "who": "you", "text": "Neither do I." },
-    { "t": "shot", "to": "bowed", "how": "walk" },
-    { "t": "music", "id": "waiting" },
-    { "t": "narr", "text": "And Elijah went up to the top of Carmel; and he cast himself down upon the earth, and put his face between his knees.", "src": "1 Kings 18:42" },
-    { "t": "say", "who": "elijah", "text": "Go up now, look toward the sea.", "src": "1 Kings 18:43" },
-    { "t": "walk", "ask": "One. Climb to the ledge and look", "at": "the stony path up to the ledge behind the crouching man", "to": "sea" },
-    { "t": "wait", "s": 1.5 },
-    { "t": "say", "who": "you", "text": "There is nothing.", "src": "1 Kings 18:43" },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "act", "kind": "row", "ask": "Two. Climb again", "n": 6, "sfx": "climb_step", "to": "sea" },
-    { "t": "say", "who": "noa", "text": "There! Is that it?" },
-    { "t": "say", "who": "you", "text": "That's a gull, Noa." },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "act", "kind": "row", "ask": "Three. Climb", "n": 5, "sfx": "climb_step", "to": "sea" },
-    { "t": "say", "who": "noa", "shot": "noa_close", "text": "I was only little when it rained. What does it sound like?" },
-    { "t": "choice", "ask": "Tell her what rain sounds like", "options": [
-      { "text": "“Like a thousand small feet.”", "beats": [
-        { "t": "say", "who": "you", "text": "Like a thousand small feet, running on the roof." },
-        { "t": "say", "who": "noa", "shot": "noa_close", "text": "Whose feet?" } ] },
-      { "text": "“Like barley pouring into a basket.”", "beats": [
-        { "t": "say", "who": "you", "text": "Like barley pouring into a basket, and it doesn't stop." },
-        { "t": "say", "who": "noa", "shot": "noa_close", "text": "I don't know what that sounds like either." } ] }
-    ] },
-    { "t": "say", "who": "you", "shot": "bowed", "text": "There is nothing.", "src": "1 Kings 18:43" },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "shot", "to": "sea", "how": "walk" },
-    { "t": "wait", "s": 1.2 },
-    { "t": "think", "text": "Four. Nothing. Just more sea." },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "The fire came the first time he asked. Why's the rain so slow?" },
-    { "t": "say", "who": "you", "text": "I don't know." },
-    { "t": "say", "who": "gaddi", "shot": "gaddi_close", "text": "Well, don't stand there not knowing. He said go." },
-    { "t": "shot", "to": "sea", "how": "walk" },
-    { "t": "act", "kind": "hold", "ask": "Five. Catch your breath", "at": "the rocks at the edge of the headland", "s": 4, "sfx": "breath" },
-    { "t": "think", "text": "My legs are finished. And he hasn't lifted his head once." },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "shot", "to": "sea", "how": "walk" },
-    { "t": "act", "kind": "steady", "ask": "Six. Keep your eyes on the line where the sea meets the sky", "at": "the horizon", "s": 6 },
-    { "t": "say", "who": "you", "text": "There is nothing.", "src": "1 Kings 18:43" },
-    { "t": "say", "who": "elijah", "shot": "bowed", "text": "Go again.", "src": "1 Kings 18:43" },
-    { "t": "think", "text": "He says it the same way every time. As if I'd brought him good news." },
-    { "t": "music", "id": "none" },
-    { "t": "shot", "to": "sea", "how": "walk" },
-    { "t": "wait", "s": 2.5 },
-    { "t": "think", "text": "Seven. Nothing. No... wait." },
-    { "t": "act", "kind": "hold", "ask": "Hold your hand up against the sky", "at": "the horizon", "s": 3, "to": "sea_cloud" },
-    { "t": "music", "id": "small_cloud" },
-    { "t": "wait", "s": 2 },
-    { "t": "say", "who": "you", "text": "Behold, there ariseth a little cloud out of the sea, like a man’s hand.", "src": "1 Kings 18:44" },
-    { "t": "say", "who": "elijah", "shot": "elijah_close", "text": "Go up, say unto Ahab, Prepare thy chariot, and get thee down, that the rain stop thee not.", "src": "1 Kings 18:44" },
-    { "t": "music", "id": "run" },
-    { "t": "act", "kind": "row", "ask": "Run down to the king!", "n": 10, "sfx": "run_step", "to": "storm" },
-    { "t": "say", "who": "you", "text": "Prepare thy chariot, and get thee down, that the rain stop thee not.", "src": "1 Kings 18:44" },
-    { "t": "think", "text": "I just told a king to hurry up. And he's hurrying." },
-    { "t": "sfx", "id": "thunder" },
-    { "t": "narr", "text": "And it came to pass in the mean while, that the heaven was black with clouds and wind, and there was a great rain.", "src": "1 Kings 18:45" },
-    { "t": "shot", "to": "rain", "how": "fade" },
-    { "t": "music", "id": "rain_joy" },
-    { "t": "act", "kind": "hold", "ask": "Hold out your hands", "at": "the cupped hands", "s": 6, "sfx": "rain_hands" },
-    { "t": "say", "who": "noa", "text": "Is this it? Papa, is this it? It's so loud!" },
-    { "t": "say", "who": "gaddi", "text": "That's it, sweetheart. That's what it sounds like." },
-    { "t": "say", "who": "gaddi", "text": "My jars! I left all my jars up there!" },
-    { "t": "say", "who": "you", "text": "Leave them. They'll be full by morning." },
-    { "t": "narr", "text": "And the hand of the LORD was on Elijah; and he girded up his loins, and ran before Ahab to the entrance of Jezreel.", "src": "1 Kings 18:46" },
-    { "t": "think", "text": "And I ran after him, with the waterskin. The heavy one." }
+    {
+      "t": "shot",
+      "to": "sea",
+      "how": "fade"
+    },
+    {
+      "t": "narr",
+      "text": "So Ahab sent unto all the children of Israel, and gathered the prophets together unto mount Carmel.",
+      "src": "1 Kings 18:20"
+    },
+    {
+      "t": "wait",
+      "s": 1.2
+    },
+    {
+      "t": "think",
+      "text": "Three years. No rain. Not even dew. Every morning I look at the sky, and every morning it's the same one."
+    },
+    {
+      "t": "look",
+      "ask": "Look for a cloud",
+      "need": 1,
+      "spots": [
+        {
+          "id": "horizon",
+          "at": "the straight empty horizon where the sea meets the sky",
+          "beats": [
+            {
+              "t": "think",
+              "text": "Nothing there."
+            }
+          ]
+        },
+        {
+          "id": "scrub",
+          "at": "the dead brown scrub in the foreground",
+          "beats": [
+            {
+              "t": "think",
+              "text": "That used to be thyme. The whole mountain used to smell of it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "think",
+      "text": "I'm servant to a prophet. I carry his cloak and his waterskin. The waterskin's the light one."
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "What are you looking for?"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Clouds."
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "What do they look like?"
+    },
+    {
+      "t": "wait",
+      "s": 1.2
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "Noa! Come away from him. That's the prophet's servant. We don't make friends until we see who wins."
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "It's nothing against you, lad. I've a little Baal by my gate, and I say the LORD's name at supper. A man with four dead fields can't afford to upset anybody."
+    },
+    {
+      "t": "choice",
+      "ask": "Answer the farmer",
+      "options": [
+        {
+          "text": "“Does it work?”",
+          "beats": [
+            {
+              "t": "say",
+              "who": "you",
+              "text": "Does it work?"
+            },
+            {
+              "t": "say",
+              "who": "gaddi",
+              "shot": "gaddi_close",
+              "text": "Do you see any barley?"
+            }
+          ]
+        },
+        {
+          "text": "“What if one of them minds?”",
+          "beats": [
+            {
+              "t": "say",
+              "who": "you",
+              "text": "What if one of them minds?"
+            },
+            {
+              "t": "say",
+              "who": "gaddi",
+              "shot": "gaddi_close",
+              "text": "Then I hope it's the small one."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "sfx",
+      "id": "crowd_hush"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "How long halt ye between two opinions? if the LORD be God, follow him: but if Baal, then follow him.",
+      "src": "1 Kings 18:21"
+    },
+    {
+      "t": "narr",
+      "text": "And the people answered him not a word.",
+      "src": "1 Kings 18:21"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "Why's he looking at me? Is he looking at me?"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Let them therefore give us two bullocks.",
+      "src": "1 Kings 18:23"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "And call ye on the name of your gods, and I will call on the name of the LORD: and the God that answereth by fire, let him be God.",
+      "src": "1 Kings 18:24"
+    },
+    {
+      "t": "say",
+      "who": "people",
+      "text": "It is well spoken.",
+      "src": "1 Kings 18:24",
+      "many": true
+    },
+    {
+      "t": "walk",
+      "ask": "Go and watch the prophets of Baal",
+      "at": "the blurred line of people along the ridge",
+      "to": "baal"
+    },
+    {
+      "t": "music",
+      "id": "baal_drums"
+    },
+    {
+      "t": "narr",
+      "text": "And they took the bullock which was given them, and they dressed it, and called on the name of Baal from morning even until noon, saying,",
+      "src": "1 Kings 18:26"
+    },
+    {
+      "t": "say",
+      "who": "baal",
+      "text": "O Baal, hear us.",
+      "src": "1 Kings 18:26",
+      "many": true
+    },
+    {
+      "t": "look",
+      "ask": "Look for any sign of fire",
+      "need": 2,
+      "spots": [
+        {
+          "id": "wood",
+          "at": "the unlit wood on top of the stone altar",
+          "beats": [
+            {
+              "t": "think",
+              "text": "A bull, and wood, and nobody's allowed to light it. That's the whole test. Not a thread of smoke."
+            }
+          ]
+        },
+        {
+          "id": "sky",
+          "at": "the empty white sky above the altar",
+          "beats": [
+            {
+              "t": "think",
+              "text": "Not a cloud. Not a spark. Not even a bird."
+            }
+          ]
+        },
+        {
+          "id": "sandal",
+          "at": "the loose sandal on the ground in the foreground",
+          "beats": [
+            {
+              "t": "think",
+              "text": "They've been leaping since sunrise. Somebody's leapt right out of his sandal."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "narr",
+      "text": "But there was no voice, nor any that answered. And they leaped upon the altar which was made.",
+      "src": "1 Kings 18:26"
+    },
+    {
+      "t": "shot",
+      "to": "baal",
+      "how": "fade"
+    },
+    {
+      "t": "narr",
+      "text": "And it came to pass at noon, that Elijah mocked them, and said,",
+      "src": "1 Kings 18:27"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Cry aloud: for he is a god; either he is talking, or he is pursuing, or he is in a journey, or peradventure he sleepeth, and must be awaked.",
+      "src": "1 Kings 18:27"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "Papa? Is Baal asleep?"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "I've been shouting at him for three years, sweetheart. If he's asleep, he's very good at it."
+    },
+    {
+      "t": "shot",
+      "to": "baal",
+      "how": "cut"
+    },
+    {
+      "t": "sfx",
+      "id": "drums_wild"
+    },
+    {
+      "t": "say",
+      "who": "baal",
+      "text": "O Baal, hear us.",
+      "src": "1 Kings 18:26",
+      "many": true
+    },
+    {
+      "t": "narr",
+      "text": "And they cried aloud, and cut themselves after their manner",
+      "src": "1 Kings 18:28"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "Noa. Look at me, now. Not over there. Just at your papa."
+    },
+    {
+      "t": "shot",
+      "to": "noa_close",
+      "how": "cut"
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Stand where she can't see past you",
+      "at": "the little girl",
+      "s": 3
+    },
+    {
+      "t": "music",
+      "id": "none"
+    },
+    {
+      "t": "wait",
+      "s": 2
+    },
+    {
+      "t": "shot",
+      "to": "baal",
+      "how": "fade"
+    },
+    {
+      "t": "narr",
+      "text": "And it came to pass, when midday was past, and they prophesied until the time of the offering of the evening sacrifice, that there was neither voice, nor any to answer, nor any that regarded.",
+      "src": "1 Kings 18:29"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Come near unto me.",
+      "src": "1 Kings 18:30"
+    },
+    {
+      "t": "shot",
+      "to": "ruin",
+      "how": "walk"
+    },
+    {
+      "t": "music",
+      "id": "stones"
+    },
+    {
+      "t": "think",
+      "text": "There was an altar here once. The LORD's. Somebody pulled it down, and the weeds did the rest."
+    },
+    {
+      "t": "act",
+      "kind": "give",
+      "ask": "Carry the stones to him, one by one",
+      "at": "the kneeling man setting stones",
+      "n": 6,
+      "sfx": "stone_set"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Reuben. Simeon. Levi. Judah. He wants twelve. One for every tribe."
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "Twelve? There've been ten of us up here since my grandfather's day."
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "He says twelve. Here, take this one. It's Issachar."
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "That's my tribe. Oof. It would be the heavy one."
+    },
+    {
+      "t": "act",
+      "kind": "give",
+      "ask": "Carry the last six stones",
+      "at": "the kneeling man setting stones",
+      "n": 6,
+      "sfx": "stone_set",
+      "to": "altar"
+    },
+    {
+      "t": "narr",
+      "text": "And with the stones he built an altar in the name of the LORD.",
+      "src": "1 Kings 18:32"
+    },
+    {
+      "t": "narr",
+      "text": "and he made a trench about the altar, as great as would contain two measures of seed.",
+      "src": "1 Kings 18:32"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "What's the ditch for?"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "I don't know. He hasn't said."
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Fill four barrels with water, and pour it on the burnt sacrifice, and on the wood.",
+      "src": "1 Kings 18:33"
+    },
+    {
+      "t": "wait",
+      "s": 1.2
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "Water? Did he say water?"
+    },
+    {
+      "t": "think",
+      "text": "There's one spring on this mountain that hasn't died. It's a long way down. It's longer coming up.",
+      "shot": "spring"
+    },
+    {
+      "t": "act",
+      "kind": "row",
+      "ask": "Climb with the full jar, step by step",
+      "n": 8,
+      "sfx": "climb_step",
+      "to": "pouring"
+    },
+    {
+      "t": "choice",
+      "ask": "The jar is full, and everyone is thirsty",
+      "options": [
+        {
+          "text": "Let Noa touch the water",
+          "beats": [
+            {
+              "t": "say",
+              "who": "you",
+              "text": "Quick. Put your hand in."
+            },
+            {
+              "t": "say",
+              "who": "noa",
+              "text": "It's cold! It's all cold!"
+            }
+          ]
+        },
+        {
+          "text": "Don't look at it. Pour.",
+          "beats": [
+            {
+              "t": "think",
+              "text": "My tongue's like a strip of leather. Don't look at it. Just pour."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "act",
+      "kind": "pour",
+      "ask": "Pour it all on the wood",
+      "at": "the lip of the clay jar",
+      "sfx": "water_pour"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "Three years I've carried water like a newborn baby. And now I'm tipping it on a dead bull."
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "Do it the second time.",
+      "src": "1 Kings 18:34"
+    },
+    {
+      "t": "act",
+      "kind": "pour",
+      "ask": "Pour again",
+      "at": "the lip of the clay jar",
+      "sfx": "water_pour"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "Do it the third time.",
+      "src": "1 Kings 18:34"
+    },
+    {
+      "t": "act",
+      "kind": "pour",
+      "ask": "Pour the last jar",
+      "at": "the lip of the clay jar",
+      "sfx": "water_pour",
+      "to": "altar_wet"
+    },
+    {
+      "t": "music",
+      "id": "none"
+    },
+    {
+      "t": "narr",
+      "text": "And the water ran round about the altar; and he filled the trench also with water.",
+      "src": "1 Kings 18:35"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "Well. Nobody can say he's hidden a hot coal in there."
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "text": "Shh, Papa. He's going to talk to Him."
+    },
+    {
+      "t": "wait",
+      "s": 2
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "LORD God of Abraham, Isaac, and of Israel, let it be known this day that thou art God in Israel, and that I am thy servant, and that I have done all these things at thy word.",
+      "src": "1 Kings 18:36"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "Hear me, O LORD, hear me, that this people may know that thou art the LORD God, and that thou hast turned their heart back again.",
+      "src": "1 Kings 18:37"
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Hold your breath",
+      "at": "the dripping altar",
+      "s": 5
+    },
+    {
+      "t": "sfx",
+      "id": "fire_fall"
+    },
+    {
+      "t": "shot",
+      "to": "fire",
+      "how": "flash"
+    },
+    {
+      "t": "music",
+      "id": "fire_glory"
+    },
+    {
+      "t": "wait",
+      "s": 3.5
+    },
+    {
+      "t": "narr",
+      "text": "Then the fire of the LORD fell, and consumed the burnt sacrifice, and the wood, and the stones, and the dust, and licked up the water that was in the trench.",
+      "src": "1 Kings 18:38"
+    },
+    {
+      "t": "say",
+      "who": "people",
+      "text": "The LORD, he is the God; the LORD, he is the God.",
+      "src": "1 Kings 18:39",
+      "many": true
+    },
+    {
+      "t": "shot",
+      "to": "scorched",
+      "how": "fade"
+    },
+    {
+      "t": "music",
+      "id": "none"
+    },
+    {
+      "t": "wait",
+      "s": 2
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Put your hand on the ground where the altar stood",
+      "at": "the square of blackened earth",
+      "s": 4,
+      "sfx": "ash_touch"
+    },
+    {
+      "t": "think",
+      "text": "The trench is dry. The stones are gone. I carried those stones. How do you burn a stone?"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "The LORD. Just Him, then. Just Him."
+    },
+    {
+      "t": "narr",
+      "text": "Then Elijah had the prophets of Baal seized, and down at the brook Kishon they were put to death. The chapter doesn't hide it. Obed didn't see it. He was up on the mountain, with the ashes."
+    },
+    {
+      "t": "narr",
+      "text": "And Elijah said unto Ahab,",
+      "src": "1 Kings 18:41"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Get thee up, eat and drink; for there is a sound of abundance of rain.",
+      "src": "1 Kings 18:41"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "I don't hear anything."
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Listen",
+      "at": "the little girl",
+      "s": 4
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Neither do I."
+    },
+    {
+      "t": "shot",
+      "to": "bowed",
+      "how": "walk"
+    },
+    {
+      "t": "music",
+      "id": "waiting"
+    },
+    {
+      "t": "narr",
+      "text": "And Elijah went up to the top of Carmel; and he cast himself down upon the earth, and put his face between his knees.",
+      "src": "1 Kings 18:42"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "text": "Go up now, look toward the sea.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "walk",
+      "ask": "One. Climb to the ledge and look",
+      "at": "the stony path up to the ledge behind the crouching man",
+      "to": "sea"
+    },
+    {
+      "t": "wait",
+      "s": 1.5
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "There is nothing.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again seven times.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "walk",
+      "ask": "Two. Climb again",
+      "at": "the stony path up to the ledge behind the crouching man",
+      "to": "sea"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "text": "There! Is that it?"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "That's a gull, Noa."
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "act",
+      "kind": "row",
+      "ask": "Three. Climb",
+      "n": 5,
+      "sfx": "climb_step",
+      "to": "sea3"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "shot": "noa_close",
+      "text": "I was only little when it rained. What does it sound like?"
+    },
+    {
+      "t": "choice",
+      "ask": "Tell her what rain sounds like",
+      "options": [
+        {
+          "text": "“Like a thousand small feet.”",
+          "beats": [
+            {
+              "t": "say",
+              "who": "you",
+              "text": "Like a thousand small feet, running on the roof."
+            },
+            {
+              "t": "say",
+              "who": "noa",
+              "shot": "noa_close",
+              "text": "Whose feet?"
+            }
+          ]
+        },
+        {
+          "text": "“Like barley pouring into a basket.”",
+          "beats": [
+            {
+              "t": "say",
+              "who": "you",
+              "text": "Like barley pouring into a basket, and it doesn't stop."
+            },
+            {
+              "t": "say",
+              "who": "noa",
+              "shot": "noa_close",
+              "text": "I don't know what that sounds like either."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "shot": "bowed",
+      "text": "There is nothing.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "shot",
+      "to": "sea",
+      "how": "fade"
+    },
+    {
+      "t": "wait",
+      "s": 1.2
+    },
+    {
+      "t": "think",
+      "text": "Four. Nothing. Just more sea."
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "The fire came the first time he asked. Why's the rain so slow?"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "I don't know."
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "shot": "gaddi_close",
+      "text": "Well, don't stand there not knowing. He said go."
+    },
+    {
+      "t": "shot",
+      "to": "sea",
+      "how": "fade"
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Five. Catch your breath",
+      "at": "the rocks at the edge of the headland",
+      "s": 4,
+      "sfx": "breath"
+    },
+    {
+      "t": "think",
+      "text": "My legs are finished. And he hasn't lifted his head once."
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "shot",
+      "to": "sea",
+      "how": "fade"
+    },
+    {
+      "t": "act",
+      "kind": "steady",
+      "ask": "Six. Keep your eyes on the line where the sea meets the sky",
+      "at": "the horizon",
+      "s": 6
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "There is nothing.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "bowed",
+      "text": "Go again.",
+      "src": "1 Kings 18:43"
+    },
+    {
+      "t": "think",
+      "text": "He says it the same way every time. As if I'd brought him good news."
+    },
+    {
+      "t": "music",
+      "id": "none"
+    },
+    {
+      "t": "shot",
+      "to": "sea",
+      "how": "walk"
+    },
+    {
+      "t": "wait",
+      "s": 2.5
+    },
+    {
+      "t": "think",
+      "text": "Seven. Nothing. No... wait."
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Hold your hand up against the sky",
+      "at": "the horizon",
+      "s": 3,
+      "to": "sea_cloud"
+    },
+    {
+      "t": "music",
+      "id": "small_cloud"
+    },
+    {
+      "t": "wait",
+      "s": 2
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Behold, there ariseth a little cloud out of the sea, like a man’s hand.",
+      "src": "1 Kings 18:44"
+    },
+    {
+      "t": "say",
+      "who": "elijah",
+      "shot": "elijah_close",
+      "text": "Go up, say unto Ahab, Prepare thy chariot, and get thee down, that the rain stop thee not.",
+      "src": "1 Kings 18:44"
+    },
+    {
+      "t": "music",
+      "id": "run"
+    },
+    {
+      "t": "walk",
+      "ask": "Run down to the king!",
+      "at": "the king beside his chariot",
+      "to": "storm"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Prepare thy chariot, and get thee down, that the rain stop thee not.",
+      "src": "1 Kings 18:44"
+    },
+    {
+      "t": "think",
+      "text": "I just told a king to hurry up. And he's hurrying."
+    },
+    {
+      "t": "sfx",
+      "id": "thunder"
+    },
+    {
+      "t": "narr",
+      "text": "And it came to pass in the mean while, that the heaven was black with clouds and wind, and there was a great rain.",
+      "src": "1 Kings 18:45"
+    },
+    {
+      "t": "shot",
+      "to": "rain",
+      "how": "fade"
+    },
+    {
+      "t": "music",
+      "id": "rain_joy"
+    },
+    {
+      "t": "act",
+      "kind": "hold",
+      "ask": "Hold out your hands",
+      "at": "the cupped hands",
+      "s": 6,
+      "sfx": "rain_hands"
+    },
+    {
+      "t": "say",
+      "who": "noa",
+      "text": "Is this it? Papa, is this it? It's so loud!"
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "That's it, sweetheart. That's what it sounds like."
+    },
+    {
+      "t": "say",
+      "who": "gaddi",
+      "text": "My jars! I left all my jars up there!"
+    },
+    {
+      "t": "say",
+      "who": "you",
+      "text": "Leave them. They'll be full by morning."
+    },
+    {
+      "t": "narr",
+      "text": "And the hand of the LORD was on Elijah; and he girded up his loins, and ran before Ahab to the entrance of Jezreel.",
+      "src": "1 Kings 18:46"
+    },
+    {
+      "t": "think",
+      "text": "And I ran after him, with the waterskin. The heavy one."
+    }
   ],
   "end": {
     "scripture": [
       "Elijah asked the people how long they would waver, and proposed a test: the God who answers by fire is God (1 Kings 18:21-24).",
-      "The prophets of Baal called from morning until the evening sacrifice, and no one answered (1 Kings 18:26-29).",
+      "The prophets of Baal called from morning until the evening sacrifice, leaping and cutting themselves with knives, and no one answered (1 Kings 18:26-29). We kept the knives out of view.",
       "Elijah used twelve stones and had the altar soaked three times with four barrels of water, which we show as clay jars (1 Kings 18:31-35).",
       "The fire took the offering, the wood, the stones, the dust and the water (1 Kings 18:38).",
       "Afterward Elijah had the prophets of Baal killed at the brook Kishon. We didn't show it, but it is in the chapter (1 Kings 18:40).",
@@ -220,7 +1230,8 @@
       "Obed's name. The Bible says only \"his servant\", and tells us nothing else about him.",
       "Gaddi and Noa, and everything they say.",
       "The servant helping with the stones and the water. The text doesn't say who filled the jars, or where the water came from, so we imagined a spring that hadn't dried up.",
-      "What Obed felt on each climb, and holding up his hand to measure the cloud."
+      "What Obed felt on each climb, and holding up his hand to measure the cloud.",
+      "Where the lookout, the altar and the king's chariot stood. Nobody knows the exact spot on the mountain, so we set them close together on one ridge."
     ],
     "ask": "Why do you think Elijah kept sending his servant back to look?"
   }

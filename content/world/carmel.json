@@ -1,0 +1,1536 @@
+{
+ "id": "carmel",
+ "place": "carmel",
+ "war": true,
+ "shots": {
+  "sea": {
+   "time": "day",
+   "war": "sea",
+   "ask": "Seven. Climb to the ledge",
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "fence": {
+    "at": [
+     -0.4,
+     0.3
+    ],
+    "r": 2.0
+   },
+   "cast": {
+    "noa": {
+     "at": [
+      1.15,
+      1.75
+     ],
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      3.7,
+      2.7
+     ],
+     "face": "you"
+    },
+    "elijah": {
+     "at": [
+      10.5,
+      3.6
+     ],
+     "face": [
+      30,
+      6
+     ]
+    }
+   },
+   "animals": {
+    "ox1": {
+     "kind": "ox",
+     "at": [
+      14.2,
+      8.6
+     ],
+     "yaw": 70
+    },
+    "ox2": {
+     "kind": "ox",
+     "at": [
+      16.0,
+      9.6
+     ],
+     "yaw": 95
+    }
+   },
+   "travel": {
+    "path": [
+     [
+      15,
+      5
+     ],
+     [
+      7,
+      1.5
+     ]
+    ],
+    "goal": [
+     -1.2,
+     0.1
+    ],
+    "r": 1.5,
+    "with": [
+     "noa"
+    ]
+   }
+  },
+  "noa_close": {},
+  "gaddi_close": {},
+  "elijah_close": {
+   "fence": null,
+   "crouch": 0
+  },
+  "baal": {
+   "war": "baal",
+   "goal": [
+    57,
+    -9
+   ],
+   "r": 3,
+   "fence": null,
+   "cast": {
+    "gaddi": {
+     "at": [
+      54.4,
+      -11.2
+     ],
+     "face": [
+      66,
+      -16
+     ]
+    },
+    "noa": {
+     "at": [
+      55.4,
+      -12.4
+     ],
+     "face": [
+      66,
+      -16
+     ]
+    },
+    "elijah": {
+     "at": [
+      53.4,
+      -4.6
+     ],
+     "face": [
+      66,
+      -16
+     ]
+    }
+   },
+   "animals": {
+    "ox1": null,
+    "ox2": null
+   },
+   "you": {
+    "at": [
+     57,
+     -9
+    ],
+    "face": [
+     66,
+     -16
+    ],
+    "pitch": 0.02
+   },
+   "far": 60
+  },
+  "baal_noon": {
+   "war": "noon",
+   "veil": true,
+   "you": {
+    "at": [
+     56.4,
+     -9.4
+    ],
+    "face": [
+     66,
+     -16
+    ],
+    "pitch": 0.02
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      57.0,
+      -5.7
+     ],
+     "pose": "mocking",
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      54.2,
+      -10.6
+     ],
+     "face": "you"
+    },
+    "noa": {
+     "at": [
+      54.9,
+      -11.9
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "baal_wild": {
+   "war": "wild",
+   "cast": {
+    "noa": {
+     "at": [
+      54.9,
+      -11.9
+     ],
+     "face": [
+      66,
+      -16
+     ]
+    }
+   }
+  },
+  "noa_hold": {
+   "war": "wild",
+   "cast": {
+    "noa": {
+     "at": [
+      54.9,
+      -11.9
+     ],
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      53.9,
+      -12.6
+     ],
+     "pose": "kneel",
+     "face": [
+      54.9,
+      -11.9
+     ]
+    }
+   }
+  },
+  "baal_late": {
+   "war": "late",
+   "veil": true,
+   "you": {
+    "at": [
+     56.6,
+     -8.4
+    ],
+    "face": [
+     66,
+     -16
+    ],
+    "pitch": 0.0
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      58.6,
+      -3.0
+     ],
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      54.6,
+      -9.8
+     ],
+     "face": [
+      66,
+      -16
+     ]
+    },
+    "noa": {
+     "at": [
+      54.6,
+      -11.2
+     ],
+     "pose": "sit_ground",
+     "face": "you"
+    }
+   }
+  },
+  "ruin": {
+   "war": "ruin",
+   "goal": [
+    58.8,
+    29.4
+   ],
+   "r": 2.6,
+   "ask": "Go with Elijah to the broken altar",
+   "carry": "empty",
+   "lead": [
+    "elijah"
+   ],
+   "cast": {
+    "elijah": {
+     "at": [
+      61.6,
+      27.35
+     ],
+     "pose": "setting",
+     "face": [
+      62,
+      26
+     ]
+    },
+    "gaddi": {
+     "at": [
+      57.0,
+      25.2
+     ],
+     "face": [
+      62,
+      26
+     ]
+    },
+    "noa": {
+     "at": [
+      56.4,
+      26.6
+     ],
+     "face": [
+      62,
+      26
+     ]
+    }
+   },
+   "you": {
+    "at": [
+     58.8,
+     29.4
+    ],
+    "face": [
+     62,
+     26
+    ],
+    "pitch": -0.14
+   },
+   "far": 60
+  },
+  "altar": {
+   "war": "built",
+   "veil": true,
+   "carry": null,
+   "you": {
+    "at": [
+     58.0,
+     29.8
+    ],
+    "face": [
+     62,
+     26
+    ],
+    "pitch": -0.12
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      59.4,
+      25.2
+     ],
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      56.0,
+      28.4
+     ],
+     "face": [
+      62,
+      26
+     ]
+    },
+    "noa": {
+     "at": [
+      57.0,
+      31.0
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "spring": {
+   "war": "spring",
+   "veil": true,
+   "carry": "jar",
+   "you": {
+    "at": [
+     95.4,
+     55.6
+    ],
+    "face": [
+     84,
+     48
+    ],
+    "pitch": -0.06
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      59.4,
+      24.4
+     ],
+     "face": [
+      62,
+      26
+     ]
+    },
+    "gaddi": null,
+    "noa": null
+   }
+  },
+  "pouring": {
+   "war": "pour",
+   "veil": true,
+   "travel": {
+    "path": [
+     [
+      84,
+      48
+     ],
+     [
+      74,
+      40
+     ]
+    ],
+    "goal": [
+     64.4,
+     30.2
+    ],
+    "r": 2.8
+   },
+   "carry": "jar",
+   "fence": {
+    "at": [
+     62,
+     27.12
+    ],
+    "r": 0.12
+   },
+   "you": {
+    "at": [
+     62,
+     27.12
+    ],
+    "face": [
+     62,
+     26
+    ],
+    "pitch": -0.42
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      59.6,
+      23.6
+     ],
+     "face": [
+      62,
+      26
+     ]
+    },
+    "gaddi": {
+     "at": [
+      64.6,
+      27.9
+     ],
+     "face": "you"
+    },
+    "noa": {
+     "at": [
+      60.0,
+      28.5
+     ],
+     "face": "you"
+    }
+   }
+  },
+  "altar_wet": {
+   "war": "wet",
+   "veil": true,
+   "carry": null,
+   "you": {
+    "at": [
+     57.9,
+     30.0
+    ],
+    "face": [
+     62,
+     26
+    ],
+    "pitch": -0.06
+   },
+   "fence": {
+    "at": [
+     57.9,
+     30.0
+    ],
+    "r": 1.1
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      59.7,
+      23.7
+     ],
+     "pose": "praying",
+     "face": [
+      62,
+      26
+     ]
+    },
+    "gaddi": {
+     "at": [
+      55.7,
+      29.3
+     ],
+     "face": [
+      62,
+      26
+     ]
+    },
+    "noa": {
+     "at": [
+      56.6,
+      31.9
+     ],
+     "face": [
+      62,
+      26
+     ]
+    }
+   }
+  },
+  "fire": {
+   "war": "fire",
+   "cast": {
+    "gaddi": {
+     "at": [
+      55.7,
+      29.3
+     ],
+     "pose": "faces",
+     "face": [
+      62,
+      26
+     ]
+    },
+    "noa": {
+     "at": [
+      56.6,
+      31.9
+     ],
+     "pose": "faces",
+     "face": [
+      62,
+      26
+     ]
+    }
+   }
+  },
+  "scorched": {
+   "war": "ash",
+   "veil": true,
+   "you": {
+    "at": [
+     59.0,
+     30.0
+    ],
+    "face": [
+     62,
+     26
+    ],
+    "pitch": -0.24
+   },
+   "crouch": 0.35,
+   "fence": {
+    "at": [
+     59.2,
+     29.6
+    ],
+    "r": 1.6
+   },
+   "cast": {
+    "elijah": {
+     "at": [
+      63.8,
+      23.0
+     ],
+     "face": [
+      92,
+      6
+     ]
+    },
+    "gaddi": {
+     "at": [
+      57.0,
+      26.6
+     ],
+     "pose": "kneel",
+     "face": [
+      62,
+      26
+     ]
+    },
+    "noa": {
+     "at": [
+      57.2,
+      28.6
+     ],
+     "face": "you"
+    },
+    "ahab": {
+     "at": [
+      92,
+      6
+     ],
+     "pose": "driving",
+     "face": [
+      108,
+      14
+     ],
+     "own": true
+    }
+   }
+  },
+  "bowed": {
+   "war": "bowed",
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill",
+   "crouch": 0,
+   "fence": null,
+   "lead": [
+    "elijah"
+   ],
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "travel": null,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "far": 60
+  },
+  "sea1": {
+   "war": "trip1",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": null,
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge",
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "far": 60
+  },
+  "bowed1": {
+   "war": "trip1",
+   "fence": null,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea2": {
+   "war": "trip2",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": null,
+   "travel": {
+    "path": [
+     [
+      15,
+      5
+     ],
+     [
+      7,
+      1.5
+     ]
+    ],
+    "goal": [
+     -1.2,
+     0.1
+    ],
+    "r": 1.5,
+    "with": [
+     "noa"
+    ]
+   },
+   "cast": {
+    "noa": {
+     "at": [
+      0.3,
+      1.6
+     ],
+     "face": [
+      -400,
+      -60
+     ]
+    }
+   },
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge",
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "far": 60
+  },
+  "bowed2": {
+   "war": "trip2",
+   "veil": true,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea3": {
+   "war": "trip3",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": null,
+   "cast": {
+    "noa": {
+     "at": [
+      0.3,
+      1.6
+     ],
+     "face": "you"
+    }
+   },
+   "travel": {
+    "path": [
+     [
+      15,
+      5
+     ],
+     [
+      7,
+      1.5
+     ]
+    ],
+    "goal": [
+     -1.2,
+     0.1
+    ],
+    "r": 1.5,
+    "with": [
+     "noa"
+    ]
+   },
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge",
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "far": 60
+  },
+  "bowed3": {
+   "war": "trip3",
+   "veil": true,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea4": {
+   "war": "trip4",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": null,
+   "veil": true,
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge"
+  },
+  "bowed4": {
+   "war": "trip4",
+   "veil": true,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea5": {
+   "war": "trip5",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0.25,
+   "carry": null,
+   "veil": true,
+   "you": {
+    "at": [
+     -0.7,
+     -0.5
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.1
+   },
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge"
+  },
+  "bowed5": {
+   "war": "trip5",
+   "veil": true,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea6": {
+   "war": "trip6",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": null,
+   "veil": true,
+   "you": {
+    "at": [
+     -1.4,
+     0.4
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": 0
+   },
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge"
+  },
+  "bowed6": {
+   "war": "trip6",
+   "veil": true,
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "fence": null,
+   "crouch": 0,
+   "cast": {
+    "elijah": {
+     "at": [
+      23,
+      6
+     ],
+     "pose": "bowed",
+     "face": [
+      40,
+      14
+     ]
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "pose": "sit_ground",
+     "face": [
+      23,
+      6
+     ]
+    },
+    "noa": {
+     "at": [
+      26.3,
+      8.9
+     ],
+     "face": "you"
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill"
+  },
+  "sea7": {
+   "war": "trip7",
+   "fence": {
+    "at": [
+     -1.1,
+     0
+    ],
+    "r": 1.7
+   },
+   "crouch": 0,
+   "carry": "palm",
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge",
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "far": 60
+  },
+  "sea_cloud": {
+   "war": "cloud",
+   "goal": [
+    -1.2,
+    0.1
+   ],
+   "r": 1.3,
+   "ask": "Seven. Climb to the ledge",
+   "you": {
+    "at": [
+     -1.2,
+     0.1
+    ],
+    "face": [
+     -400,
+     -60
+    ],
+    "pitch": -0.02
+   },
+   "far": 60
+  },
+  "elijah_up": {
+   "war": "cloud",
+   "carry": null,
+   "fence": null,
+   "cast": {
+    "elijah": {
+     "at": [
+      21.5,
+      5.6
+     ],
+     "face": "you"
+    },
+    "gaddi": {
+     "at": [
+      27.2,
+      7.0
+     ],
+     "face": [
+      0,
+      0
+     ]
+    },
+    "noa": {
+     "at": [
+      25.6,
+      8.2
+     ],
+     "face": [
+      0,
+      0
+     ]
+    }
+   },
+   "goal": [
+    24.9,
+    8.3
+   ],
+   "r": 2.4,
+   "ask": "Follow Elijah up the hill",
+   "you": {
+    "at": [
+     24.9,
+     8.3
+    ],
+    "face": [
+     23,
+     6
+    ],
+    "pitch": -0.34
+   },
+   "far": 60
+  },
+  "storm": {
+   "war": "storm",
+   "goal": [
+    89.6,
+    9.6
+   ],
+   "r": 2.6,
+   "travel": {
+    "path": [
+     [
+      34,
+      9
+     ],
+     [
+      48,
+      13
+     ],
+     [
+      64,
+      10
+     ],
+     [
+      78,
+      7
+     ]
+    ],
+    "goal": [
+     90.2,
+     8.4
+    ],
+    "r": 2.4,
+    "run": true
+   },
+   "cast": {
+    "ahab": {
+     "at": [
+      92,
+      6
+     ],
+     "pose": "driving",
+     "face": [
+      108,
+      14
+     ],
+     "own": true
+    }
+   },
+   "you": {
+    "at": [
+     89.6,
+     9.6
+    ],
+    "face": [
+     92,
+     6
+    ],
+    "pitch": 0
+   },
+   "far": 60
+  },
+  "rain": {
+   "war": "rain",
+   "gaze": [
+    108,
+    13
+   ],
+   "gazeY": -1.9,
+   "veil": true,
+   "you": {
+    "at": [
+     86.2,
+     13.4
+    ],
+    "face": [
+     98,
+     11
+    ],
+    "pitch": -0.16
+   },
+   "carry": "cup",
+   "fence": {
+    "at": [
+     86.2,
+     13.4
+    ],
+    "r": 2.6
+   },
+   "cast": {
+    "noa": {
+     "at": [
+      88.2,
+      12.4
+     ],
+     "pose": "rejoice",
+     "face": [
+      84,
+      12
+     ]
+    },
+    "gaddi": {
+     "at": [
+      87.0,
+      11.0
+     ],
+     "pose": "rejoice",
+     "face": [
+      85,
+      15
+     ]
+    },
+    "elijah": {
+     "at": [
+      95.4,
+      10.6
+     ],
+     "face": [
+      108,
+      14
+     ],
+     "own": false
+    },
+    "ahab": {
+     "at": [
+      92,
+      6
+     ],
+     "pose": "driving",
+     "face": [
+      108,
+      14
+     ],
+     "own": true
+    }
+   }
+  }
+ },
+ "at": {
+  "the straight empty horizon where the sea meets the sky": {
+   "at": "#horizon",
+   "h": 0,
+   "far": true
+  },
+  "the dead brown scrub in the foreground": {
+   "at": "#scrub",
+   "h": 0,
+   "far": true
+  },
+  "the blurred line of people along the ridge": [
+   57,
+   -9
+  ],
+  "the unlit wood on top of the stone altar": {
+   "at": "#wood",
+   "h": 0,
+   "far": true
+  },
+  "the empty white sky above the altar": {
+   "at": "#sky",
+   "h": 0,
+   "far": true
+  },
+  "the loose sandal on the ground in the foreground": {
+   "at": "#sandal",
+   "h": 0,
+   "r": 4
+  },
+  "the little girl": {
+   "at": "#girl",
+   "h": 0,
+   "r": 2.2
+  },
+  "the kneeling man setting stones": {
+   "at": "#altar",
+   "h": 0
+  },
+  "the lip of the clay jar": {
+   "at": "#lip",
+   "h": 0,
+   "far": true
+  },
+  "the dripping altar": {
+   "at": "#altar",
+   "h": 0,
+   "far": true
+  },
+  "the square of blackened earth": {
+   "at": "#ash",
+   "h": 0,
+   "r": 2.6
+  },
+  "the stony path up to the ledge behind the crouching man": [
+   -1.2,
+   0.1
+  ],
+  "the rocks at the edge of the headland": {
+   "at": "#rocks",
+   "h": 0,
+   "far": true
+  },
+  "the king beside his chariot": [
+   89.6,
+   9.6
+  ],
+  "the horizon": {
+   "at": "#horizon",
+   "h": 0,
+   "far": true
+  },
+  "the cupped hands": {
+   "at": [
+    0,
+    0
+   ],
+   "far": true,
+   "front": true
+  }
+ }
+}

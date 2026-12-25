@@ -1,0 +1,63 @@
+{
+ "id": "carmel_people",
+ "cast": {
+  "elijah": {
+   "look": "a lean Israelite man of about fifty-five who has lived outdoors all his life, sun-browned weathered deep brown skin, laughter lines at the corners of the eyes, long dark hair streaked with grey falling to the shoulders and drawn back from the face, long dark beard streaked with grey, bare head, a rough dark brown goat-hair cloak over a plain undyed tunic"
+  },
+  "gaddi": {
+   "look": "a thin Israelite farmer of about forty-five, narrow brown face, short patchy brown beard, large ears that stand out, a faded striped madder-red and brown cloth wound round the head as a turban, patched undyed wool tunic"
+  },
+  "noa": {
+   "look": "a small Israelite girl of six, round soft brown face, large dark brown eyes, small nose, dark brown hair parted in the middle and falling loose behind the shoulders, bare head, undyed wool tunic closed at the throat"
+  },
+  "ahab": {
+   "look": "an Israelite king of about forty-five, full face, well-kept curled dark brown beard, dark brown hair to the neck, warm olive-brown skin, bare head without any crown, deep purple-red wool robe with a narrow woven gold border"
+  }
+ },
+ "shots": {
+  "elijah_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a lean Israelite man of about fifty-five who has lived outdoors all his life, sun-browned weathered deep brown skin, laughter lines at the corners of the eyes, long dark hair streaked with grey falling to the shoulders and drawn back from the face, long dark beard streaked with grey, bare head, a rough dark brown goat-hair cloak over a plain undyed tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Steady, patient and warm, like a much loved grandfather. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "elijah"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "gaddi_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a thin Israelite farmer of about forty-five, narrow brown face, short patchy brown beard, large ears that stand out, a faded striped madder-red and brown cloth wound round the head as a turban, patched undyed wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. A little worried and very funny, with kind humorous eyes. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "gaddi"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "noa_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a small Israelite girl of six, round soft brown face, large dark brown eyes, small nose, dark brown hair parted in the middle and falling loose behind the shoulders, bare head, undyed wool tunic closed at the throat. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Curious, natural and happy, a real child, no make-up. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "noa"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "ahab_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an Israelite king of about forty-five, full face, well-kept curled dark brown beard, dark brown hair to the neck, warm olive-brown skin, bare head without any crown, deep purple-red wool robe with a narrow woven gold border. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Thoughtful and a little unsure of himself. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "ahab"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}
