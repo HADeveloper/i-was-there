@@ -128,7 +128,9 @@ def head_of(portrait, L, look):
     if not look.get('hood') and not hair_: tp = (.35 * sm(-.02, -.045, ny) + .65 * sm(-.03, -.12, ny)) * sm(-.02, .02, zs - V[:, 2] + .012); V[:, 0] *= 1 - .30 * tp; V[:, 2] = zs - .03 + (V[:, 2] - zs + .03) * (1 - .42 * tp)
     unseen = unseen * (1 - sm(-.055, -.080, ny) * (V[:, 2] > zs + .012) * sm(.075, .055, np.abs(V[:, 0])))
     V = V + N0 * ((prof * (1 - low_) - low_ * .8) * amp * unseen)[:, None]; bk = np.r_[np.zeros(nV), np.ones(nV)].astype(bool); az = V[:, 2] - zs; front = np.r_[col[M8], col[M8]]; col2 = front * (1 - unseen)[:, None] + rule * unseen[:, None]
-    M = np.c_[(P[:, 0] - P[4, 0]) * s, ey - (P[:, 1] - eye[1]) * s, -P[:, 2] * s]; skin = np.median(pic[np.clip(P[[50, 280, 205, 425, 101, 330], 1].astype(int), 0, H - 1), np.clip(P[[50, 280, 205, 425, 101, 330], 0].astype(int), 0, W - 1)], 0); full = np.zeros((H, W), bool); full[y0:y1, x0:x1] = m > 0; return V, Fa, col2, M, skin, full, np.where((unseen > .5) & (low_ < .5) & (not hair_), 1., 2.)
+    sk_ = np.median(pic[np.clip(P[[50, 280, 205, 425, 101, 330], 1].astype(int), 0, H - 1), np.clip(P[[50, 280, 205, 425, 101, 330], 0].astype(int), 0, W - 1)], 0)
+    if not look.get('hood') and not hair_ and look.get('nape') != 'cloth': nb = sm(-.060, -.076, ny + .006 * np.sin(ph * 9)) * sm(.034, .016, V[:, 2] - zs); hb = sm(-.026, -.036, ny) * sm(.040, .022, V[:, 2] - zs); col2 = col2 * (1 - hb)[:, None] + (hk * (.75 + .6 * np.abs(np.sin(np.pi * (ph * 16 + nz * 3))))[:, None]) * hb[:, None]; col2 = col2 * (1 - nb)[:, None] + sk_ * .92 * (1 + .12 * noise3(V, .012, 14))[:, None] * nb[:, None]      # behind the beard: short hair, then the bare neck
+    M = np.c_[(P[:, 0] - P[4, 0]) * s, ey - (P[:, 1] - eye[1]) * s, -P[:, 2] * s]; skin = np.median(pic[np.clip(P[[50, 280, 205, 425, 101, 330], 1].astype(int), 0, H - 1), np.clip(P[[50, 280, 205, 425, 101, 330], 0].astype(int), 0, W - 1)], 0); full = np.zeros((H, W), bool); full[y0:y1, x0:x1] = m > 0; return V, Fa, col2, M, skin, full, np.where((unseen > .5) & (low_ < .5) & (not hair_), 1.45, 2.)
 
 
 def gaussian_free(x, E, n=5):
@@ -322,7 +324,7 @@ def make(id_):
         if q + 'V' in Z and look.get(q):
             V, F = Z[q + 'V'].astype(float), Z[q + 'F'].astype(int)
             V, F = mend(V, F); arm = sleeves(V, F, L)
-            if q != 'T' and look['set'] in WRAPS: S_, E_ = np.array(L['shoulder']), np.array(L['elbow']); ax_ = S_[0] + (S_[1] - V[:, 1]) * (E_[0] - S_[0]) / (S_[1] - E_[1]); arm = arm * sm(ax_ - .125, ax_ - .075, np.abs(V[:, 0])) * sm(E_[1] - .10, E_[1] - .03, V[:, 1])      # only its sleeves go with the arms
+            if q != 'T' and look['set'] in WRAPS: S_, E_ = np.array(L['shoulder']), np.array(L['elbow']); ax_ = S_[0] + (S_[1] - V[:, 1]) * (E_[0] - S_[0]) / (S_[1] - E_[1]); arm = arm * sm(ax_ - .135, ax_ - .05, np.abs(V[:, 0])) * sm(E_[1] - .13, E_[1] + .03, V[:, 1])      # only its sleeves go with the arms
             V = slope(V, L)
             if look['set'] in WRAPS and not look.get('hood') and M[152, 1] - HV[:, 1].min() > .05: nk_ = np.array(L['neck']); V[:, 1] -= .052 * sm(.21, .08, np.hypot(V[:, 0], V[:, 2] - nk_[2])) * sm(-.03, .05, V[:, 2] - nk_[2]) * sm(nk_[1] - .17, nk_[1] - .03, V[:, 1])      # room for a long beard
             if look.get('ground') and q == 'T': t_ = sm(.62, .05, V[:, 1]); V = np.c_[V[:, 0] * (1 + .20 * t_), V[:, 1] - .050 * t_, V[:, 2] * (1 + .30 * t_) + .012 * t_]; V[:, 1] = np.maximum(V[:, 1], .006)      # his robe comes down over the feet and lies on the ground
@@ -366,7 +368,14 @@ def make(id_):
             ds, i_ = wt.query(HV, 4); sd = np.einsum('ijk,ijk->ij', HV[:, None] - wv[i_], wn[i_]).min(1); w_ = sm(M[152, 1] + .012, M[152, 1] - .055, HV[:, 1]) * sm(L['neck'][2] + .0, L['neck'][2] + .05, HV[:, 2]); bad = np.where(q_ & (w_ > .05) & (ds[:, 0] < .09), np.clip(.007 - sd, 0, .035), 0)
             if not (bad > .001).any(): break
             D_ = min(left_, .022, float(np.percentile(bad[bad > .001] / w_[bad > .001], 60))); left_ -= D_; HV = HV + np.c_[w_ * 0, w_ * .10 * D_, w_ * D_]
-    layers.append(['head', HV, HF, HC, 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
+    if look.get('hood'):                                         # the hood goes in under the wrap at the shoulders, and the neck stays inside both
+        wv, wn = [np.vstack(x) for x in zip(*[(l[1], head.normals(l[1], l[2])) for l in layers if l[0] in ('shawl', 'cloak')])]; wt = cKDTree(wv)
+        def under_(V, F, gap): 
+            E = trimesh.Trimesh(V, F, process=False).edges_unique
+            for _ in range(3): ds, i_ = wt.query(V, 4); sd = np.einsum('ijk,ijk->ij', V[:, None] - wv[i_], wn[i_]).max(1); bad = np.where((ds[:, 0] < .035) & (V[:, 1] < M[152, 1] + .01), np.clip(gap + sd, 0, .03), 0); bad = np.maximum(bad, gaussian_free(bad, E, 3)); V = V - wn[i_[:, 0]] * bad[:, None]
+            return V
+        HV = under_(HV, HF, .007); ni = next(i for i, l in enumerate(layers) if l[0] == 'neck'); layers[ni][1] = under_(layers[ni][1], layers[ni][2], .016)
+    layers.append(['head', HV, HF, HC, 7600 if look.get('hood') else 4400, HK]); allm = trimesh.util.concatenate([trimesh.Trimesh(l[1], l[2], process=False) for l in layers])
     # soft inner shade for every layer, then samples to paint the light bodies from
     class RawL:
         def near(self, P, n=1): return self.offset + self.tree.query(P, n)[1]
@@ -376,6 +385,10 @@ def make(id_):
     raw.SP, raw.SC, raw.SN = np.vstack(allp), np.vstack(allc), np.vstack(alln); raw.tree = raw.lay[-1][0]; hs, hc, hn = allp[-1], allc[-1], alln[-1]; raw.offset = len(raw.SP) - len(hs)
     ov = sorted({i for e in head.topology()[1] for i in e}); kk = raw.tree.query(M[ov])[1]; D = hs[kk] - M[ov]; D *= np.clip(.02 / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9), 0, 1); d2 = ((M[:, None] - M[ov][None]) ** 2).sum(-1); wg = np.exp(-d2 / .012 ** 2); M += (wg @ D) / (wg.sum(1, keepdims=True) + 1e-9) * np.clip(np.exp(-d2.min(1) / .016 ** 2), 0, 1)[:, None]
     base = lambda p: hc[raw.tree.query(p, 4)[1]].mean(1); f = head.build(portrait, M, base, iris=look.get('iris', (.20, .115, .06)), match=.25); chinp = M[152]
+    ft = np.asarray(f['tex'].convert('RGB'), float) / 255; uv_ = f['UV'][[50, 280, 205, 425, 101, 330, 36, 266]]; hh_, ww_ = ft.shape[:2]; fm = np.median(np.vstack([ft[max(0, int(v_ * hh_) - 14):int(v_ * hh_) + 14, max(0, int(u_ * ww_) - 14):int(u_ * ww_) + 14].reshape(-1, 3) for u_, v_ in uv_]), 0)
+    for i_, l in enumerate(layers):                              # hands, feet and neck are the skin of the face
+        if l[0] in ('neck', 'hand', 'arms', 'legs', 'foot'): sc_ = raw.lay[i_][1]; q_ = sc_.mean(1) > .55 * np.median(sc_.mean(1)); r_ = fm * (.93 if l[0] in ('foot', 'legs') else .97) / (np.median(sc_[q_], 0) + 1e-3); sc_ *= np.clip(r_, .6, 1.7).astype('f4')
+    print('   face', fm.round(2))
     L.update(face=M, chin=chinp.tolist(), jaw=[0, float((M[234, 1] + M[454, 1]) / 2 - .01), float((M[234, 2] + M[454, 2]) / 2 - .01)], beard=float(max(0, chinp[1] - HV[:, 1].min() + .01)) if not look.get('hood') else .06, eye=[0, L['eyey'], float(M[4, 2])]); L['head'] = [0, chinp[1] + .018, L['jaw'][2] - .008]; L['neck'][1] = min(L['neck'][1], chinp[1] - .055)
     names = [l[0] for l in layers]
     def paint(q, n, li, c):
