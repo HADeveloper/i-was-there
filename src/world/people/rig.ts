@@ -1,7 +1,7 @@
 /** Moves one body: poses, balance, a walk whose feet stay where they land, hands that reach, a robe that follows both legs, a head and eyes that look. */
 import * as THREE from 'three';
 import type { Person, Pose } from '../types';
-import { shape, type Dims, type Hand, type Shape } from './poses';
+import { shape, type Carry, type Dims, type Hand, type Shape } from './poses';
 import type { FaceDrive } from './face';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -60,11 +60,21 @@ export class Rig implements Person {
   }
 
   // ---- what the director asks for
-  pose(p: Pose, seconds = 1.1) { if (p === this.cur && this.k >= 1) return; this.snap = { s: this.last, hL: this.hC.L.clone(), hR: this.hC.R.clone() }; this.cur = p; this.k = seconds <= 0 ? 1 : 0; this.kd = Math.max(.01, seconds); if (seconds <= 0) { this.snap = null; this.first = true; } }
+  /** 'cradle', 'sit_cradle' and 'write' also bring what is carried, and take it away again with the next pose. */
+  pose(p: Pose | Carry, seconds = 1.1) { if (p === this.cur && this.k >= 1) return; this.carry(p); this.snap = { s: this.last, hL: this.hC.L.clone(), hR: this.hC.R.clone() }; this.cur = p as Pose; this.k = seconds <= 0 ? 1 : 0; this.kd = Math.max(.01, seconds); if (seconds <= 0) { this.snap = null; this.first = true; } }
   get posing() { return this.cur; }
+  /** Makes a thing to carry; given by whoever made this body. */
+  bring: ((what: 'babe' | 'tablet' | 'stylus') => THREE.Object3D) | null = null; private load: THREE.Object3D[] = []; private loaded = '';
+  private get cradling() { return (this.cur as string) === 'cradle' || (this.cur as string) === 'sit_cradle'; } private get seated() { return this.cur === 'sit' || (this.cur as string) === 'sit_cradle'; }
+  private carry(p: string) {
+    const what = p === 'cradle' || p === 'sit_cradle' ? 'babe' : p === 'write' ? 'tablet' : ''; if (what === this.loaded) return; for (const o of this.load) o.removeFromParent(); this.load = []; this.loaded = what; if (!what || !this.bring) return;
+    const c = this.rest.get('chest')!, sh = this.rest.get('armL')!, a = this.d.arm, put = (o: THREE.Object3D, x: number, y: number, z: number, head: THREE.Vector3, face: THREE.Vector3) => { const Z = head.normalize().negate(), X_ = new V().crossVectors(face, Z).normalize(); o.position.set(x, sh.y - c.y + y * a, z * a); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X_, new V().crossVectors(Z, X_), Z)); this.b.get('chest')!.add(o); this.load.push(o); };
+    if (what === 'babe') { this.child(0); put(this.bring('babe'), -.005, -.52, .37, new V(1, .30, -.05), new V(-.2, 1, .34)); }
+    else { put(this.bring('tablet'), .0, -.47, .60, new V(0, .55, 1), new V(0, 1, -.55)); const s = this.bring('stylus'); this.hands.R.add(s); this.load.push(s); }
+  }
   walkTo(path: [number, number][], speed = 1.1) {
     this.done?.(); this.path = path.map(p => new THREE.Vector2(p[0], p[1])); this.goSpeed = speed; this.fixedY = undefined; this.faceAt = null; this.yawGoal = null;
-    if (this.cur !== 'stand' && this.cur !== 'hold') { this.startWait = this.cur === 'lie' || this.cur === 'bow' ? 1.7 : this.cur === 'awe' || this.cur === 'lean_staff' ? .4 : 1.1; this.pose('stand', this.startWait + .25); }
+    if (this.cur !== 'stand' && this.cur !== 'hold' && (this.cur as string) !== 'cradle') { this.startWait = this.cur === 'lie' || this.cur === 'bow' ? 1.7 : this.cur === 'awe' || this.cur === 'lean_staff' ? .4 : 1.1; this.pose('stand', this.startWait + .25); }
     return new Promise<void>(r => { this.done = r; });
   }
   face(target: THREE.Vector3 | number | null) { this.faceAt = target instanceof V ? target : null; this.yawGoal = typeof target === 'number' ? target : null; this.lookAt = this.faceAt; }
@@ -131,7 +141,7 @@ export class Rig implements Person {
 
   /** The pose as it stands now; while walking the resting attitude gives way to an even, open one. */
   private still(t: number): Shape {
-    const A = shape(this.cur, this.d, t, this.seed, this.id, this.womb?.value ?? 0, this.warm()), g = this.path && this.startWait <= 0 ? 1 : 0; this.go = damp(this.go, g, 5, this.dt); if (this.go < .01 || (this.cur !== 'stand' && this.cur !== 'hold')) return A;
+    const A = shape(this.cur, this.d, t, this.seed, this.id, this.womb?.value ?? 0, this.warm()), g = this.path && this.startWait <= 0 ? 1 : 0; this.go = damp(this.go, g, 5, this.dt); if (this.go < .01 || (this.cur !== 'stand' && this.cur !== 'hold' && (this.cur as string) !== 'cradle')) return A;
     const B = shape(this.cur, this.d, t, this.seed), k = this.go, o: Shape = { ...A }; for (const n of ['hips', 'hipR', 'spine', 'chest', 'head', 'clav', 'footL', 'footR', 'kneeL', 'kneeR'] as const) o[n] = mix(A[n], B[n], k);
     if (this.cur === 'stand') { const h = (a: Hand, b: Hand): Hand => ({ sp: 0, at: mix(a.at, b.at, k), pole: mix(a.pole, b.pole, k), rot: mix(a.rot, b.rot, k), curl: lerp(a.curl, b.curl, k) }); o.L = h(A.L, B.L); o.R = h(A.R, B.R); } return o;
   }
@@ -204,7 +214,7 @@ export class Rig implements Person {
       const lat = k === 'L' ? 1 : -1, h = s[k], cl = 'clav' + k; this.at(cl); this.set(cl, new Q().copy(cq).multiply(euler(0, 0, lat * (s.clav[lat > 0 ? 0 : 1]! + ov.clav + br * .008), q0)));
       const S = this.at('arm' + k), T = new V(); this.resolve(h, k, S, cq, T);
       const c = q1.copy(cq).invert(), inC = T.sub(S).applyQuaternion(c); if (this.snap && this.k < 1) inC.lerpVectors(k === 'L' ? this.snap.hL : this.snap.hR, inC.clone(), ease(this.k));
-      if (h.sp === 0 && this.cur !== 'hold') { inC.z += (lat > 0 ? -swing : swing) * .2 * d.arm; inC.y += Math.abs(swing) * .02; }
+      if (h.sp === 0 && this.cur !== 'hold' && !this.loaded) { inC.z += (lat > 0 ? -swing : swing) * .2 * d.arm; inC.y += Math.abs(swing) * .02; }
       const o = ov[k]; let rot = h.rot, curl = h.curl, pole = h.pole; if (o) { const e = o.w; inC.lerp(a2.set(o.at[0]! * lat, o.at[1]!, o.at[2]!).multiplyScalar(d.arm), e); rot = mix(rot, o.rot, e); curl = lerp(curl, o.curl, e); pole = mix(pole, [.6, -.8, -.6], e); }
       if (this.k >= 1 && !this.g.length) this.hC[k].copy(inC); else this.hC[k].copy(inC);
       T.copy(inC).applyQuaternion(cq).add(S); const P = new V(pole[0]! * lat, pole[1], pole[2]).applyQuaternion(cq), M = this.p.get('fore' + k)!, E = this.p.get('hand' + k)!; const l1 = this.rest.get('arm' + k)!.distanceTo(this.rest.get('fore' + k)!);
@@ -244,7 +254,7 @@ export class Rig implements Person {
     const m = this.rest.get('sk0b')!.y, dm = [leg('L', m), leg('R', m)], hem = this.hemY, de = [leg('L', hem), leg('R', hem)], wind = Math.sin(this.t * 1.7 + this.seed * 5) * .008 + Math.sin(this.t * .83 + this.seed * 11) * .009;
     // kneeling: the cloth lies over the thighs, breaks at the knee and gathers on the ground; each strip is shortened to fit
     const kn = { L: this.p.get('shinL')!, R: this.p.get('shinR')! }, heel = { L: this.p.get('footL')!, R: this.p.get('footR')! }, down = clamp((.24 - (kn.L.y + kn.R.y) / 2) / .1, 0, 1);
-    this.perch = this.first ? +(this.cur === 'sit' && this.hemY > .25) : damp(this.perch, +(this.cur === 'sit' && this.hemY > .25), 4, dt);
+    this.perch = this.first ? +(this.seated && this.hemY > .25) : damp(this.perch, +(this.seated && this.hemY > .25), 4, dt);
     this.seat = this.first ? +(this.cur === 'sit_ground') : damp(this.seat, +(this.cur === 'sit_ground'), 4, dt);
     for (let i = 0; i < SK; i++) {
       const th = i / SK * Math.PI * 2, o = new V(Math.sin(th), 0, Math.cos(th)), l = .5 + .42 * Math.sin(th), a = `sk${i}a`, b = `sk${i}b`, ra = this.rest.get(a)!, rb = this.rest.get(b)!, re = this.skEnd(i);
@@ -269,7 +279,7 @@ export class Rig implements Person {
 
   private lookStep(dt: number, cam: THREE.Vector3 | null, dist: number, s: Shape) {
     const hp = this.p.get('head')!; let T = this.lookAt; this.hushed = this.energy > .08 ? 0 : this.hushed + dt;
-    if (this.fire && this.cur === 'sit' && this.hushed > 1.4 && ((this.t * .11 + this.seed * 7) % 1) < .74) T = a2.copy(this.fire).clone().setY(this.fire.y - .15);      // the fire holds the eyes; every few seconds they come back to you
+    if (this.fire && this.seated && this.hushed > 1.4 && ((this.t * .11 + this.seed * 7) % 1) < .74) T = a2.copy(this.fire).clone().setY(this.fire.y - .15);      // the fire holds the eyes; every few seconds they come back to you
     if (!T && cam && (dist < 5 || this.energy > .4) && dist > .1 && this.path === null) T = cam;
     if (!T && this.path && cam && dist < 2.2) T = cam;
     this.awayT -= dt; if (this.awayT < 0) { this.away = this.away ? 0 : 1; this.awayT = this.away ? .7 + Math.random() * 1.6 : 2.5 + Math.random() * 5; this.awayY = (Math.random() - .5) * 1.1; this.awayP = (Math.random() - .35) * .35; }
@@ -297,7 +307,7 @@ export class Rig implements Person {
   /** Named gestures and the small talk of hands, as places for the hands to be drawn to. */
   private gestures(dt: number, s: Shape) {
     const o = { L: null as null | { at: number[]; rot: number[]; curl: number; w: number }, R: null as null | { at: number[]; rot: number[]; curl: number; w: number }, head: [0, 0, 0], chest: [0, 0], clav: 0, smile: 0, jaw: 0 };
-    const busy = this.cur === 'hold' || this.cur === 'bow' || this.cur === 'shield' || this.cur === 'lie';
+    const busy = !!this.loaded || this.cur === 'hold' || this.cur === 'bow' || this.cur === 'shield' || this.cur === 'lie';
     for (const g of this.g) {
       g.t += dt; const u = g.t / g.dur, w = ease(Math.min(1, g.t / .5)) * ease(Math.min(1, (g.dur - g.t) / .6)) * g.amp, b = Math.sin(g.t * 5.2) * .5 + this.say * .8, one = (at: number[], rot: number[], curl: number, side = g.side) => { if (!busy) o[side < 0 ? 'R' : 'L'] = { at, rot, curl, w }; };
       switch (g.name) {

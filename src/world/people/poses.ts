@@ -15,6 +15,8 @@ export interface Shape {
 }
 const hand = (sp: 0 | 1 | 2, at: number[], pole = [.35, -.4, -1], rot = [0, 0, 0], curl = .25): Hand => ({ sp, at, pole, rot, curl });
 
+/** With something in the arms that comes by itself: the newborn (standing or sitting), a writing tablet. */
+export type Carry = 'cradle' | 'sit_cradle' | 'write';
 /** Attitudes only the heavenly host takes. */
 export type Heaven = 'praise' | 'hail' | 'heart' | 'sing' | 'low' | 'gaze';
 /** How each one stands when nothing is asked of them. side: the leg that carries the weight; turn: how far the body stands off the one they talk to; what the hands do. */
@@ -79,7 +81,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
     look: [1, 1], L: hang(0), R: hang(1.4), plant: true, talk: 1,
   };
   const seat = .44, thighs = d.thigh, shin = d.shin;
-  const p = pose as Pose | Heaven;
+  const p = pose as Pose | Heaven | Carry;
   switch (p) {
     case 'stand': if (id) atEase(s, d, t, seed, id, sh, out, womb); if (womb) { s.L.at[2]! += womb * .13; s.spine[0]! -= womb * .07; s.chest[0]! -= womb * .03; } break;
     case 'sit': {
@@ -133,6 +135,17 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
     case 'sing': s.chest = [-.1, 0, 0]; s.head = [-.2, 0, 0]; s.L = hand(0, [.62, -.18, .52], [.6, -.8, -.5], [-.7, 0, .1], .1); s.R = hand(0, [.58, -.30, .56], [.6, -.8, -.5], [-.7, 0, -.1], .1); break;
     case 'low': s.hipR = [.22, 0, 0]; s.spine = [.3, 0, 0]; s.chest = [.26, 0, 0]; s.head = [.3, 0, 0]; s.hips[2] -= .1; s.L = hand(0, [-.34, -.5, .5], [.8, -.9, -.1], [0, 0, -.5], .3); s.R = hand(0, [-.36, -.58, .48], [.8, -.9, -.1], [0, 0, .5], .3); break;
     case 'gaze': s.head = [-.05, .5, .05]; s.chest = [-.04, .2, 0]; s.L = hand(0, [.5, .28, .55], [.7, -.7, -.5], [-.4, 0, .1], .1); break;
+    case 'cradle': case 'sit_cradle': {                  // he lies along the left forearm, his head in the bend of the elbow, the other hand under him; the weight goes slowly from foot to foot
+      const o = p === 'cradle' ? shape('stand', d, t, seed, id) : shape('sit', d, t, seed, 'mary'), r = Math.sin(t * .9 + seed) * (p === 'cradle' ? 1 : .4); Object.assign(s, o);
+      if (p === 'cradle') { s.hips = [s.hips[0]! + r * .012, s.hips[1]!, s.hips[2]!]; s.hipR = [s.hipR[0]!, s.hipR[1]! * .5, s.hipR[2]! + r * .015]; s.spine = [-.02, s.spine[1]!, s.spine[2]! - r * .012]; s.chest = [.02, s.chest[1]!, s.chest[2]! * .5]; } else { s.spine[0] = .08; s.chest[0] = .06; }
+      s.head = [.24, .16, .07]; s.clav = [.03, .02]; s.look = [.75, .5]; s.talk = 0; const b = Math.sin(t * 1.55 + seed * 9) * .004;
+      s.L = hand(0, [-.27, -.53 + b, .42], [.7, -.7, -.45], [-.5, -.1, .9], .55); s.R = hand(0, [-.13, -.62 + b, .44], [.7, -.6, -.5], [-.5, -.1, .9], .45); break;
+    }
+    case 'write': {                                      // the tablet on the left forearm; the right hand goes along the wax, from his right to his left, and lifts to begin again
+      Object.assign(s, shape('stand', d, t, seed, id)); const u = (t * .27 + seed) % 1, go = Math.min(1, u / .86), back = u > .86 ? (u - .86) / .14 : 0, e = back * back * (3 - 2 * back), x = -.055 + .11 * go * (1 - e), up = Math.sin(Math.PI * back) * .03, j = t * 13, line = Math.floor(t * .27 + seed) % 3;
+      s.spine[0] = .10; s.chest[0] = .10; s.chest[1] = s.chest[1]! * .5; s.head = [.26, .05, .03]; s.look = [.35, .2]; s.talk = 0;
+      s.L = hand(0, [-.22, -.56, .44], [.6, -.8, -.5], [-.5, 0, .9], .5); s.R = hand(0, [-.17 - (x + Math.sin(j) * .004) / d.arm, -.27 + (up - line * .012 + Math.sin(j * 1.31) * .004) / d.arm, .60 - line * .008 / d.arm], [.9, -.6, -.4], [.25, .1, .55], .95); break;
+    }
     case 'hold': {
       const b = Math.sin(t * .8 + seed) * .012; s.chest = [.03, 0, b]; s.head = [.12, 0, 0]; s.hips[0] = sh * .02;
       s.L = hand(0, [-.3, -.42, .5], [.8, -.9, -.1], [0, 0, -.5], .45); s.R = hand(0, [-.34, -.58, .48], [.8, -.9, -.1], [0, 0, .5], .5); s.talk = 0; if (id) { const q = STANDS[id]?.turn ?? .3; s.hips = [Math.sign(q) * .035 * k, d.hip - .014 * k, d.hipZ]; s.hipR = [0, 0, Math.sign(q) * .06]; s.spine = [.04, 0, -Math.sign(q) * .07]; turnBody(s, q * .7); } break;

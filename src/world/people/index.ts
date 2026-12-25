@@ -26,6 +26,7 @@ export interface People extends Part {
   setGround(f: (x: number, z: number, y: number) => number): void;
   list: Rig[];
 }
+const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.BackSide });
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
 
 export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
@@ -36,7 +37,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
   const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? .5 : 1, () => list.find(r => r.id === 'angel')?.group.position ?? null); group.add(host.group);
   const wombs: Record<string, { value: number }> = { elizabeth: { value: 1 }, mary: { value: 0 } };
-  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = id !== 'angel'; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id]); } }
+  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = m.name === 'far' && id !== 'angel'; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id]); } }
 
   async function make(id: string, at: [number, number], yaw: number, y?: number, tint?: number) {
     const src = await get(id), o = cloneSkinned(src); let root!: THREE.Bone; o.traverse(b => { if (b.name === 'hips') root = b as THREE.Bone; });
@@ -44,11 +45,24 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     const rig = new Rig(id, root, at, yaw, height, y, null, v => { lights.get(rig)?.set(v); shine?.set(v); }, u.rad ?? [.19, .29]);
     if (wombs[id] && have.has(id)) rig.womb = wombs[id]!; rig.hemY = u.hem ?? .1; rig.skR = (u.rad?.[1] ?? .29) * .85; rig.model.add(o);
     o.traverse(m => { if (m instanceof THREE.SkinnedMesh && m.name === 'face') { rig.faceDrive = faceDrive(m); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); } else if (m instanceof THREE.SkinnedMesh) { m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (tint !== undefined) { const was = m.material as THREE.MeshStandardMaterial, c = was.clone(); c.onBeforeCompile = was.onBeforeCompile; c.customProgramCacheKey = was.customProgramCacheKey; c.color.multiply(new THREE.Color(tint)); m.material = c; } } });
+    // the light body throws the shadow for the fine one: a skin nobody sees, on the same bones
+    let ghost: THREE.SkinnedMesh | null = null; if (id !== 'angel') { let f: THREE.SkinnedMesh | null = null, any = false; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { any = true; if (m.name === 'far') f = m; } }); const F = f as THREE.SkinnedMesh | null; if (F) { ghost = new THREE.SkinnedMesh(F.geometry, unseen); ghost.name = 'ghost'; ghost.bind(F.skeleton, F.bindMatrix); ghost.castShadow = true; ghost.boundingSphere = F.boundingSphere; F.parent!.add(ghost); } else if (any) o.traverse(m => { if (m instanceof THREE.SkinnedMesh) m.castShadow = true; }); }
     if (id === 'angel') { shine = glow(o, () => rig, !have.has('angel')); shines.add([rig, shine]); }
     const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
-    if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); } }; }
+    if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); if (ghost) ghost.visible = !f; } }; }
+    rig.bring = what => what === 'babe' ? newborn() : tool(what);
     if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }
     return rig;
+  }
+  function newborn() {
+    const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
+    return o;
+  }
+  /** A wooden tablet with wax, and the point that writes on it. */
+  function tool(what: 'tablet' | 'stylus') {
+    const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: .8 }), wax = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .45 }), box = (w: number, h: number, l: number, x: number, y: number, z: number, m: THREE.Material) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
+    if (what === 'stylus') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0032, .0012, .13, 8), new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: .5, metalness: .4 })); s.rotation.set(.5, 0, .2); s.position.set(0, -.02, .01); g.add(s); return g; }
+    box(.21, .008, .15, 0, .004, 0, wood); box(.18, .002, .12, 0, .0086, 0, wax); for (const k of [-1, 1]) { box(.21, .006, .015, 0, .011, k * .0675, wood); box(.015, .006, .15, k * .0975, .011, 0, wood); } return g;
   }
   let warmT = 0;
   return {
@@ -58,10 +72,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
       if (id === 'angel') { const l = ctx.lights.add(new THREE.Vector3(0, 1.9, 0), 0xffe2b0, 60, 0, 40); lights.set(r, l); l.set(r.lit); }
       return r;
     },
-    babe() {
-      const o = new THREE.Group(); o.name = 'babe'; loader.loadAsync(base + 'babe.glb').then(g => { const m = g.scene.getObjectByName('babe') as THREE.Mesh; m.castShadow = m.receiveShadow = true; (m.material as THREE.MeshStandardMaterial).color.setRGB(.80, .77, .72); const time = wear(m as unknown as THREE.SkinnedMesh, true); m.onBeforeRender = () => { if (time) time.value = performance.now() / 1000; }; o.add(m); o.userData.ready = true; }).catch(() => { o.userData.missing = true; });
-      return o;
-    },
+    babe: newborn,
     host(level) { host.set(level); }, setGround(f) { ground = f; },
     remove(p) { const i = list.indexOf(p as Rig); if (i >= 0) list.splice(i, 1); lights.get(p as Rig)?.remove(); lights.delete(p as Rig); for (const s of shines) if (s[0] === p) shines.delete(s); p.group.removeFromParent(); grounds.get(p as Rig)?.dispose(); grounds.delete(p as Rig); },
     crowd(where) {

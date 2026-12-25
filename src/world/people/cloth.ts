@@ -24,12 +24,12 @@ export function wear(m: THREE.SkinnedMesh, asleep = false, child?: { value: numb
     s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying float vK; varying vec3 vP, vPN; float vSoft; ${NOISE}
       float weave(out float fade) { vec3 a = abs(vPN); vec2 q = vec2(a.x > a.z ? vP.z : vP.x, vP.y) * 3300.; vec2 fw = fwidth(q); fade = 1. - smoothstep(.9, 2.6, max(fw.x, fw.y)); float j = n3(vP * 90.); q += j * 5.; vec2 w = sin(q); return (w.x * w.y * .55 + (w.x + w.y) * .22) * fade + (n3(vP * vec3(420., 130., 420.)) - .5) * .9; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : .5; float isCloth = step(.6, vK) * step(vK, 1.4), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; if (e > .60 + .55 * th && fwidth(vK) < 30. * length(fwidth(vP))) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); }`)
+      vSoft = vK < .5 ? 1. : vK < 1.5 ? .5 : .5; float isCloth = step(.6, vK) * step(vK, 1.5), fade = 0., wv = 0.; if (isCloth > .5) { float e = (vK - 1.) / .39; if (e > .55 && vK < 1.395) { vec3 a = abs(vPN); float along = a.x > a.z ? vP.z : vP.x, th = n3(vec3(along * 900., vP.y * 60., 3.)) * .7 + n3(vP * 70.) * .3; if (e > .60 + .55 * th && fwidth(vK) < 30. * length(fwidth(vP))) discard; } wv = weave(fade); diffuseColor.rgb *= 1. + .13 * wv + .22 * (n3(vP * 26.) - .5); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vK < .5 ? .62 : .95;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isCloth > .5) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(wv) * .00028, hy = dFdy(wv) * .00028; vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2)); }`);
   };
-  mat.customProgramCacheKey = () => 'wear10' + asleep + !!child; return breath;
+  mat.customProgramCacheKey = () => 'wear11' + asleep + !!child; return breath;
 }
 
 /** Fleece: thin layers standing off the hide, each keeping only the hairs that reach that far. */
