@@ -92,7 +92,7 @@
    "place": "star_in",
    "time": "night",
    "you": {"at": "star_in", "face": "star_sleep"},
-   "cast": {"joseph": {"at": "star_sleep", "pose": "lie", "face": 90}, "angel": {"at": ["star_sleep", 0, -1.6], "face": "star_sleep", "light": 0.16}}
+   "cast": {"joseph": {"at": ["star_sleep", 0, 1.62], "y": 0.06, "pose": "lie", "face": ["star_sleep", 0, 9]}, "angel": {"at": ["star_sleep", 0, -1.6], "face": "star_sleep", "light": 0.16}}
   },
   "egypt": {
    "place": "egypt",

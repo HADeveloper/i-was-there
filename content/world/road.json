@@ -26,7 +26,7 @@
    "place": "naz_joseph",
    "time": "dark",
    "you": {"at": "naz_dream_you", "face": "naz_dream"},
-   "cast": {"joseph": {"at": "naz_joseph", "pose": "lie", "face": 90}, "angel": {"at": "naz_dream", "face": "naz_joseph", "light": 0.45}, "mary": null}
+   "cast": {"joseph": {"at": ["naz_joseph", 0, 1.62], "y": 0.06, "pose": "lie", "face": ["naz_joseph", 0, 9]}, "angel": {"at": "naz_dream", "face": "naz_joseph", "light": 0.45}, "mary": null}
   },
   "lane": {
    "place": "lane_start",
