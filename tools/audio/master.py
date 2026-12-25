@@ -115,7 +115,7 @@ def choose(kind, i):
     w = {f: worth(kind, f) for f in fs}; b = max(w, key=w.get); return b, w[b]
 
 # low strings we play ourselves under takes that came out as drums alone. id: (notes, dB against the take, brightness)
-UNDER = {'dread': ([(26, 1), (33, .45), (38, .35), (39, .16)], -3, 700)}
+UNDER = {'waiting': ([(45, .8), (50, .4), (69, .14)], -10, 1500), 'dread': ([(26, 1), (33, .45), (38, .35), (39, .16)], -3, 700)}
 def under(i, y):
     if i not in UNDER: return y
     nt, g, br = UNDER[i]; d = synth.drone(y.shape[1] / SR, nt, i, br); return y * 10 ** ((-20 - lufs(y)) / 20) + d * 10 ** ((-20 + g - lufs(d)) / 20)
