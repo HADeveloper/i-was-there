@@ -54,7 +54,7 @@ SFX = {
  # carmel
  'crowd_hush': s('a large outdoor crowd murmuring and then falling silent, hush spreading, a few last whispers, unintelligible', 7, 5, 'all', hear='a crowd murmuring and going quiet'),
  'stone_set': s('a heavy field stone set down on top of other stones, one solid grinding knock', 3, 1.0, hear='a heavy stone placed on stone'),
- 'climb_step': s('one footstep climbing on loose rock, a sandal scraping and small stones sliding down', 3, .8, hear='a footstep on loose rocks'),
+ 'climb_step': s('one footstep climbing on loose rock, a sandal scraping and small stones sliding down', 3, .7, 'all', hear='a footstep on loose rocks'),
  'water_pour': s('a big clay jar of water poured out in one go over dry logs and stones, heavy glugging splashing water', 6, 3.5, 'all', hear='pouring a lot of water'),
  'fire_fall': s('a colossal column of fire crashing down from the sky, a tremendous explosive roar of flame, deep boom, burning crackle and hissing steam', 9, 6, 'all', hear='a huge explosion of fire roaring'),
  'ash_touch': s('a hand brushing slowly through dry ash and fine dust on warm stone, very soft and quiet', 4, 1.8, 'all', hear='a hand brushing through sand', gain=-8),
@@ -70,7 +70,7 @@ SFX = {
  'pebbles': s('small pebbles rattling in a cupped hand and one dropping onto a wooden plank', 3, 1.2, 'all', hear='small stones rattling'),
  'wave_crash': s('a huge storm wave crashing over the deck of a wooden ship, heavy water slamming and pouring off', 7, 5, 'all', hear='a huge wave crashing'),
  'oar_stroke': s('one stroke of a big wooden oar on a rowing boat, wood creaking in the oarlock and water swirling', 4, 1.8, 'all', hear='rowing a boat with a wooden oar'),
- 'oar_snap': s('a thick wooden oar snapping in two with a violent crack in rough sea water', 4, 1.4, hear='thick wood cracking and breaking'),
+ 'oar_snap': s('a thick wooden oar snapping in two with a violent crack in rough sea water', 4, 1.4, 'all', hear='thick wood cracking and breaking'),
  'splash_man': s('a man falling into deep sea water from a height, a single splash and bubbles, then quiet', 5, 2.6, 'all', hear='a person falling into water'),
  'coals': s('glowing charcoal embers settling and ticking softly in a clay brazier, tiny crackles', 6, 3.5, 'all', hear='embers crackling softly', gain=-6),
  'deep_water': s('deep dark calm sea water lapping slowly against a wooden hull at night, low hollow gurgle', 7, 5, 'all', hear='water lapping against a boat hull', gain=-5),
@@ -83,14 +83,14 @@ SFX = {
  'cup_fall': s('a heavy silver goblet knocked over, clanging and rolling on a stone floor', 5, 2.6, 'all', hear='a metal cup falling and rolling on the floor'),
  'jug_set': s('a silver jug set down gently on a wooden table, one soft metallic clunk', 3, .8, hear='a metal jug placed on a table', gain=-6),
  # roof
- 'goat': s('a goat bleating once, cheeky and short, close, in a village lane', 4, 1.6, hear='a goat bleating'),
+ 'goat': s('a goat bleating once, cheeky and short, close, in a village lane', 4, 1.3, 'all', hear='a goat bleating'),
  'footstep': s('one single slow footstep of a leather sandal on packed dirt with a little grit, one shot', 3, .5, hear='a footstep on dirt'),
  'mud_scrape': s('a wooden hand tool scraping and digging hard dry mud and straw, a short rough scrape', 4, 1.2, 'all', hear='scraping and digging dry earth'),
  'mud_fall': s('clods of dry mud and dust crumbling and falling through a hole onto a floor below, pattering', 5, 2.8, 'all', hear='dirt and debris falling'),
  'crowd_gasp': s('a room full of people gasping together in astonishment, indoors, one sudden breath', 4, 2, 'all', hear='a crowd gasping'),
  'stone_roll': s('a heavy round stone roller rolling and grinding over a stony surface, deep slow rumble', 6, 2.6, 'all', hear='a heavy stone rolling and grinding'),
  # loaves
- 'stomach': s('a hungry stomach growling loudly once, funny gurgling rumble', 4, 1.8, hear='a stomach growling'),
+ 'stomach': s('a hungry stomach growling loudly once, funny gurgling rumble', 4, 1.8, 'all', hear='a stomach growling'),
  'bread_soft': s('tearing a piece of soft fresh barley bread by hand, gentle and quiet', 3, .8, 'all', hear='tearing soft bread', gain=-6),
  # joanna
  'grind': s('a stone pestle grinding dry resin and spice in a stone mortar, one gritty circular stroke', 4, 1.3, 'all', hear='grinding with a mortar and pestle'),

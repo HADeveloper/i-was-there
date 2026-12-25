@@ -142,6 +142,7 @@ def layered(i, pick):
 # quiet beds: our own room tone with generated takes set far back in it. id: (loudness, room-tone settings, [(take id, dB under the tone, lowpass, hall seconds)])
 ROOM, HALL = {}, dict(res=((48, 6, 1.0), (86, 6, .8), (141, 7, .5), (233, 8, .25)), tilt=1.5, air=.8)
 BED = {
+ 'sheep': (-31, dict(tilt=.8), [('sheep.sm-sfx.2', 3, 6500, .5), ('night', -7, 7000, .5)], 0),
  'library': (-31, dict(res=((55, 7, .9), (104, 7, .6), (176, 8, .4)), tilt=1.2), [('fire_small', -1, 2600, 1.2)], 0),
  'room_night': (-33, ROOM, [('night', -9, 5200, .5)], -13),
  'stable': (-30, dict(tilt=1.1), [('stable.sm-sfx.2', -2, 5200, .8), ('stable.medium.8', -10, 1500, 1.4)], 0),
