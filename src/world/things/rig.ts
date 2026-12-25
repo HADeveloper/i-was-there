@@ -72,7 +72,7 @@ function patch(m: THREE.Material, tex: { value: THREE.Texture }, wool: number, c
 export interface Shape { rest: THREE.Vector3[]; tips: Record<string, THREE.Vector3>; belly: number; geos: THREE.BufferGeometry[] }
 /** Reads the files that tools/world/things/pack.mjs has squeezed. */
 export const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const MAX = 64, LAYERS = 12, LAYS = [12, 8, 6, 5, 3];
+const MAX = 64, LAYERS = 12; export const LAYS = [9, 6, 4, 3, 2];
 export class Herd {
   group = new THREE.Group(); shape!: Shape; tex: THREE.DataTexture; data = new Float32Array(NB * 3 * 4 * MAX); meshes: THREE.InstancedMesh[] = []; private rows: THREE.InstancedBufferAttribute[] = []; private fur: THREE.InstancedMesh | null = null; private furRow!: THREE.InstancedBufferAttribute; private furLay!: THREE.InstancedBufferAttribute; private furN = 0; private n = [0, 0, 0]; private shade: THREE.InstancedMesh | null = null; private shadeRow!: THREE.InstancedBufferAttribute; private shadeN = 0;
   constructor(public kind: string) { this.tex = new THREE.DataTexture(this.data, NB * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
