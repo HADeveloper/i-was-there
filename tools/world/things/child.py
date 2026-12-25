@@ -37,9 +37,13 @@ from arms import arm
 from glb import Glb
 rng = np.random.default_rng(11); lin = lambda c: np.asarray(c, float) ** 2.2; OLD = np.random.default_rng(4).random((40, 40, 40)); FIELD = gaussian_filter(OLD, 1.0, mode="wrap"); FIELD = (FIELD - FIELD.mean()) / FIELD.std()
 def noise(P, size): return map_coordinates(FIELD, (np.asarray(P) / size).T % 40, order=1, mode="wrap")
-# --- how he sits: a little turned to his left, leaning back into her, knees over hers
-HIP = [A(.040, .068, -.098), A(-.036, .068, -.104)]; KNEE = [A(.079, -.006, .068), A(-.004, -.006, .066)]; ANKLE = [A(.090, -.150, .158), A(-.014, -.154, .146)]; TOE = [A(.34, -.42, .86), A(.08, -.46, .88)]
-SHO = [A(.074, .262, -.139), A(-.084, .262, -.133)]; ELB = [A(.112, .186, -.104), A(-.116, .180, -.080)]; WRI = [A(.056, .154, -.006), A(-.104, .176, .012)]; NECK = [A(-.006, .270, -.136), A(-.010, .338, -.124)]; NK = A(-.010, .314, -.126); SPINE = [(A(0, .072, -.100), .058), (A(0, .135, -.098), .061), (A(-.004, .205, -.120), .055), (A(-.006, .245, -.134), .044)]
+# --- how he sits: across her lap with his back against her right arm and breast, thighs level under her left hand, his lower legs over the far side of her knee; only his head comes round to you
+UP = A(0, 1, 0); way = lambda deg: (A(math.sin(math.radians(deg)), 0, math.cos(math.radians(deg))), A(math.cos(math.radians(deg)), 0, -math.sin(math.radians(deg))))      # the way he faces and his left hand's side, turned from hers
+FW, LW = way(62); FS, LS = way(44); PEL = A(-.004, .070, -.102)
+HIP = [PEL + LW * .036, PEL - LW * .036]; KNEE = [HIP[0] + FW * .162 + LW * .006 - UP * .018, HIP[1] + FW * .166 - LW * .008 - UP * .016]; ANKLE = [KNEE[0] + A(.030, -.131, .004), KNEE[1] + A(.050, -.124, .024)]; TOE = [A(.78, -.50, .38), A(.62, -.58, .54)]
+SPINE = [(PEL + UP * .002, .058), (PEL + UP * .058 - FW * .006, .060), (PEL + UP * .118 - FW * .022, .054), (PEL + UP * .152 - FW * .032, .044)]; CH = SPINE[3][0]
+SHO = [CH + LS * .077 + UP * .016, CH - LS * .077 + UP * .016]; ELB = [A(.052, .176, -.146), A(-.060, .164, -.008)]; WRI = [A(.080, .228, -.084), A(.012, .142, .036)]; NK = CH + A(-.004, .066, -.002); NECK = [NK + A(.004, -.044, -.008), NK + A(0, .024, .002)]
+LO, HI = (-.19, -.20, -.27), (.29, .31, .20)
 class Sum:                                                                 # smooth sums of capsules on a grid
     def __init__(s, lo, hi, h): s.lo, s.h = np.array(lo, float), h; s.G = np.stack(np.meshgrid(*[np.arange(a, b, h) for a, b in zip(lo, hi)], indexing="ij"), -1).astype("f4"); s.D = np.full(s.G.shape[:3], 9., "f4")
     def cap(s, a, b, ra, rb): v = (b - a).astype("f4"); q = s.G - a.astype("f4"); t = np.clip((q @ v) / (v @ v + 1e-12), 0, 1); return np.linalg.norm(q - t[..., None] * v, axis=-1) - (ra + (rb - ra) * t)
@@ -64,7 +68,7 @@ w = gaussian_filter((oval & ~own).astype(np.float32), 5)[..., None] * sm(30, 48,
 L0 = gaussian_filter(lab[..., 0] * ok, 14) / (gaussian_filter(ok.astype(np.float32), 14) + 1e-3); lab[..., 0] += (w[..., 0] * np.clip(med[0] - L0, -9, 12) * .6).astype(np.float32); a = np.clip(cv2.cvtColor(lab.astype(np.float32), cv2.COLOR_LAB2RGB), 0, 1); mole = P[50, :2] + [10, 57]; q = np.zeros(a.shape[:2], np.uint8); cv2.circle(q, tuple(int(v) for v in mole), 13, 1, -1); a8 = cv2.inpaint((a * 255).astype(np.uint8), q, 5, cv2.INPAINT_TELEA); a = a8.astype(np.float32) / 255
 brow_ = poly((70, 63, 105, 66, 107, 55, 65, 52, 53, 46), 1.04) | poly((300, 293, 334, 296, 336, 285, 295, 282, 283, 276), 1.04); g_ = np.zeros(a.shape[:2], np.float32); cv2.fillPoly(g_, [np.array([[352, 205], [560, 205], [545, 300], [505, 345], [405, 345], [368, 300]], np.int32)], 1.); g_ = gaussian_filter(g_ * ~brow_, 7)[..., None] * .85; wb = (oval & ~brow_ & ~own).astype(np.float32); calm = np.dstack([gaussian_filter(a[..., k] * wb, 20) for k in range(3)]) / (gaussian_filter(wb, 20)[..., None] + 1e-3); fine = a - np.dstack([gaussian_filter(a[..., k], 3) for k in range(3)]); a = a * (1 - g_) + (calm + fine) * g_      # no frown: a small child who looks and wonders
 MARY = np.median(np.array(dress.shot(f"{R}/art/raw/figures/mary_face.png"))[H.landmarks(dress.shot(f"{R}/art/raw/figures/mary_face.png"))[[50, 280, 205, 425, 101, 330], 1].astype(int), H.landmarks(dress.shot(f"{R}/art/raw/figures/mary_face.png"))[[50, 280, 205, 425, 101, 330], 0].astype(int)] / 255., 0); me = np.median(a[ok], 0); print("skin of his mother", MARY.round(3), "his", me.round(3)); lift_ = (MARY / me) ** .7; a = np.clip(1 - (1 - np.clip(a, 0, 1)) ** 1., 0, 1) * (1 + (lift_ - 1) * sm(.12, .42, a.mean(-1))[..., None]); a8 = (np.clip(a, 0, 1) * 255).astype(np.uint8); portrait = Image.fromarray(a8)
-S = .172 / 704; EY = P[[33, 133, 263, 362], 1].mean(); CX = P[168, 0]; YE = .3860; ZE = -.121                    # metres a pixel; the height of his eyes; where his ears are
+S = .172 / 704; EY = P[[33, 133, 263, 362], 1].mean(); CX = P[168, 0]; YE = NK[1] + .072; ZE = NK[2] + .005                    # metres a pixel; the height of his eyes; where his ears are
 M = np.c_[(P[:, 0] - CX) * S + NK[0], YE - (P[:, 1] - EY) * S, -P[:, 2] * S * 1.16]; M[:, 2] += ZE + .004 - M[[234, 454], 2].mean(); x, y, z = M[:, 0] - NK[0], M[:, 1].copy(), M[:, 2]; ym = M[13, 1]; wide = np.abs(M[454, 0] - M[234, 0]) / 2
 M[:, 0] += x * (.135 * np.exp(-((y - ym - .006) / .023) ** 2) * sm(.35, .8, np.abs(x) / wide) - .10 * np.exp(-(x / .016) ** 2 - ((y - M[4, 1]) / .012) ** 2)); M[:, 2] += .0065 * np.exp(-((np.abs(x) - .030) / .015) ** 2 - ((y - ym - .008) / .016) ** 2) - .0040 * np.exp(-(x / .012) ** 2 - ((y - M[4, 1]) / .012) ** 2); low = y < ym; M[low, 1] = ym + (y[low] - ym) * .86; M[:, 0] += x * .10 * np.exp(-((y - ym + .020) / .013) ** 2) * sm(.12, .4, np.abs(x) / wide)
 for ids, ir in (((33, 133, 159, 145), 468), ((263, 362, 386, 374), 473)): c = M[list(ids)].mean(0); g = np.exp(-(np.linalg.norm((M - c)[:, :2] * [1, 1.5], axis=1) / .021) ** 4)[:, None]; M[:, :2] = M[:, :2] + (M - c)[:, :2] * .12 * g
@@ -119,33 +123,33 @@ HV, HF, HN, HU = map(np.array, (HV, HF, HN, HU))
 
 # --- legs and feet, neck, hands
 def leg(i):
-    k, an, t = KNEE[i], ANKLE[i], nrm(TOE[i]); s = 1 if i == 0 else -1; up = nrm(A(0, 1, .25) - t * (A(0, 1, .25) @ t)); sd = np.cross(up, t) * s; Pp = lambda f_, o, u: an + t * f_ + sd * o + up * u; g = Sum(np.minimum(k, an) - .062, np.maximum(k, an) + A(.075, .05, .13), .0017); dn = nrm(an - k); back = nrm(A(0, -.2, -1) - dn * (A(0, -.2, -1) @ dn))
+    k, an, t = KNEE[i], ANKLE[i], nrm(TOE[i]); s = 1 if i == 0 else -1; up = nrm((UP + FW * .25) - t * ((UP + FW * .25) @ t)); sd = np.cross(up, t) * s; Pp = lambda f_, o, u: an + t * f_ + sd * o + up * u; g = Sum(np.minimum(k, an) - .062, np.maximum(k, an) + A(.075, .05, .13), .0017); dn = nrm(an - k); back = nrm((-FW - UP * .2) - dn * ((-FW - UP * .2) @ dn))
     g.add(k - dn * .03, k + dn * .02, .0365, .0345, .01); g.add(k + dn * .03 + back * .006, k + dn * .075 + back * .009, .0325, .0320, .015); g.add(k + dn * .075 + back * .008, an - dn * .012, .0300, .0205, .018); g.add(an - dn * .012, an + dn * .004, .0205, .0205, .008)
     heel = Pp(-.020, 0, -.022); g.add(an, heel, .0190, .0170, .012); g.add(heel, Pp(.040, .002, -.026), .0165, .0150, .012); g.add(an + t * .004, Pp(.046, -.004, -.018), .0190, .0140, .014); g.add(heel, Pp(.040, .013, -.029), .0140, .0125, .010); g.add(Pp(.040, .012, -.027), Pp(.046, -.013, -.026), .0125, .0135, .010)
     for j, (o, f_, r_) in enumerate(((-.0140, .069, .0086), (-.0035, .069, .0064), (.0050, .066, .0060), (.0128, .062, .0056), (.0198, .056, .0053))): toe = Sum.smin(g.cap(Pp(.046, o * .92, -.026), Pp(f_ - .006, o, -.027), r_ * 1.05, r_ * .95), g.cap(Pp(f_ - .006, o, -.027), Pp(f_, o, -.0285), r_ * .98, r_), .002); g.D = g.smin(g.D, toe, .0028)
     V, F, N = g.skin(); q = V - an; tp = sm(.050, .070, q @ t); sole = sm(-.030, -.040, q @ up) * sm(-.03, 0., q @ t); ao = np.ones(len(V))
     for e, k_ in ((.004, .35), (.010, .35)): ao -= k_ * np.clip(1 - g.at(V + N * e) / e, 0, 1)
     cr = np.exp(-((q @ up - .010) / .0030) ** 2) * (q @ t > -.01) * .16 + np.exp(-(((V - k) @ dn - .060) / .0025) ** 2) * .0; c_ = lin(SKIN)[None] * (1 + .05 * noise(V, .007) - cr)[:, None]; c_ = c_ * (1 - .5 * np.maximum(tp * .8, sole * .7))[:, None] + lin(A(.80, .52, .41)) * (.5 * np.maximum(tp * .8, sole * .7))[:, None]; c_ *= (.45 + .55 * np.clip(ao, 0, 1))[:, None] ** A(.8, 1.1, 1.2)
-    dust = sm(-.012, -.036, q @ up) * (.25 + .15 * noise(V, .008)); c_ = c_ * (1 - np.clip(dust, 0, .5)[:, None]) + A(.16, .10, .06) * np.clip(dust, 0, .5)[:, None]; on = (V - k) @ dn > .028; V, F, N, c_ = keep(V, F, on, N, c_); return light(V, F, 2600, N, c_)
-def nape(): g = Sum((-.075, .225, -.20), (.065, .375, -.07), .0022); g.add(NECK[0], NECK[1], .0315, .0300); [g.add(NECK[0] + A(0, -.012, 0), s_ * .75 + NECK[0] * .25, .026, .020, .02) for s_ in SHO]; V, F, N = g.skin(); V, F, N = keep(V, F, V[:, 1] < .348, N); return light(V, F, 900, N, lin(SKIN)[None] * (1 + .04 * noise(V, .007) - .35 * sm(.302, .335, V[:, 1]))[:, None])
-def fist(i, palm, fdir, curl, spread): V, F, N, _, _, _ = arm(wrist=WRI[i], elbow=ELB[i], palm=palm, fdir=fdir, thumb=-1 if i == 0 else 1, curl=curl, spread=spread, scale=.60, sleeve=False, tris=1900); d = nrm(ELB[i] - WRI[i]); t = nrm(A(*fdir)); q = V - WRI[i]; tp = sm(.055, .085, q @ t); c_ = lin(SKIN)[None] * (1 + .05 * noise(V, .006))[:, None]; c_ = c_ * (1 - .35 * tp)[:, None] + lin(A(.80, .53, .42)) * (.35 * tp)[:, None]; return keep(V, F, q @ d < .055, N, c_)
-skin = [leg(0), leg(1), nape(), fist(0, (.1, -1, .1), (-.62, -.48, .62), [.45, .50, .56, .65], .35), fist(1, (.25, -1, -.25), (-.20, -.30, .93), [.50, .55, .55, .60], .5)]; print("skin parts", [len(q[1]) for q in skin])
+    dust = sm(-.012, -.036, q @ up) * (.25 + .15 * noise(V, .008)); c_ = c_ * (1 - np.clip(dust, 0, .5)[:, None]) + A(.16, .10, .06) * np.clip(dust, 0, .5)[:, None]; on = (V - k) @ dn > .098; V, F, N, c_ = keep(V, F, on, N, c_); return light(V, F, 2600, N, c_)
+def nape(): g = Sum(NK - A(.075, .085, .085), NK + A(.075, .060, .070), .0022); g.add(NECK[0], NECK[1], .0315, .0300); [g.add(NECK[0] + A(0, -.012, 0), s_ * .75 + NECK[0] * .25, .026, .020, .02) for s_ in SHO]; V, F, N = g.skin(); V, F, N = keep(V, F, V[:, 1] < NK[1] + .034, N); return light(V, F, 900, N, lin(SKIN)[None] * (1 + .04 * noise(V, .007) - .35 * sm(NK[1] - .012, NK[1] + .021, V[:, 1]))[:, None])
+def fist(i, palm, fdir, curl, spread): V, F, N, _, _, _ = arm(wrist=WRI[i], elbow=ELB[i], palm=palm, fdir=fdir, thumb=-1 if i == 0 else 1, curl=curl, spread=spread, scale=.60, sleeve=False, tris=1900); d = nrm(ELB[i] - WRI[i]); t = nrm(A(*fdir)); q = V - WRI[i]; tp = sm(.055, .085, q @ t); c_ = lin(SKIN)[None] * (1 + .05 * noise(V, .006))[:, None]; c_ = c_ * (1 - .35 * tp)[:, None] + lin(A(.80, .53, .42)) * (.35 * tp)[:, None]; c_ = c_ * (A(.66, .70, .74) if i == 0 else 1); return keep(V, F, q @ d < .055, N, c_)      # his left hand lies in the shade of her arm
+skin = [leg(0), leg(1), nape(), fist(0, (.10, -1, .15), (.80, -.34, .50), [.45, .50, .56, .65], .35), fist(1, (.0, -1, .1), (.86, -.34, .30), [.50, .55, .55, .60], .5)]; print("skin parts", [len(q[1]) for q in skin])
 
 # --- the tunic
 LAP = np.load(f"{TMP}/mary.npz") if os.path.exists(f"{TMP}/mary.npz") else None; TV_ = f"{TMP}/child_tunic.npz"
 def lapfield():                                                            # her knees and skirt as one soft surface to lie on, a little below the real one
-    xs, zs = np.linspace(-.24, .24, 49), np.linspace(-.20, .30, 51); m = trimesh.Trimesh(LAP["V"], LAP["F"], process=False); gx, gz = np.meshgrid(xs, zs, indexing="ij"); o = np.c_[gx.ravel(), np.full(gx.size, .05), gz.ravel()]; p, ir, _ = m.ray.intersects_location(o, np.tile([0, -1., 0], (len(o), 1)), multiple_hits=True); Y = np.full(gx.size, -.5); np.maximum.at(Y, ir, p[:, 1]); Y = Y.reshape(gx.shape); Y = gaussian_filter(np.minimum(Y, .035), 1.3) - .010; V = np.c_[gx.ravel(), Y.ravel(), gz.ravel()]; n = len(zs); i, j = np.meshgrid(np.arange(len(xs) - 1), np.arange(n - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); q = lambda i, j: i * n + j; return V, np.vstack([np.c_[q(i, j), q(i, j + 1), q(i + 1, j + 1)], np.c_[q(i, j), q(i + 1, j + 1), q(i + 1, j)]])
+    xs, zs = np.linspace(-.24, .34, 59), np.linspace(-.24, .26, 51); m = trimesh.Trimesh(LAP["V"], LAP["F"], process=False); gx, gz = np.meshgrid(xs, zs, indexing="ij"); o = np.c_[gx.ravel(), np.full(gx.size, .05), gz.ravel()]; p, ir, _ = m.ray.intersects_location(o, np.tile([0, -1., 0], (len(o), 1)), multiple_hits=True); Y = np.full(gx.size, -.5); np.maximum.at(Y, ir, p[:, 1]); Y = Y.reshape(gx.shape); Y = gaussian_filter(np.minimum(Y, .035), 1.3) - .010; V = np.c_[gx.ravel(), Y.ravel(), gz.ravel()]; n = len(zs); i, j = np.meshgrid(np.arange(len(xs) - 1), np.arange(n - 1), indexing="ij"); i, j = i.ravel(), j.ravel(); q = lambda i, j: i * n + j; return V, np.vstack([np.c_[q(i, j), q(i, j + 1), q(i + 1, j + 1)], np.c_[q(i, j), q(i + 1, j + 1), q(i + 1, j)]])
 def tunic():
-    g = Sum((-.19, -.24, -.23), (.19, .33, .24), .005)
+    g = Sum(LO, HI, .005)
     for (p, r_), (q, r2) in zip(SPINE, SPINE[1:]): g.add(p, q, r_, r2, .02)
     for i in (0, 1): g.add(HIP[i], KNEE[i], .043, .037, .02); g.add(KNEE[i], ANKLE[i], .035, .022, .012); g.add(SPINE[3][0], SHO[i], .036, .028, .02); g.add(SHO[i], ELB[i], .027, .022, .012); g.add(ELB[i], WRI[i], .021, .016, .010)
-    g.add(*NECK, .031, .030, .01); BV, BF, _ = g.skin(); t = Sum((-.19, -.24, -.23), (.19, .34, .26), .0062)
+    g.add(*NECK, .031, .030, .01); BV, BF, _ = g.skin(); t = Sum(LO, HI, .0062)
     for (p, r_), (q, r2) in zip(SPINE, SPINE[1:]): t.add(p, q, r_ + .010, r2 + .011, .02)
     for i in (0, 1): t.add(SPINE[3][0], SHO[i], .044, .036, .02)
-    sk = Sum((-.19, -.24, -.23), (.19, .34, .26), .0062)
-    for i in (0, 1): sk.add(HIP[i], KNEE[i], .056, .053, .03); sk.add(KNEE[i], ANKLE[i] + A(0, 0, .004), .051, .046, .03)
+    sk = Sum(LO, HI, .0062)
+    for i in (0, 1): sk.add(HIP[i], KNEE[i], .056, .053, .03); sk.add(KNEE[i], ANKLE[i] + FW * .004, .051, .046, .03)
     for u in (.3, .5, .7): sk.add(HIP[0] * (1 - u) + HIP[1] * u, KNEE[0] * (1 - u) + KNEE[1] * u, .055, .050, .03); sk.add(KNEE[0] * (1 - u) + KNEE[1] * u, ANKLE[0] * (1 - u) + ANKLE[1] * u, .049, .044, .03)
-    t.D = t.smin(t.D, sk.D, .03); sl = Sum((-.19, -.24, -.23), (.19, .34, .26), .0062)
+    t.D = t.smin(t.D, sk.D, .03); sl = Sum(LO, HI, .0062)
     for i in (0, 1): e = WRI[i] + nrm(WRI[i] - ELB[i]) * .03; sl.add(SHO[i], ELB[i], .036, .033, .012); sl.add(ELB[i], e, .033, .030, .010)
     tb = t.D; t.D = t.smin(t.D, sl.D, .008); GV, GF, _ = t.skin()
     def web(V, F): e = trimesh.Trimesh(V, F, process=False).edges_unique; m = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(V),) * 2).tocsr(); return diags(1 / np.maximum(1, np.asarray(m.sum(1)).ravel())) @ m
@@ -153,20 +157,20 @@ def tunic():
     for _ in range(12):                                                    # even triangles, still on the shell
         GV = m_ @ GV
         for _ in range(2): n_ = nrm(np.stack([t.at(GV + e * t.h) - t.at(GV - e * t.h) for e in np.eye(3)], 1)); GV = GV - n_ * np.clip(t.at(GV), -.004, .004)[:, None]
-    dn = nrm(sum(ANKLE) - sum(KNEE)); hem = sum(ANKLE) / 2 + dn * .002; off = (np.hypot(GV[:, 0] - NECK[0][0], (GV[:, 2] - NECK[0][2] - .006) / 1.05) < .037) & (GV[:, 1] > .262)
+    dn = nrm(sum(ANKLE) - sum(KNEE)); hem = sum(ANKLE) / 2 + dn * .002; off = (np.hypot(GV[:, 0] - NECK[0][0], (GV[:, 2] - NECK[0][2] - .006) / 1.05) < .037) & (GV[:, 1] > NECK[0][1] - .008)
     off |= ((GV - hem) @ dn > .006 * np.sin(GV[:, 0] * 50 + 1)) & (GV[:, 1] < -.03)
     for i in (0, 1): d = nrm(WRI[i] - ELB[i]); q = GV - (WRI[i] - d * .004); al = q @ d; off |= (al > 0) & (np.linalg.norm(q - al[:, None] * d, axis=1) < .046) & (t.at(GV, sl.D) < t.at(GV, tb))
     GV, GF = keep(GV, GF, ~off); lab_ = trimesh.graph.connected_component_labels(trimesh.Trimesh(GV, GF, process=False).edges_unique, node_count=len(GV)); GV, GF = keep(GV, GF, lab_ == np.bincount(lab_).argmax())
     # the real cloth is wider than that round body, sleeves and skirt
-    W = GV.copy(); y = GV[:, 1]; bd = sm(-.0, .05, y) * sm(.275, .22, y); c = np.c_[np.interp(y, [.07, .25], [0, -.006]), y, np.interp(y, [.07, .14, .25], [-.10, -.098, -.134])]; arm_ = np.zeros(len(GV))
+    W = GV.copy(); y = GV[:, 1]; bd = sm(-.0, .05, y) * sm(NECK[0][1] + .005, NECK[0][1] - .05, y); ys = [p[1] for p, _ in SPINE]; c = np.c_[np.interp(y, ys, [p[0] for p, _ in SPINE]), y, np.interp(y, ys, [p[2] for p, _ in SPINE])]; arm_ = np.zeros(len(GV))
     for i in (0, 1):
-        for p, q in ((SHO[i], ELB[i]), (ELB[i], WRI[i])): v = q - p; t_ = np.clip((GV - p) @ v / (v @ v), 0, 1.35); ax_ = p + t_[:, None] * v; near = np.linalg.norm(GV - ax_, axis=1) < .046; near &= np.abs(GV[:, 0]) > (.055 if i == 1 else .050); W[near] = ax_[near] + (GV - ax_)[near] * 1.22 + v * .06 * t_[near][:, None]; arm_[near] = 1
-    m = (arm_ < .5)[:, None]; W = np.where(m, c + (W - c) * (1 + .13 * bd)[:, None], W); fw = sm(-.10, -.02, GV[:, 2]) * (arm_ < .5) * (y < .13); mid = (KNEE[0][0] + KNEE[1][0]) / 2 * sm(-.1, .06, GV[:, 2]); W[:, 0] = np.where(arm_ < .5, mid + (W[:, 0] - mid) * (1 + .30 * fw), W[:, 0]); W[:, 1] = np.where((arm_ < .5) & (y < .06), y - .10 * np.maximum(0, .02 - y), W[:, 1])
+        for p, q in ((SHO[i], ELB[i]), (ELB[i], WRI[i])): v = q - p; t_ = np.clip((GV - p) @ v / (v @ v), 0, 1.35); ax_ = p + t_[:, None] * v; near = np.linalg.norm(GV - ax_, axis=1) < .046; near &= t.at(GV, sl.D) < t.at(GV, tb) + .004; W[near] = ax_[near] + (GV - ax_)[near] * 1.22 + v * .06 * t_[near][:, None]; arm_[near] = 1
+    m = (arm_ < .5)[:, None]; W = np.where(m, c + (W - c) * (1 + .13 * bd)[:, None], W); fw = sm(.0, .08, (GV - PEL) @ FW) * (arm_ < .5) * (y < PEL[1] + .062); wide_ = (GV - (KNEE[0] + KNEE[1]) / 2) @ LW; W = W + LW[None] * (wide_ * .30 * fw)[:, None]; W[:, 1] = np.where((arm_ < .5) & (y < .06), y - .10 * np.maximum(0, .02 - y), W[:, 1])
     dW, m_ = W - GV, web(GV, GF)
     for _ in range(25): dW = m_ @ dW
     W = GV + dW; cuff = np.zeros(len(GV))
     for i in (0, 1): d = nrm(WRI[i] - ELB[i]); q = GV - (WRI[i] - d * .004); al = q @ d; cuff = np.maximum(cuff, sm(-.016, -.004, al) * (np.linalg.norm(q - al[:, None] * d, axis=1) < .046) * (t.at(GV, sl.D) < t.at(GV, tb)))
-    pin = np.clip((y - .268) / .010, 0, 1) * (np.hypot(GV[:, 0] - NECK[0][0], GV[:, 2] - NECK[0][2]) < .052); pin = np.maximum(pin, cuff * .9); LV, LF = lapfield(); GV = GV + 0; print('tunic starts with', len(GV)); np.savez(f"{TMP}/child_in.npz", BV=BV, BF=BF, LV=LV, LF=LF, GV=GV, GF=GF, GR=W, pin=pin)
+    pin = np.clip((y - NECK[0][1] + .002) / .010, 0, 1) * (np.hypot(GV[:, 0] - NECK[0][0], GV[:, 2] - NECK[0][2]) < .052); pin = np.maximum(pin, cuff * .9); LV, LF = lapfield(); GV = GV + 0; print('tunic starts with', len(GV)); np.savez(f"{TMP}/child_in.npz", BV=BV, BF=BF, LV=LV, LF=LF, GV=GV, GF=GF, GR=W, pin=pin)
     subprocess.run(["blender", "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", f"{TMP}/child_in.npz", f"{TMP}/child_out.npy"], check=True, stdout=subprocess.DEVNULL); V = np.load(f"{TMP}/child_out.npy"); np.savez(TV_, V=V, F=GF, G=GV)
 if "--cloth" in sys.argv: tunic(); sys.exit()
 if "--keep" not in sys.argv: tunic()

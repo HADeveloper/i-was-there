@@ -27,7 +27,7 @@ function child(o: THREE.Object3D) {
   body.onBeforeRender = (_r, _s, cam) => {
     const now = performance.now() / 1000, dt = last ? Math.min(.1, now - last) : 0; if (last && dt < .004) return; last = now; next -= dt; if (next < 0) { away = away ? 0 : (Math.random() - .5) * 1.1; next = away ? .9 + Math.random() : 5 + Math.random() * 5; }
     if ((wink -= dt) < 0) { shut = 1; wink = Math.random() < .15 ? .3 : 2.2 + Math.random() * 3.5; } shut = Math.max(0, shut - dt * 5.5);
-    o.worldToLocal(at.copy(cam.getWorldPosition(v))).sub(head.position); const Y = C(Math.atan2(at.x, at.z) + away, -.95, .95), P = C(-Math.atan2(at.y - .075, Math.hypot(at.x, at.z)) + (away ? .16 : 0), -.5, .4), k = 1 - Math.exp(-dt * 2.4), q = 1 - Math.exp(-dt * 14);
+    o.worldToLocal(at.copy(cam.getWorldPosition(v))).sub(head.position); const Y = C(Math.atan2(at.x, at.z) + away, -.5, 1.25), P = C(-Math.atan2(at.y - .075, Math.hypot(at.x, at.z)) + (away ? .16 : 0), -.5, .4), k = 1 - Math.exp(-dt * 2.4), q = 1 - Math.exp(-dt * 14);
     yaw += (Y * .74 - yaw) * k; pitch += (P * .7 - pitch) * k; ey += (C(Y - yaw, -.42, .42) - ey) * q; ep += (C(P - pitch, -.25, .3) - ep) * q; const b = Math.sin(now * 1.9); head.rotation.set(pitch + b * .006, yaw, .05 + Math.sin(now * .37) * .03, 'YXZ'); o.scale.set(1 + b * .0022, 1 + b * .0012, 1 + b * .0035); drive.set({ jaw: 0, round: 0, wide: 0, blink: Math.sin(Math.min(1, shut) * Math.PI), smile: .22 + .18 * Math.sin(now * .23), brow: away ? .25 : 0, gx: ey, gy: ep });
   };
   return o;
@@ -65,9 +65,11 @@ export async function createThings(ctx: Ctx, land: Land): Promise<Things> {
     for (const k of lie > .5 ? [1.9, 1.35] : [2.3]) { if (patch.count >= PATCH) return; pp.set(p.x, H(p.x, p.z) + .012, p.z); ps.set(wide * k * (1.35 + lie * .9), 1, len * k * (1.15 + lie * .1)); patch.setMatrixAt(patch.count++, pm.compose(pp, pq, ps)); } };
   const eye = new THREE.Vector3(), feet = new THREE.Vector3(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), W = new THREE.Matrix4(), lit = new THREE.Color(), LAMPLIT: Partial<Record<Kind, THREE.Color>> = { ox: new THREE.Color(.58, .66, .50), donkey: new THREE.Color(.26, .247, .192) }; let frame = 0;
   const flee = (b: Beast, from: THREE.Vector3, far: number, speed: number, home?: { at: [number, number]; r: number }) => { const p = b.group.position, a0 = Math.atan2(p.x - from.x, p.z - from.z); for (let i = 0; i < 9; i++) { const a = a0 + R(-1, 1) * (.35 + i * .2), x = p.x + Math.sin(a) * far, z = p.z + Math.cos(a) * far; if (!clear(x, z, .5) || home && Math.hypot(x - home.at[0], z - home.at[1]) > home.r * 1.35 + 1 || all.some(o => o !== b && Math.hypot(o.group.position.x - x, o.group.position.z - z) < .75)) continue; void b.walkTo([[x, z]], speed); return true; } return false; };
+  // single sheep are looked at one after another, so no two in a row are alike: size, then the shade of the wool
+  const LOOKS = [[1.02, .98, .93, .83], [.88, .80, .76, .69], [1.12, .90, .82, .67], [.95, .27, .20, .15], [1.07, .70, .67, .61], [.84, 1.04, 1, .93], [1, .60, .50, .39]]; let nth = 0;
   const things: Things = {
     group, ids: [...props.keys()],
-    animal(kind, at, yaw) { const k = (N[kind as Kind] ? kind : 'sheep') as Kind, b = add(k, at[0], at[1], yaw + Math.PI); b.settle('stand'); group.add(b.group); return face(b); },
+    animal(kind, at, yaw) { const k = (N[kind as Kind] ? kind : 'sheep') as Kind, b = add(k, at[0], at[1], yaw + Math.PI); if (k === 'sheep') { const [z, r, g, l] = LOOKS[nth++ % LOOKS.length], q = R(.96, 1.04); b.size = z * R(.98, 1.02); b.group.scale.setScalar(b.size); b.tint.setRGB(r * q, g * q, l * q); } b.settle('stand'); group.add(b.group); return face(b); },
     flock(at, n, radius) {
       const list: Beast[] = []; for (let i = 0; i < n; i++) {
         let x = at[0], z = at[1]; for (let t = 0; t < 60; t++) { const a = R(0, 6.28), r = radius * Math.sqrt(Math.random()) * (1 + t * .01); x = at[0] + Math.sin(a) * r; z = at[1] + Math.cos(a) * r; if (clear(x, z, .55) && !all.some(o => Math.hypot(o.group.position.x - x, o.group.position.z - z) < 1.12 - t * .006)) break; }
