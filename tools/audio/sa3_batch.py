@@ -6,7 +6,7 @@ jobs.json: [{"out","prompt","seconds","seed","dit"?="medium","steps"?=8,"init"?,
 Finished outs are skipped, so an interrupted or over-budget run just gets run again. Exit 3 = work remains.
 """
 import json, os, sys, time, math, pathlib, contextlib, io
-SA3 = os.environ.get('SA3', '../i-was-there-tools/stable-audio-3/optimized/mlx')
+SA3 = os.environ.get('SA3', os.path.abspath(f'{__file__}/../../../../i-was-there-tools/stable-audio-3/optimized/mlx'))
 sys.path[:0] = [SA3 + '/scripts', SA3]
 import numpy as np, mlx.core as mx
 import sa3_mlx as S

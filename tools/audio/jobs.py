@@ -2,7 +2,7 @@
 import json, os, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ids, spec
-RAW = os.environ.get('IWT_RAW', '../i-was-there-tools/audio-raw')
+RAW = os.environ.get('IWT_RAW', os.path.abspath(f'{__file__}/../../../../i-was-there-tools/audio-raw'))
 only = set(sys.argv[1:]) - {'+'}; w = ids.walk(); jobs = []
 story = {}
 for k in w:

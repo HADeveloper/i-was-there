@@ -5,7 +5,7 @@
 import os, sys, zlib
 import numpy as np, scipy.signal as sg, soundfile as sf
 SR = 44100; TAU = 2 * np.pi
-RAW = os.environ.get('IWT_RAW', '../i-was-there-tools/audio-raw')
+RAW = os.environ.get('IWT_RAW', os.path.abspath(f'{__file__}/../../../../i-was-there-tools/audio-raw'))
 rng = lambda s: np.random.default_rng(zlib.crc32(str(s).encode()))
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 

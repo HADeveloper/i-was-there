@@ -40,7 +40,7 @@ if __name__ == "__main__" and "bpy" not in sys.modules:
 import bpy, bmesh
 from mathutils import Vector, noise
 src = open(f"{HERE}/close.py").read(); exec(compile(src[src.index("R = os.path"):src.index("# --- a flat round barley loaf")].replace("os.path.abspath(__file__)", "os.path.abspath(HERE + '/close.py')"), "close.py", "exec")); src2 = src[src.index("def tube("):src.index("def chest(")]; exec(src2); three = lambda o: (lambda v: np.c_[v[:, 0], v[:, 2], -v[:, 1]])(np.array([q.co[:] for q in o.data.vertices])); fb = lambda p, s, o=4: np.array([noise.fractal(Vector(q) * s, 1, 2, o) for q in p])
-if "--keep" not in sys.argv: subprocess.run([os.environ.get("GROW_PY") or os.path.expanduser("../i-was-there-tools/people/.venv/bin/python"), f"{HERE}/staff.py"], check=True, env={k: v for k, v in {**os.environ, "HAND_NPZ": NPZ}.items() if not k.startswith("PYTHON")})      # any python with numpy, scipy and scikit-image
+if "--keep" not in sys.argv: subprocess.run([os.environ.get("GROW_PY") or os.path.abspath(f"{__file__}/../../../../../i-was-there-tools/people/.venv/bin/python"), f"{HERE}/staff.py"], check=True, env={k: v for k, v in {**os.environ, "HAND_NPZ": NPZ}.items() if not k.startswith("PYTHON")})      # any python with numpy, scipy and scikit-image
 def attr(o, name, v): a = o.data.attributes.new(name, "FLOAT", "POINT"); a.data.foreach_set("value", np.asarray(v, np.float32))
 def read(s, name): return s.new("ShaderNodeAttribute", attribute_name=name).outputs["Fac"]
 def over(low, high, s, size, look, reach=.004):                            # the fine shape and its paint, baked on to the light one
