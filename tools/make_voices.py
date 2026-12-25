@@ -7,7 +7,9 @@ import numpy as np, soundfile as sf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser(); ap.add_argument("story"); ap.add_argument("--design", action="store_true"); ap.add_argument("--only", default=""); ap.add_argument("--force", action="store_true"); ap.add_argument("--limit", type=int, default=45); ap.add_argument("--redo", default="")
 a = ap.parse_args()
-S = [s for s in (json.load(open(p)) for p in sorted(glob.glob(f"{ROOT}/content/stories/*.json"))) if s["id"] == a.story][0]; sid = S["id"]
+S = [s for s in (json.load(open(p)) for p in [*sorted(glob.glob(f"{ROOT}/content/stories/*.json")), f"{ROOT}/content/frame.json"]) if s["id"] == a.story][0]; sid = S["id"]
+if "scenes" in S: S["beats"] = [b for c in S["scenes"].values() for b in c["beats"]]   # the people of the library
+OUT = f"{ROOT}/public/frame/v" if sid == "frame" else f"{ROOT}/public/stories/{sid}/v"
 SAMPLE = "I remember that night. The wind had dropped, and nobody said a word. Then, all at once, we heard it. Can you believe that? I still think about it."
 MOODS = {"shout": "shouting loudly, urgent, at the top of the voice", "whisper": "whispering very quietly, tense, breathy", "weep": "close to tears, voice breaking", "joy": "overjoyed, laughing as they speak", "far": "", "afraid": "frightened, breathless"}
 SHARED = {"jesus", "narr", "mary", "joseph"}   # one voice in every story
@@ -44,9 +46,9 @@ for who, mood in dict.fromkeys((w, m if m and MOODS.get(m) else None) for w, _, 
     r = list(load("VoiceDesign").generate_voice_design(text=SAMPLE, language="English", instruct=d)); x = level(trim(np.concatenate([np.asarray(q.audio).reshape(-1) for q in r]), 24000))
     sf.write(p, x, 24000); print(f"voice {who} {mood or ''} {len(x)/24000:.1f}s in {time.time()-t:.0f}s", flush=True)
 
-os.makedirs(f"{ROOT}/public/stories/{sid}/v", exist_ok=True); made = 0
+os.makedirs(OUT, exist_ok=True); made = 0
 for who, text, mood in L:
-    out = f"{ROOT}/public/stories/{sid}/v/{key(who, text, mood)}.mp3"; redo = (a.redo and a.redo in text)
+    out = f"{OUT}/{key(who, text, mood)}.mp3"; redo = (a.redo and a.redo in text)
     if a.only and a.only not in text: continue
     if os.path.exists(out) and not a.force and not redo: continue
     if made >= a.limit: print("limit reached"); sys.exit(3)

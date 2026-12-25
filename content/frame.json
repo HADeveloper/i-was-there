@@ -1,0 +1,323 @@
+{
+  "id": "frame",
+  "note": "The people of the library: what sends you into each book, and what you come home to. All of it is ours, none of it is Scripture. Nobody here explains the lesson. Written to work in any order.",
+  "cast": {
+    "larkin": { "name": "Mrs. Larkin", "voice": "A woman of seventy-four, low warm crackling alto, dry wit, unhurried, always half smiling, a bookbinder who has read everything, close to the microphone" },
+    "toby": { "name": "Toby", "voice": "A boy of ten, bright unbroken voice, quick and cheeky, talks faster than he thinks, warm underneath, close to the microphone" },
+    "june": { "name": "June", "voice": "A girl of thirteen, clear thoughtful voice, careful, a little wry, tries to sound older than she feels, close to the microphone" }
+  },
+  "scenes": {
+    "welcome": { "pic": "bench", "beats": [
+      { "t": "say", "who": "larkin", "text": "Mind the ladder. Oh, it's you! Good. Hold this." },
+      { "t": "say", "who": "toby", "text": "That's glue. Don't hold that." },
+      { "t": "say", "who": "june", "text": "I'm June. That's Toby. He talks." },
+      { "t": "say", "who": "toby", "text": "I do other things." },
+      { "t": "say", "who": "larkin", "text": "This was their grandfather's library. I mend the books. He used to say there are two ways to know a story. You can be told it." },
+      { "t": "say", "who": "toby", "text": "And the other way?" },
+      { "t": "say", "who": "larkin", "text": "Put your hand on the page, and find out." },
+      { "t": "say", "who": "june", "text": "You can't change anything in there. I've tried." },
+      { "t": "say", "who": "larkin", "text": "No. But you do get to be there. Go on, pick one. I'll keep the kettle warm." }
+    ] },
+
+    "jericho.before": { "pic": "lunch", "beats": [
+      { "t": "say", "who": "toby", "text": "Marnie Voss asked to sit with me at lunch." },
+      { "t": "say", "who": "june", "text": "Marnie Voss steals. Everybody knows that." },
+      { "t": "say", "who": "toby", "text": "She stole one thing. In third grade." },
+      { "t": "say", "who": "june", "text": "And now she's the girl who steals." },
+      { "t": "say", "who": "larkin", "text": "What did you tell her, Toby?" },
+      { "t": "say", "who": "toby", "text": "I said the seat was taken. It had my bag on it." },
+      { "t": "say", "who": "larkin", "text": "Hm. There's a woman in this one. The whole city had a word for her." },
+      { "t": "say", "who": "june", "text": "What word?" },
+      { "t": "say", "who": "larkin", "text": "Never mind the word. Go and meet her. You'll be her little sister, so you'll know her by her name." }
+    ] },
+    "jericho.after": { "pic": "lunch", "beats": [
+      { "t": "say", "who": "larkin", "text": "Well? Who did you meet?" },
+      { "t": "choice", "options": [
+        { "text": "“Rahab.”", "beats": [ { "t": "say", "who": "toby", "text": "Not the word?" }, { "t": "say", "who": "larkin", "text": "No. Not the word." } ] },
+        { "text": "“Somebody brave.”", "beats": [ { "t": "say", "who": "larkin", "text": "That isn't what the neighbors called her." } ] }
+      ] },
+      { "t": "say", "who": "june", "text": "The whole city fell down. And they came back for her." },
+      { "t": "say", "who": "toby", "text": "There's egg on my bag." },
+      { "t": "say", "who": "june", "text": "What?" },
+      { "t": "say", "who": "toby", "text": "I'm moving it. My bag. Tomorrow. I'm just saying there's egg on it, so I should wipe the seat." },
+      { "t": "say", "who": "june", "text": "Take the good cookies. Don't make a speech about it." },
+      { "t": "say", "who": "toby", "text": "I never make speeches." }
+    ] },
+
+    "gideon.before": { "pic": "chairs", "beats": [
+      { "t": "say", "who": "june", "text": "I can't do it. I counted. There are two hundred and twelve chairs in that hall." },
+      { "t": "say", "who": "toby", "text": "She has to read her essay out loud. Friday." },
+      { "t": "say", "who": "june", "text": "My knees make a noise, Toby. An actual noise." },
+      { "t": "say", "who": "larkin", "text": "Who knows you're frightened?" },
+      { "t": "say", "who": "june", "text": "Nobody! Why would I tell anybody?" },
+      { "t": "say", "who": "larkin", "text": "I only ask because there's a captain in this one who was. And he was told what to do about it." },
+      { "t": "say", "who": "toby", "text": "Get a bigger army?" },
+      { "t": "say", "who": "larkin", "text": "The other way, as it happens. Go and see. You'll be the one who carries his cloak." }
+    ] },
+    "gideon.after": { "pic": "chairs", "beats": [
+      { "t": "say", "who": "june", "text": "So did he stop being afraid?" },
+      { "t": "choice", "options": [
+        { "text": "“He took somebody with him.”", "beats": [ { "t": "say", "who": "june", "text": "That's all? He took somebody?" } ] },
+        { "text": "“Not at first. He went anyway.”", "beats": [ { "t": "say", "who": "june", "text": "He went anyway. Down there. In the dark." } ] }
+      ] },
+      { "t": "say", "who": "larkin", "text": "What I've always liked is that he wasn't scolded for it." },
+      { "t": "say", "who": "toby", "text": "I could carry your cloak." },
+      { "t": "say", "who": "june", "text": "I don't have a cloak." },
+      { "t": "say", "who": "toby", "text": "Your coat, then. I'll sit in the front row and hold your coat. And if your knees make a noise, I'll cough." },
+      { "t": "wait", "s": 0.8 },
+      { "t": "say", "who": "june", "text": "Cough loudly." }
+    ] },
+
+    "elah.before": { "pic": "bottles", "beats": [
+      { "t": "say", "who": "toby", "text": "I made the team!" },
+      { "t": "say", "who": "june", "text": "He carries the water bottles." },
+      { "t": "say", "who": "toby", "text": "I'm in charge of the water bottles. There's a list. Nobody knows my name, though. The coach calls me Water." },
+      { "t": "say", "who": "larkin", "text": "One look at you, and they wrote down Water." },
+      { "t": "say", "who": "toby", "text": "Yes! And they let this new kid play, and he's tiny! He shouldn't even be out there." },
+      { "t": "say", "who": "larkin", "text": "You've had a good look at him, then." },
+      { "t": "wait", "s": 0.6 },
+      { "t": "say", "who": "toby", "text": "That's different." },
+      { "t": "say", "who": "larkin", "text": "This one's about a man with a list. You'll be him. Count carefully." }
+    ] },
+    "elah.after": { "pic": "bottles", "beats": [
+      { "t": "say", "who": "larkin", "text": "Well? What did you miss, with your list?" },
+      { "t": "choice", "options": [
+        { "text": "“I had David down as bread and cheese.”", "beats": [ { "t": "say", "who": "toby", "text": "Ha! Bread and cheese. Oh." } ] },
+        { "text": "“I was looking at the giant.”", "beats": [ { "t": "say", "who": "larkin", "text": "People usually are." } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "His name's Samir. The tiny kid. I know because it's on the list. I just never said it." },
+      { "t": "say", "who": "june", "text": "Does Samir know your name?" },
+      { "t": "say", "who": "toby", "text": "He thinks I'm Water." },
+      { "t": "say", "who": "larkin", "text": "Then start there." }
+    ] },
+
+    "carmel.before": { "pic": "mailbox", "beats": [
+      { "t": "say", "who": "toby", "text": "Nothing. I looked twice." },
+      { "t": "say", "who": "june", "text": "He means the mail. Dad's waiting to hear about a job." },
+      { "t": "say", "who": "toby", "text": "We've prayed for it every night since August. It's like calling somebody who's moved away." },
+      { "t": "say", "who": "june", "text": "Toby!" },
+      { "t": "say", "who": "larkin", "text": "Let him say it, June. It's better out loud." },
+      { "t": "say", "who": "toby", "text": "So what am I supposed to do? Just keep looking?" },
+      { "t": "say", "who": "larkin", "text": "There's a servant in this one who was sent to look at an empty sky." },
+      { "t": "say", "who": "june", "text": "How many times?" },
+      { "t": "say", "who": "larkin", "text": "Go and count." }
+    ] },
+    "carmel.after": { "pic": "mailbox", "beats": [
+      { "t": "say", "who": "toby", "text": "How many times?" },
+      { "t": "choice", "options": [
+        { "text": "“Seven.”", "beats": [ { "t": "say", "who": "toby", "text": "And the first six?" }, { "t": "say", "who": "larkin", "text": "Nothing. Not a thing." } ] },
+        { "text": "“Six times there was nothing there.”", "beats": [ { "t": "say", "who": "toby", "text": "Six! I'd have quit at two." } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "So if I look seven times, we get the job." },
+      { "t": "say", "who": "larkin", "text": "No. It doesn't work like that, and I won't tell you it does. I've asked for things and not been given them." },
+      { "t": "say", "who": "toby", "text": "Then why do you keep asking?" },
+      { "t": "say", "who": "larkin", "text": "Because of who I'm talking to." },
+      { "t": "wait", "s": 1.0 },
+      { "t": "sfx", "id": "door" },
+      { "t": "say", "who": "june", "text": "Toby? Where are you going?" },
+      { "t": "say", "who": "toby", "text": "Just to look." }
+    ] },
+
+    "jonah.before": { "pic": "window", "beats": [
+      { "t": "say", "who": "larkin", "text": "Somebody has put a baseball through my back window." },
+      { "t": "say", "who": "june", "text": "Where's Toby?" },
+      { "t": "say", "who": "larkin", "text": "Isn't that funny. I was about to ask you the same thing. The atlases are breathing." },
+      { "t": "say", "who": "toby", "mood": "whisper", "text": "No, they're not." },
+      { "t": "say", "who": "june", "text": "Toby! You can't hide behind the atlases forever." },
+      { "t": "say", "who": "toby", "text": "I'm not hiding. I'm going to Australia." },
+      { "t": "say", "who": "larkin", "text": "Very sensible. There's a man in this one who had the same idea. He bought a ticket." },
+      { "t": "say", "who": "toby", "text": "Did it work?" },
+      { "t": "say", "who": "larkin", "text": "Our friend here will join the crew, and tell us how it went." }
+    ] },
+    "jonah.after": { "pic": "window", "beats": [
+      { "t": "say", "who": "toby", "text": "Did they throw him in?" },
+      { "t": "choice", "options": [
+        { "text": "“He told them to.”", "beats": [ { "t": "say", "who": "toby", "text": "He told them? He could have just said nothing!" } ] },
+        { "text": "“They tried to row him to shore first.”", "beats": [ { "t": "say", "who": "june", "text": "Even though it was his fault?" } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "So that's the end of him." },
+      { "t": "say", "who": "larkin", "text": "No. God sent a fish, Toby. You don't send a fish for someone you're finished with." },
+      { "t": "wait", "s": 1.0 },
+      { "t": "say", "who": "toby", "text": "It was me. The window. I'll pay for it. I've got four dollars." },
+      { "t": "say", "who": "larkin", "text": "I know it was you, dear. Your name's on the ball." },
+      { "t": "say", "who": "toby", "text": "You knew?" },
+      { "t": "say", "who": "larkin", "text": "I was waiting for you to come out. Get the broom. I'll hold the dustpan." }
+    ] },
+
+    "esther.before": { "pic": "test", "beats": [
+      { "t": "say", "who": "june", "text": "If I tell you something, do I have to do something about it?" },
+      { "t": "say", "who": "larkin", "text": "That depends on what it is." },
+      { "t": "say", "who": "june", "text": "They're saying Peter Lamb cheated on the test. He didn't. I sit behind him. I saw who did." },
+      { "t": "say", "who": "toby", "text": "So say so!" },
+      { "t": "say", "who": "june", "text": "It was Caroline. Caroline runs everything, Toby. And I've only just been allowed at her table." },
+      { "t": "say", "who": "larkin", "text": "Ah." },
+      { "t": "say", "who": "june", "text": "That's it? Ah?" },
+      { "t": "say", "who": "larkin", "text": "There's a queen in this one with a great deal to lose. You'll carry her messages. Listen at both ends." }
+    ] },
+    "esther.after": { "pic": "test", "beats": [
+      { "t": "say", "who": "june", "text": "When she walked in without being called. What was that like?" },
+      { "t": "choice", "options": [
+        { "text": "“She was afraid. She walked in.”", "beats": [ { "t": "say", "who": "june", "text": "Both. At the same time." } ] },
+        { "text": "“She'd asked everyone to fast with her first.”", "beats": [ { "t": "say", "who": "june", "text": "So she didn't do it all by herself." } ] }
+      ] },
+      { "t": "say", "who": "june", "text": "What if I say it, and nobody holds out the sceptre?" },
+      { "t": "say", "who": "larkin", "text": "Then you'll have lost a chair at a table. And Peter will know that somebody saw." },
+      { "t": "say", "who": "toby", "text": "You can sit at mine. It wobbles, but it's a good table." },
+      { "t": "wait", "s": 0.8 },
+      { "t": "say", "who": "june", "text": "Would you walk in with me? Only as far as the door." },
+      { "t": "say", "who": "toby", "text": "I'll go as far as the door." }
+    ] },
+
+    "christmas.before": { "pic": "box", "beats": [
+      { "t": "say", "who": "toby", "text": "Are we putting the tree up, or not?" },
+      { "t": "say", "who": "june", "text": "Grandad always did the tree." },
+      { "t": "say", "who": "toby", "text": "I know. That's why I'm asking." },
+      { "t": "say", "who": "june", "text": "It isn't Christmas this year. It's only December." },
+      { "t": "wait", "s": 0.7 },
+      { "t": "say", "who": "larkin", "text": "He used to read this one aloud, standing just there. Four parts. He did all the voices. The camel was dreadful." },
+      { "t": "say", "who": "toby", "text": "It was so bad." },
+      { "t": "say", "who": "larkin", "text": "You know, it doesn't begin with everybody happy. It begins with an old woman, and a long silence, and a girl at the gate." },
+      { "t": "say", "who": "june", "text": "Go on, then. Go and open the gate. We'll look for the lights." }
+    ] },
+    "christmas.after": { "pic": "star", "beats": [
+      { "t": "say", "who": "june", "text": "You were gone a long time." },
+      { "t": "say", "who": "larkin", "text": "It's a long road. What did you bring back?" },
+      { "t": "choice", "options": [
+        { "text": "“There was no room. He came anyway.”", "beats": [ { "t": "say", "who": "june", "text": "Anyway. That's a good word." } ] },
+        { "text": "“It was night, nearly the whole way.”", "beats": [ { "t": "say", "who": "larkin", "text": "Yes. He always read it with the lamps turned low." } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "I did the camel." },
+      { "t": "say", "who": "june", "text": "He did. He read us the part with the hat, and he did the camel. It was worse than Grandad's." },
+      { "t": "say", "who": "toby", "text": "It was exactly as bad as Grandad's." },
+      { "t": "say", "who": "june", "text": "And I cried, and then I laughed, and then we found the star. It's got a bent point." },
+      { "t": "say", "who": "larkin", "text": "It always had. Plug it in, June." }
+    ] },
+
+    "roof.before": { "pic": "comics", "beats": [
+      { "t": "say", "who": "toby", "text": "Ben's home from the hospital." },
+      { "t": "say", "who": "june", "text": "That's good! Isn't it?" },
+      { "t": "say", "who": "toby", "text": "His mom came to the door. She said, not today. That's four times." },
+      { "t": "say", "who": "larkin", "text": "You've been four times?" },
+      { "t": "say", "who": "toby", "text": "I took him my comics. I don't know what I'd say to him, anyway. I'm the one who dared him to climb it." },
+      { "t": "wait", "s": 1.0 },
+      { "t": "say", "who": "june", "text": "You never told me that." },
+      { "t": "say", "who": "larkin", "text": "That's a heavy thing to carry by yourself." },
+      { "t": "say", "who": "larkin", "text": "There are four friends in this one who couldn't get in at the door, either. Take a corner." }
+    ] },
+    "roof.after": { "pic": "comics", "beats": [
+      { "t": "say", "who": "toby", "text": "They broke the roof? Somebody's actual roof?" },
+      { "t": "choice", "options": [
+        { "text": "“There wasn't any other way in.”", "beats": [ { "t": "say", "who": "toby", "text": "No. I guess there wasn't." } ] },
+        { "text": "“I'm good with roofs.”", "beats": [ { "t": "say", "who": "larkin", "text": "I'll remember that when mine leaks." } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "And his legs weren't the first thing he got." },
+      { "t": "say", "who": "larkin", "text": "No." },
+      { "t": "say", "who": "toby", "text": "It was the other thing." },
+      { "t": "wait", "s": 1.0 },
+      { "t": "say", "who": "june", "text": "Does his mom know? About the dare?" },
+      { "t": "say", "who": "toby", "text": "No. Nobody knows. You know." },
+      { "t": "say", "who": "larkin", "text": "She may still say not today. You could leave it at the door with the comics." },
+      { "t": "wait", "s": 0.8 },
+      { "t": "say", "who": "toby", "text": "I have to say it out loud, don't I. June? Will you take a corner?" },
+      { "t": "say", "who": "june", "text": "Get your coat." }
+    ] },
+
+    "loaves.before": { "pic": "jar", "beats": [
+      { "t": "say", "who": "june", "text": "Eleven dollars and forty cents. That's everything." },
+      { "t": "say", "who": "toby", "text": "It's for the family whose house burned down. The whole town's giving something." },
+      { "t": "say", "who": "june", "text": "Mr. Pell gave them a car. A car! I'm not walking up there after that with a jar of pennies." },
+      { "t": "say", "who": "larkin", "text": "It is a small jar." },
+      { "t": "say", "who": "june", "text": "Thank you. That helps." },
+      { "t": "say", "who": "larkin", "text": "There's a boy in this one who had his lunch with him." },
+      { "t": "say", "who": "june", "text": "What good is a lunch?" },
+      { "t": "say", "who": "larkin", "text": "That's very nearly what Andrew said. Go and hold the bundle." }
+    ] },
+    "loaves.after": { "pic": "jar", "beats": [
+      { "t": "say", "who": "june", "text": "When they said it out loud. How little it was. Was it awful?" },
+      { "t": "choice", "options": [
+        { "text": "“My ears went hot.”", "beats": [ { "t": "say", "who": "june", "text": "Mine are hot already. I haven't even left yet." } ] },
+        { "text": "“For a minute. Then He asked for it.”", "beats": [ { "t": "say", "who": "june", "text": "He asked for it. Knowing it was only that." } ] }
+      ] },
+      { "t": "say", "who": "toby", "text": "But how did it work? The bread?" },
+      { "t": "say", "who": "larkin", "text": "It doesn't say. I've looked." },
+      { "t": "say", "who": "june", "text": "This jar's going to make such a noise when I put it down." },
+      { "t": "say", "who": "toby", "text": "Good. I'll help you carry it." },
+      { "t": "say", "who": "june", "text": "It's eleven dollars, Toby. It isn't heavy." },
+      { "t": "say", "who": "toby", "text": "Eleven ninety. I put mine in." }
+    ] },
+
+    "joanna.before": { "pic": "flowers", "beats": [
+      { "t": "say", "who": "toby", "text": "Mom wants us to go and see Grandad's stone tomorrow." },
+      { "t": "say", "who": "june", "text": "I don't want to. It's a stone. He isn't going to say anything." },
+      { "t": "wait", "s": 0.8 },
+      { "t": "say", "who": "larkin", "text": "I went on Tuesday. I took him the new catalog, and read him the prices. I felt a perfect fool." },
+      { "t": "say", "who": "june", "text": "Did it help?" },
+      { "t": "say", "who": "larkin", "text": "No. I just missed him." },
+      { "t": "say", "who": "larkin", "text": "There are some women in this one who got up in the dark and went to a grave. It was the only thing left they could do for Him." },
+      { "t": "say", "who": "toby", "text": "I know how it ends." },
+      { "t": "say", "who": "larkin", "text": "So do I. They didn't. Go with them." }
+    ] },
+    "joanna.after": { "pic": "flowers", "beats": [
+      { "t": "say", "who": "june", "text": "Tell it to me. Not like Sunday school. Like you were there." },
+      { "t": "choice", "options": [
+        { "text": "“The stone was already moved.”", "beats": [ { "t": "say", "who": "june", "text": "Before you even got there." } ] },
+        { "text": "“We ran and told them. They didn't believe us.”", "beats": [ { "t": "say", "who": "larkin", "text": "Idle tales. That's how it sounded to them. Luke says so. He put it in anyway." } ] }
+      ] },
+      { "t": "say", "who": "june", "text": "If it's true, then it isn't only about them." },
+      { "t": "say", "who": "larkin", "text": "No. It isn't." },
+      { "t": "say", "who": "june", "text": "Do you think it's true, Mrs. Larkin?" },
+      { "t": "say", "who": "larkin", "text": "I do. With my whole heart. And I still cried on Tuesday. You're allowed both." },
+      { "t": "wait", "s": 1.2 },
+      { "t": "say", "who": "toby", "text": "Can we take him the ugly yellow flowers? He liked those." },
+      { "t": "say", "who": "june", "text": "Let's go early. Before anybody else is up." }
+    ] },
+
+    "book.1": { "pic": "strap", "beats": [
+      { "t": "say", "who": "toby", "text": "What about this one? With the strap around it?" },
+      { "t": "say", "who": "larkin", "text": "That was your grandfather's. He buckled that strap himself. I haven't been able to open it since." },
+      { "t": "say", "who": "toby", "text": "Did you try pulling?" },
+      { "t": "say", "who": "larkin", "text": "I am a bookbinder, Toby. Yes. I tried pulling." },
+      { "t": "say", "who": "june", "text": "There's no title. Only ten little marks down the spine. And one of them's gold." },
+      { "t": "say", "who": "larkin", "text": "It wasn't gold this morning." }
+    ] },
+    "book.5": { "pic": "strap", "beats": [
+      { "t": "say", "who": "june", "text": "Five. There are five gold marks on Grandad's book now." },
+      { "t": "say", "who": "larkin", "text": "I expect it's the light." },
+      { "t": "say", "who": "june", "text": "Mrs. Larkin. It isn't the light." },
+      { "t": "say", "who": "larkin", "text": "No. I don't believe it is." },
+      { "t": "say", "who": "toby", "text": "I shook it. Something moved." },
+      { "t": "say", "who": "larkin", "text": "Please don't shake it." }
+    ] },
+    "book.10": { "pic": "open", "beats": [
+      { "t": "say", "who": "toby", "mood": "joy", "text": "It's open! June, it's open! I didn't even shake it!" },
+      { "t": "say", "who": "larkin", "text": "Where are my glasses? Oh. On my head. June, dear, you read it." },
+      { "t": "say", "who": "june", "text": "It's names. Pages and pages of names. Here's yours, Mrs. Larkin. You were nine." },
+      { "t": "say", "who": "larkin", "text": "Goodness. My handwriting was better." },
+      { "t": "say", "who": "june", "text": "And after every name, it's the same three words. I was there." },
+      { "t": "say", "who": "toby", "text": "Where's Grandad's?" },
+      { "t": "say", "who": "june", "text": "On the last page. He's written, I was there. So were you. Now go and tell somebody." },
+      { "t": "wait", "s": 1.4 },
+      { "t": "say", "who": "toby", "text": "That's him. That's exactly him." },
+      { "t": "say", "who": "larkin", "text": "There's a line left at the bottom." },
+      { "t": "say", "who": "june", "text": "It's for you." },
+      { "t": "sign" },
+      { "t": "say", "who": "larkin", "text": "There. Mind the ink. Same time tomorrow?" }
+    ] }
+  },
+  "pics": {
+    "bench": "a bookbinder's old wooden workbench in a small lamplit library at dusk, a half-mended leather book in a wooden press, a glue pot with a brush, thread, a steaming mug of tea, two children's school backpacks dropped against the bench leg, tall shelves of old books behind, rain on a dark window",
+    "lunch": "a worn canvas school backpack taking up an empty wooden chair at a small table in an old lamplit library, a brown paper lunch bag and half an egg sandwich in wax paper beside it, tall shelves of old books behind, warm lamp",
+    "chairs": "handwritten essay pages with many crossings-out spread on an old wooden library table, a girl's grey wool coat folded over the chair back, a small brass lamp, a pencil chewed at the end, tall shelves of old books behind, evening",
+    "bottles": "a wire carrier of eight scuffed plastic sports water bottles standing on an old wooden library table, a clipboard with a pencil on a string beside it, muddy grass on the carrier, warm lamp, tall shelves of old books behind",
+    "mailbox": "looking out through a rain-speckled old library window at dusk at a plain metal roadside mailbox standing open and empty by a wet quiet street, a small brass lamp and a stack of old books on the sill in the foreground",
+    "window": "a small old library window with one pane broken, a scuffed baseball lying among bits of glass on the wooden floor below it, a row of very large old atlases on a low shelf, a broom leaning on the wall, late afternoon light",
+    "test": "a folded school test paper and a pencil lying alone on an old wooden library table under a small brass lamp, one empty chair pushed back from the table, tall shelves of old books behind, evening",
+    "box": "an old cardboard box of Christmas decorations standing unopened on the floor of a small lamplit library, a tangle of string lights spilling over its edge, a bare small fir tree leaning against tall shelves of old books, evening",
+    "star": "a small fir tree with warm string lights standing in an old library at night, a handmade tin star with one bent point shining on its top, an open old book and a steaming mug on the table beside it, tall shelves of books glowing behind",
+    "comics": "a neat stack of worn comic books tied with string on an old wooden library table, a boy's muddy sneakers on the floor by the chair, a small brass lamp, tall shelves of old books behind, rainy evening",
+    "jar": "a glass jam jar one third full of pennies and small coins and a few folded dollar bills on an old wooden library table, a small brass lamp, tall shelves of old books behind, evening",
+    "flowers": "a bunch of plain bright yellow marigolds wrapped in newspaper lying on an old wooden library table beside a pair of old reading glasses, very early morning blue light from a window, tall shelves of old books behind",
+    "strap": "one thick old book bound in plain dark brown leather with a leather strap buckled round it, lying alone on a wooden reading stand in an old library, ten small round marks pressed in a row down its spine, warm lamp, tall shelves of old books behind",
+    "open": "a thick old leather book lying open on a wooden reading stand in an old library, its cream pages covered in many lines of faded handwriting in different inks, a leather strap unbuckled beside it, a fountain pen, golden lamplight, tall shelves of old books behind"
+  }
+}

@@ -11,15 +11,16 @@ import { foothold, ahead, moments, townFile } from './world/ahead';
 import { World } from './world/engine';
 import type { Needs } from './world/types';
 import { Hud } from './world/hud';
+import { home, into, scene } from './frame';
 import { canXR, enterXR, readXR } from './world/xr';
 
 const ui = document.getElementById('ui')!, canvas = document.getElementById('view') as HTMLCanvasElement;
 const KEY = 'iwasthere.1';
 type Part = { id: string; title: string; ref: string; roleLine: string; ready: boolean };
 type Shelf = LibraryBook & { ready: boolean; read?: string; parts?: Part[] };
-type Save = { done: Record<string, boolean>; at: Record<string, number>; set: Settings };
-const save: Save = { done: {}, at: {}, set: { subs: true, motion: !matchMedia('(prefers-reduced-motion:reduce)').matches, assist: false, vol: 1 } };
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save.done, s.done); Object.assign(save.at, s.at); Object.assign(save.set, s.set); } catch { /* private window */ }
+type Save = { done: Record<string, boolean>; at: Record<string, number>; set: Settings; /** scenes of the library already told */ told: Record<string, boolean>; name?: string };
+const save: Save = { done: {}, at: {}, told: {}, set: { subs: true, motion: !matchMedia('(prefers-reduced-motion:reduce)').matches, assist: false, vol: 1 } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save.done, s.done); Object.assign(save.at, s.at); Object.assign(save.set, s.set); Object.assign(save.told, s.told); save.name = s.name; } catch { /* private window */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window */ } };
 const h = (html: string, cls = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -106,10 +107,12 @@ function front() {
   (c.querySelector('.list') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); choose(); }; (c.querySelector('.walk') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); plain = false; toLibrary(); };
 }
 
+/** A scene with the people of the library. `once`: told a single time. */
+async function tell(id: string, once = false) { if (once && save.told[id]) return; if (await scene(id, ui, snd, save.set, { name: save.name ?? '', keep: n => { save.name = n; keep(); } })) { save.told[id] = true; keep(); } }
 /** Said once, on the first visit: how to walk. Gone as soon as you stand at a book. */
 let tipped = false; const tip = h(`<span>Walk to a book to open its story</span><small>${small ? 'Left thumb walks, right thumb looks' : 'W A S D to walk, drag to look, or click where you want to go'}</small>`, 'ask'), hush = () => { tip.classList.remove('on'); setTimeout(() => tip.remove(), 600); };
 async function toLibrary(from?: string) {
-  mode = 'library'; behind = shut = false; if (r.xr.isPresenting) await r.xr.getSession()?.end(); if (!lib?.ready) { if (plain) return front(); await wake(); } useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus(); if (!tipped) { tipped = true; ui.append(tip); setTimeout(() => tip.classList.add('on'), 1500); setTimeout(hush, 11000); }
+  mode = 'library'; behind = shut = false; if (r.xr.isPresenting) await r.xr.getSession()?.end(); const hello = plain && !lib?.ready ? null : tell('welcome', true); if (!lib?.ready) { if (plain) return front(); await wake(); } await hello; useLib(); r.setPixelRatio(Math.min(devicePixelRatio, most)); size(); lib!.enter(from); hud.hidden = false; snd.ambience(['library']); snd.music('library'); canvas.focus(); if (!tipped) { tipped = true; ui.append(tip); setTimeout(() => tip.classList.add('on'), 1500); setTimeout(hush, 11000); }
 }
 const step = (e: HTMLElement) => { e.classList.add('gone'); setTimeout(() => e.remove(), 1000); };
 /** The stories as a plain list, for those who don't walk to them. */
@@ -121,8 +124,13 @@ async function choose() {
 /** Takes a book off its stand: one story, or a book of chapters played one after another. */
 async function pick(b: Shelf) {
   near.classList.remove('on'); lib?.leave(); snd.music('none'); hud.hidden = true; openBook = b.id;
-  const parts = b.parts?.filter(p => p.ready); if (!parts) { const S = await play(b.id); if (S) await finish(b, [S]); return; }
+  const parts = b.parts?.filter(p => p.ready); if (!parts) {
+    // What sends you in is told while the place itself is being set out behind it.
+    if (!((save.at[b.id] ?? 0) > 4)) { await snd.unlock(); if (small) shed(); shut = true; if (staged(b.id)) prepare(b.id, 0).catch(() => {}); await tell(b.id + '.before'); snd.music('none'); snd.ambience([]); }
+    const S = await play(b.id); if (S) await finish(b, [S]); return;
+  }
   const next = Math.max(0, parts.findIndex(p => !save.done[p.id])), begun = parts.some(p => save.done[p.id] || save.at[p.id]);
+  if (!begun) { await snd.unlock(); if (small) shed(); shut = true; if (staged(parts[0].id)) prepare(parts[0].id, 0).catch(() => {}); await tell(b.id + '.before'); snd.music('none'); snd.ambience([]); }
   const list = h(`<div class="card"><h2>${esc(b.title)}</h2><p>${esc(b.roleLine)}</p><ol class="parts">${parts.map((p, i) => `<li><button data-i="${i}"><b>${esc(p.title)}</b><span>${esc(p.ref)}${save.done[p.id] ? ', finished' : ''}</span></button></li>`).join('')}</ol><div class="row" style="justify-content:center"><button class="btn plain back">Back to the library</button></div></div>`, 'cover'); ui.append(list);
   const bs = [...list.querySelectorAll<HTMLButtonElement>('.parts button')]; bs[begun ? next : 0].focus();
   // While the list is read, the likeliest chapter's world is built behind it.
@@ -136,12 +144,12 @@ async function pick(b: Shelf) {
 async function play(id: string, fromBeat?: number, nth = '', next?: string): Promise<Story | null> {
   const inWorld = staged(id), { S } = await chapter(id); if (small && inWorld !== undefined) { shed(); fell('world'); } if (!inWorld) { useStage(); mode = 'story'; stage.reset(); stage.base = `stories/${id}`; stage.shots = S.shots; }
   const saved = fromBeat ?? save.at[id] ?? 0, resume = saved > 4 && saved < S.beats.length - 3 && fromBeat === undefined;
-  const card = h(`<div class="card">${nth ? `<p>${nth}</p>` : ''}<h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Step inside</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
+  const card = h(`<div class="card">${nth ? `<p>${nth}</p>` : ''}<h2>${esc(S.title)}</h2><p>${esc(S.place)}, ${esc(S.era)}</p><p class="who">${esc(S.role.line)}</p><div class="row" style="justify-content:center">${resume ? '<button class="btn go">Go on from where you were</button><button class="btn plain re">Start again</button>' : '<button class="btn go">Put your hand on the page</button>'}</div></div>`, 'cover'); ui.append(card); hud.hidden = true;
   if (!inWorld) stage.tex(S.beats.find(b => b.t === 'shot')!.to!).catch(() => {});
   const at = resume || fromBeat !== undefined ? saved : 0, row = card.querySelector('.row') as HTMLElement; if (inWorld !== undefined) { shut = true; row.style.display = 'none'; const bar = h('<i></i>', 'load'); row.before(bar); told = f => { (bar.firstChild as HTMLElement).style.width = f * 100 + '%'; }; await prepare(id, at); bar.remove(); row.style.display = 'flex'; }
   const start = await new Promise<number>(ok => { const go = card.querySelector('.go') as HTMLButtonElement; go.onclick = () => ok(resume ? saved : 0); const re = card.querySelector('.re') as HTMLButtonElement | null; if (re) re.onclick = () => ok(0); go.focus(); if (fromBeat !== undefined) ok(fromBeat); });
   if (inWorld !== undefined) {
-    await snd.unlock(); const one = act?.id === id && act.at === start ? act.one! : await prepare(id, start), w = one.w; act = null; behind = false; mode = 'world'; w.enter(); looks(); setTimeout(() => fell(''), 8000); if (!small) w.ctl.lock(); step(card); hud.hidden = false; ui.append(hud); one.d.whole = () => soon(next); one.raise();
+    await snd.unlock(); const one = act?.id === id && act.at === start ? act.one! : await prepare(id, start), w = one.w; act = null; behind = false; mode = 'world'; w.enter(); looks(); setTimeout(() => fell(''), 8000); if (!small) w.ctl.lock(); if (fromBeat === undefined) await into(ui, snd, save.set.motion); step(card); hud.hidden = false; ui.append(hud); one.d.whole = () => soon(next); one.raise();
     const fin = await one.fin; one.d.stop(); director = null; w.leave(); if (!fin) return null; save.done[id] = true; save.at[id] = 0; keep(); return S;
   }
   await snd.unlock(); step(card); hud.hidden = false; player = new Player(S, stage, snd, save.set, ui); ui.append(hud);
@@ -150,7 +158,8 @@ async function play(id: string, fromBeat?: number, nth = '', next?: string): Pro
 }
 async function finish(b: Shelf, seen: Story[]) {
   if (!b.parts || (b.parts.every(p => save.done[p.id]))) { save.done[b.id] = true; keep(); lib?.setDone(b.id); }
-  await ending(seen, b.read ?? seen[0].read); snd.hush(); await toLibrary(b.id);
+  const whole = !b.parts || b.parts.every(p => save.done[p.id]); if (whole) await tell(b.id + '.after');
+  await ending(seen, b.read ?? seen[0].read); const n = books.filter(x => save.done[x.id]).length; if (whole) { if (n >= books.length) await tell('book.10', true); else if (n >= 5) await tell('book.5', true); else await tell('book.1', true); } snd.hush(); await toLibrary(b.id);
 }
 function ending(all: Story[], read: string) {
   hud.hidden = true; const li = (k: 'scripture' | 'imagined') => all.map(S => (all.length > 1 ? `<h4>${esc(S.title)}</h4>` : '') + `<ul>${S.end[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
@@ -160,7 +169,7 @@ function ending(all: Story[], read: string) {
 const looks = () => { const k = save.set.look ?? 1; if (world) world.ctl.scale = k; if (lib?.input) lib.input.thumbs.scale = k; };
 let menu: HTMLElement | null = null;
 function openMenu() {
-  if (menu || mode === 'title') return; const playing = mode === 'story' || mode === 'world'; player?.pause(true); if (mode === 'world') { world!.ctl.stop(); snd.ctx.suspend(); } const s = save.set, box = (k: 'subs' | 'motion' | 'assist', t: string) => `<label>${t}<input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}></label>`;
+  if (home.on) return home.skip(); if (menu || mode === 'title') return; const playing = mode === 'story' || mode === 'world'; player?.pause(true); if (mode === 'world') { world!.ctl.stop(); snd.ctx.suspend(); } const s = save.set, box = (k: 'subs' | 'motion' | 'assist', t: string) => `<label>${t}<input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}></label>`;
   menu = h(`<div><h2>${playing ? 'Paused' : 'The library'}</h2><label>Volume<input type="range" min="0" max="1" step=".05" value="${s.vol}"></label><label>Look speed<input type="range" class="look" min=".4" max="2" step=".1" value="${s.look ?? 1}"></label>${box('subs', 'Subtitles')}${box('motion', 'Camera movement')}${box('assist', 'Easier actions, and show what to look for at once')}<div class="row"><button class="btn back">Go on</button>${mode === 'world' && canXR.yes ? '<button class="btn plain vr">Put on a headset</button>' : ''}${playing ? '<button class="btn plain out">Leave the story</button>' : ''}</div></div>`, 'sheet menu panel'); ui.append(menu); const m = menu; requestAnimationFrame(() => m.classList.add('on'));
   m.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(i => i.onchange = () => { save.set[i.dataset.k as 'subs'] = i.checked; stage.motion = save.set.motion ? 1 : .25; if (world) world.motion = stage.motion; if (whud) whud.subs = save.set.subs; keep(); });
   (m.querySelector('input[type=range]') as HTMLInputElement).oninput = e => { snd.volume = save.set.vol = +(e.target as HTMLInputElement).value; keep(); };

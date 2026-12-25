@@ -85,6 +85,12 @@ export class Sound {
     tick(); const h = setInterval(tick, 500);
     return { id, g, stop: () => { on = false; clearInterval(h); g.gain.setTargetAtTime(0, c.currentTime, fade); setTimeout(() => { live.forEach(s => { try { s.stop(); } catch { /* done */ } }); g.disconnect(); }, fade * 5000 + 200); } };
   }
+  /** A page turning into somewhere else: leaves running faster and faster, the air drawn in, then nothing at all. */
+  turn() {
+    const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * 1.7), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let k = .07, next = .02; for (let i = 0; i < n; i++) { const s = i / c.sampleRate; if (s > next + .045) { next += k; k = Math.max(.026, k * .93); } const u = s - next; d[i] = (Math.random() * 2 - 1) * ((u > 0 && u < .045 ? Math.exp(-u * 70) * .55 : 0) + .5 * (s / 1.5) ** 3) * (s < 1.5 ? 1 : Math.max(0, 1 - (s - 1.5) / .06)); }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = .5; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(700, t + 1.45); g.gain.value = .55; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start();
+    const o = c.createOscillator(), h = c.createGain(); o.frequency.setValueAtTime(46, t); o.frequency.exponentialRampToValueAtTime(110, t + 1.5); h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(.32, t + 1.4); h.gain.linearRampToValueAtTime(0, t + 1.54); o.connect(h); h.connect(this.bus.sfx); o.start(); o.stop(t + 1.6);
+  }
   private musicWant = '';
   async music(id: string, fade = 1) {
     if (this.musicWant === id) return; this.musicWant = id; this.musicNow?.stop(); this.musicNow = null; if (id === 'none' || !id) return;
