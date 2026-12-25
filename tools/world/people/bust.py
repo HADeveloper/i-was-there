@@ -8,7 +8,7 @@ from matplotlib.path import Path as MP
 import head, mannequin as MQ
 sm = head.sm
 unit = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
-NECK = dict(man=.0560, woman=.0480, heavy=.0640, old=.0500)
+NECK = dict(man=.0560, woman=.0480, heavy=.0640, old=.0500, giant=.0690)
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 
 

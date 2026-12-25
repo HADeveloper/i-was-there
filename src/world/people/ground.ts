@@ -16,7 +16,7 @@ export class Ground {
     g.setAttribute('position', this.at = new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); this.mesh = new THREE.Mesh(g, soft()); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
   }
   update() {
-    const r = this.rig, on = r.near < 26 && r.group.visible; this.mesh.visible = on; if (!on || (r.near > 6 && this.skip++ % 3)) return; const y0 = r.group.position.y;
+    const r = this.rig, on = r.near < 26 && r.group.visible && !r.group.userData.bare; this.mesh.visible = on; if (!on || (r.near > 6 && this.skip++ % 3)) return; const y0 = r.group.position.y;
     this.bones.forEach((b, i) => {
       b.getWorldPosition(v); const foot = i < 2, up = v.y - y0; let half = foot ? .15 : i === 2 ? .42 : .15; const reach = foot ? .16 : i === 2 ? .36 : .22, k = THREE.MathUtils.clamp(1 - (up - .06) / reach, 0, 1); half *= k > .02 ? .6 + .4 * k : 0;
       if (foot) { w.set(0, 0, .07).applyQuaternion(b.getWorldQuaternion(q)); v.x += w.x; v.z += w.z; }

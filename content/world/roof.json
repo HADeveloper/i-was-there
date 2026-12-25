@@ -1,0 +1,186 @@
+{
+ "id": "roof",
+ "place": "capernaum",
+ "shots": {
+  "carry": {
+   "place": "capernaum",
+   "time": "day",
+   "doors": {"roof_mud": 0, "roof_sticks": 0, "roof_new": 0},
+   "you": {"at": ["cap_lane", 0.68, 0.88], "face": ["cap_lane", 0.68, -20], "pitch": -0.27},
+   "cast": {
+    "perez": {"at": "cap_lane", "own": true},
+    "reuben": {"at": "cap_lane", "own": true},
+    "joel": {"at": "cap_lane", "own": true},
+    "nahum": {"at": "cap_lane", "own": true},
+    "bystander": {"as": "traveller_b", "at": ["cap_threshold", 0.28, 1.05], "face": "cap_floor"},
+    "d1": {"as": "man_b_l", "at": ["cap_threshold", -0.45, 0.75], "face": "cap_threshold"},
+    "d2": {"as": "woman_a_l", "at": ["cap_threshold", -1.15, 1.0], "face": "cap_floor"},
+    "d3": {"as": "man_a_l", "at": ["cap_threshold", -0.75, 1.75], "face": "cap_threshold"},
+    "d4": {"as": "woman_b_l", "at": ["cap_threshold", 1.05, 1.55], "face": "cap_threshold"},
+    "d5": {"as": "traveller_a_l", "at": ["cap_threshold", -1.75, 0.55], "face": ["cap_threshold", -1.55, -0.6]},
+    "i1": {"as": "traveller_b_l", "at": ["cap_threshold", -0.22, -0.35], "face": "cap_floor"},
+    "i2": {"as": "man_a_l", "at": ["cap_threshold", 0.22, -1.05], "face": "cap_floor"},
+    "i3": {"as": "woman_a_l", "at": ["cap_threshold", -0.45, -1.6], "face": "cap_floor"}
+   },
+   "animals": {
+    "goat": {"kind": "goat", "at": ["cap_lane", -1.55, -4.4], "yaw": -70, "pose": "stand"}
+   }
+  },
+  "door": {
+   "you": {"at": ["cap_threshold", 0.6, 4.6], "face": "cap_threshold"},
+   "cast": {
+    "bystander": {"as": "traveller_b", "at": ["cap_threshold", 0.28, 1.05], "face": "you"}
+   },
+   "animals": {"goat": null}
+  },
+  "stair": {
+   "you": {"at": ["cap_threshold", 2.6, 2.6], "face": "cap_stair"}
+  },
+  "stair_up": {
+   "veil": true,
+   "you": {"at": ["cap_stair", 0.7, 0], "face": "cap_stair_top"}
+  },
+  "roof": {
+   "veil": true,
+   "you": {"at": ["cap_hole", 3.0, 1.5], "face": ["cap_hole", 0.5, -1.7], "pitch": -0.2},
+   "cast": {
+    "bystander": null,
+    "d1": null,
+    "d2": null,
+    "d3": null,
+    "d4": null,
+    "d5": null,
+    "i1": null,
+    "i2": null,
+    "i3": null,
+    "joel": {"at": ["cap_hole", 0.3, 2.7], "face": ["cap_hole", 0.2, -0.2]},
+    "perez": {"at": ["cap_hole", -1.3, 1.2], "face": "you"},
+    "reuben": {"at": ["cap_hole", -1.6, -0.9], "face": ["cap_hole", 0, 0]}
+   }
+  },
+  "dig": {
+   "veil": true,
+   "you": {"at": "cap_dig", "face": "cap_hole", "pitch": -0.75},
+   "fence": {"at": "cap_dig", "r": 0.42},
+   "cast": {
+    "jesus": {"at": "cap_jesus", "face": ["cap_hole", 0, 3]},
+    "scribe_a": {"at": ["cap_floor", -1.62, -2.25], "pose": "sit", "face": ["cap_floor", -1.2, 2]},
+    "scribe_b": {"at": ["cap_floor", -2.28, -2.27], "pose": "sit", "face": ["cap_floor", -1.4, 2]},
+    "scribe_c": {"as": "scribe_a", "at": ["cap_floor", -0.92, -2.27], "pose": "sit", "face": ["cap_floor", -0.7, 2]},
+    "r1": {"as": "woman_b_l", "at": ["cap_floor", -1.55, -0.55], "pose": "sit_ground", "face": "cap_jesus"},
+    "r2": {"as": "man_a_l", "at": ["cap_floor", -1.45, 0.55], "pose": "sit_ground", "face": "cap_jesus"},
+    "r3": {"as": "traveller_a_l", "at": ["cap_floor", -2.45, 0.1], "pose": "sit_ground", "face": "cap_jesus"},
+    "r4": {"as": "man_b_l", "at": ["cap_floor", 1.3, 0.35], "pose": "sit_ground", "face": "cap_jesus"},
+    "r5": {"as": "woman_a_l", "at": ["cap_floor", 1.35, -0.75], "pose": "sit_ground", "face": "cap_jesus"},
+    "r6": {"as": "traveller_b_l", "at": ["cap_floor", -0.1, 1.7], "pose": "stand", "face": "cap_jesus"},
+    "r7": {"as": "woman_b_l", "at": ["cap_floor", 1.0, 1.75], "pose": "stand", "face": "cap_jesus"},
+    "r8": {"as": "man_a_l", "at": ["cap_floor", -1.1, 1.8], "pose": "stand", "face": "cap_jesus"},
+    "perez": {"at": ["cap_hole", -1.12, 0.25], "pose": "work", "face": ["cap_hole", 0, 0.1]},
+    "reuben": {"at": ["cap_hole", 0.1, -1.62], "pose": "work", "face": ["cap_hole", 0, 0]},
+    "joel": {"at": ["cap_hole", 1.3, 0.95], "face": ["cap_hole", 0, 0]}
+   }
+  },
+  "open": {},
+  "down": {
+   "cast": {
+    "jesus": {"at": "cap_jesus", "face": ["cap_hole", 0, 3]},
+    "perez": {"at": ["cap_hole", -1.2, 0.45], "face": ["cap_hole", 0, -0.4]},
+    "reuben": {"at": ["cap_hole", -1.15, -0.85], "face": ["cap_hole", 0, -0.6]},
+    "joel": {"at": ["cap_hole", 1.2, 0.6], "face": ["cap_hole", 0, -0.2]}
+   }
+  },
+  "down_ropes": {
+   "veil": true,
+   "you": {"at": "cap_dig", "face": "cap_hole", "pitch": -0.8},
+   "fence": {"at": "cap_dig", "r": 0.35},
+   "cast": {
+    "perez": {"at": "cap_hole", "own": true},
+    "reuben": {"at": "cap_hole", "own": true},
+    "joel": {"at": "cap_hole", "own": true}
+   }
+  },
+  "lowered": {},
+  "jesus_close": {"zoom": 1.4},
+  "nahum_below": {
+   "veil": true,
+   "crouch": 0.72,
+   "you": {"at": ["cap_floor", -1.02, 0.05], "face": ["cap_floor", -0.2, 0.35], "pitch": -0.18},
+   "fence": {"at": ["cap_floor", -1.02, 0.05], "r": 0.3}
+  },
+  "lowered_back": {
+   "veil": true,
+   "you": {"at": "cap_dig", "face": "cap_hole", "pitch": -0.8},
+   "fence": {"at": "cap_dig", "r": 0.35},
+   "zoom": 1.15
+  },
+  "lowered_room": {
+   "veil": true,
+   "you": {"at": ["cap_floor", -1.75, 1.6], "face": ["cap_floor", -0.35, -1.2], "pitch": -0.08},
+   "fence": {"at": ["cap_floor", -1.75, 1.6], "r": 0.35},
+   "cast": {
+    "r8": {"as": "man_a_l", "at": ["cap_floor", -0.65, 2.5], "pose": "stand", "face": "cap_jesus"}
+   }
+  },
+  "standing": {},
+  "mend": {
+   "veil": true,
+   "time": "day",
+   "doors": {"roof_mud": 0, "roof_sticks": 0, "roof_new": 1},
+   "you": {"at": ["cap_hole", 0.2, 1.75], "face": ["cap_hole", -0.2, -3], "pitch": -0.2},
+   "fence": null,
+   "cast": {
+    "jesus": null,
+    "scribe_a": null,
+    "scribe_b": null,
+    "scribe_c": null,
+    "r1": null,
+    "r2": null,
+    "r3": null,
+    "r4": null,
+    "r5": null,
+    "r6": null,
+    "r7": null,
+    "r8": null,
+    "nahum": {"at": ["cap_hole", -1.15, -0.55], "face": "you"},
+    "joel": {"at": ["cap_hole", 1.15, -1.2], "face": "you"},
+    "perez": {"at": ["cap_hole", 1.9, -0.2], "face": "you"},
+    "reuben": {"at": ["cap_hole", -1.9, 0.6], "face": "you"},
+    "far": {"as": "jesus_l", "at": [-20, 19.8], "face": [-19.5, 17]},
+    "s1": {"as": "man_a_l", "at": [-21.3, 18.4], "pose": "stand", "face": [-20, 19.8]},
+    "s2": {"as": "woman_a_l", "at": [-19.6, 17.6], "pose": "sit_ground", "face": [-20, 19.8]},
+    "s3": {"as": "traveller_a_l", "at": [-20.6, 17.0], "pose": "sit_ground", "face": [-20, 19.8]},
+    "s4": {"as": "woman_b_l", "at": [-18.3, 18.4], "pose": "sit_ground", "face": [-20, 19.8]},
+    "s5": {"as": "man_b_l", "at": [-17.6, 20.0], "pose": "stand", "face": [-20, 19.8]},
+    "s6": {"as": "traveller_b_l", "at": [-19.0, 15.8], "pose": "sit_ground", "face": [-20, 19.8]},
+    "s7": {"as": "woman_a_l", "at": [-17.9, 16.6], "pose": "sit_ground", "face": [-20, 19.8]}
+   }
+  },
+  "mend_shore": {
+   "veil": true,
+   "you": {"at": ["cap_hole", -3.45, 1.55], "face": [-19.4, 18], "pitch": -0.1},
+   "gaze": [-19.4, 18], "gazeY": 0.8, "zoom": 2.4,
+   "cast": {
+    "nahum": {"at": ["cap_hole", -2.5, 2.5], "face": "you"},
+    "joel": {"at": ["cap_hole", -1.6, 1.5], "face": "you"},
+    "perez": {"at": ["cap_hole", -2.4, 0.2], "face": "you"},
+    "reuben": {"at": ["cap_hole", -1.2, 0.3], "face": "you"}
+   }
+  }
+ },
+ "at": {
+  "the empty outside stair climbing the right side of the house": {"at": ["cap_stair_mid", 0, 0, 0], "far": true},
+  "the tiny square window high in the wall": {"at": ["cap_threshold", -1.55, 0.1, 1.95], "far": true},
+  "the thin man on the mat": {"at": "#face", "h": 0, "far": true},
+  "the long jagged crack in the packed mud in the foreground": {"at": ["cap_hole", -0.1, 0, 0], "r": 5},
+  "the crack in the mud": {"at": ["cap_hole", -0.05, 0.35, 0], "r": 2.4},
+  "the crossed branches over the hole": {"at": ["cap_hole", 0, 0.2, -0.1], "r": 2.4},
+  "the man in the cream tunic standing in the light, looking up": {"at": "@jesus", "h": 1.5, "far": true},
+  "the three older men with folded arms on the bench": {"at": "@scribe_a", "h": 1.15, "far": true},
+  "the clear patch of bare floor beside the man in the light": {"at": ["cap_floor", -0.1, 0.3, 0.02], "far": true},
+  "the clear patch of bare floor in the light": {"at": ["cap_floor", -0.1, 0.3, 0.02], "far": true},
+  "the thin man's face": {"at": "#face", "h": 0, "far": true},
+  "the rope in my hands": {"at": "#rope", "h": 0.02, "far": true},
+  "the stone roller": {"at": "#roller", "h": 0, "r": 2.6},
+  "the small distant crowd on the shore around one standing figure": {"at": [-19.9, 19.4], "h": 1.0, "far": true}
+ }
+}
