@@ -1,5 +1,6 @@
 /** The heavenly host. Near: some forty bodies as tall as trees, folds and hands to be seen. Behind them hundreds more, then thousands that melt into points, columns and one bright bank of cloud.
  * All of it is our own angel in eight attitudes, posed once when first asked for, drawn as light. */
+import { small } from '../../lite';
 import * as THREE from 'three';
 import type { Pose } from '../types';
 import type { Rig } from './rig';
@@ -31,7 +32,7 @@ export class Host {
   }
   /** The same bodies photographed small, from three sides, for the ranks further back. */
   private photos(geo: THREE.BufferGeometry[], map: THREE.Texture) {
-    const w = 144, h = 208, rt = new THREE.WebGLRenderTarget(w * 8, h * 3, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType, samples: 4 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.83, .83, 2.36, -.04, .1, 10); cam.position.set(0, 0, 4); const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: 'varying vec3 vN; varying vec2 vU; varying float vY; void main() { vN = normalize(mat3(modelMatrix) * normal); vU = uv; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; varying vec3 vN; varying vec2 vU; varying float vY; ${FORM} void main() { float f = form(normalize(vN), vec3(0., 0., 1.), vY, texture2D(map, vU).rgb) * smoothstep(.0, .55, vY); gl_FragColor = vec4(vec3(f), 1.); }` });
+    const w = small ? 96 : 144, h = small ? 140 : 208, rt = new THREE.WebGLRenderTarget(w * 8, h * 3, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType, samples: small ? 0 : 4 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.83, .83, 2.36, -.04, .1, 10); cam.position.set(0, 0, 4); const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: 'varying vec3 vN; varying vec2 vU; varying float vY; void main() { vN = normalize(mat3(modelMatrix) * normal); vU = uv; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; varying vec3 vN; varying vec2 vU; varying float vY; ${FORM} void main() { float f = form(normalize(vN), vec3(0., 0., 1.), vY, texture2D(map, vU).rgb) * smoothstep(.0, .55, vY); gl_FragColor = vec4(vec3(f), 1.); }` });
     const mesh = new THREE.Mesh(geo[0], mat); mesh.frustumCulled = false; sc.add(mesh); const r = this.renderer, old = r.getRenderTarget(), ac = r.autoClear, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), xr = r.xr.enabled; r.xr.enabled = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.autoClear = false;
     geo.forEach((g, i) => VIEWS.forEach((a, j) => { mesh.geometry = g; mesh.rotation.y = a; rt.viewport.set(i * w, j * h, w, h); r.setRenderTarget(rt); r.render(sc, cam); })); rt.viewport.set(0, 0, w * 8, h * 3); r.setRenderTarget(old); r.autoClear = ac; r.setClearColor(cc, ca); r.xr.enabled = xr; return rt.texture;
   }

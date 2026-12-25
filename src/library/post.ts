@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { small } from '../lite';
 
 const V = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const quadGeo = new THREE.PlaneGeometry(2, 2);
@@ -46,7 +47,7 @@ export class Post {
   setScale(s: number) { s = Math.min(1, Math.max(.5, s)); if (Math.abs(s - this.scale) > .01) { this.scale = s; this.build(); } }
   private build() {
     this.free(); const w = Math.max(2, Math.round(this.W * this.scale)), h = Math.max(2, Math.round(this.H * this.scale));
-    this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true, generateMipmaps: false });
+    this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: small ? 2 : 4, depthBuffer: true, generateMipmaps: false });
     let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); const o = { type: THREE.HalfFloatType, depthBuffer: false }; this.mips.push(new THREE.WebGLRenderTarget(a, b, o)); this.ups.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.mesh.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }

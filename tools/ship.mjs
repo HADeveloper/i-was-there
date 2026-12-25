@@ -1,5 +1,5 @@
 // Builds the game and leaves only what players need in dist/. node tools/ship.mjs [--no-build]  dist-pack/ is the same game in a few files.
-import { execSync } from 'child_process'; import fs from 'fs'; import path from 'path';
+import { execFile, execSync } from 'child_process'; import fs from 'fs'; import path from 'path';
 if (!process.argv.includes('--no-build')) execSync('npx tsc --noEmit && npx vite build', { stdio: 'pipe' });
 const D = 'dist', walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const index = JSON.parse(fs.readFileSync(`${D}/stories/index.json`)), staged = new Set(index.flatMap(b => (b.parts || [b]).filter(p => fs.existsSync(`content/world/${p.id}.json`)).map(p => p.id)));
@@ -13,9 +13,12 @@ for (const f of walk(D)) {
   if (/-(cyrillic|greek|vietnamese)[-\w]*\.woff2$/.test(r)) out = true;
   if (out) fs.rmSync(f);
 }
+// Phones get every picture at half size (src/lite.ts asks for them in lite/): a quarter of the graphics memory.
+const pics = walk(D).map(f => path.relative(D, f)).filter(r => /^(library|world)\/.*\.(webp|jpg)$/.test(r) && !/splat|leaves|\/things\//.test(r)), todo = pics.map(r => () => new Promise((ok, no) => { fs.mkdirSync(path.dirname(`${D}/lite/${r}`), { recursive: true }); const big = /lm\d|env/.test(r) ? 1024 : 512; execFile('magick', [`${D}/${r}`, '-filter', 'triangle', '-resize', '50%', '-resize', `${big * 2}x${big * 2}>`, '-quality', '84', `${D}/lite/${r}`], e => e ? no(e) : ok()); }));
+await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await todo.pop()(); }));
 // Pictures stay as they are; models and data share a .bin, and spoken lines or sounds follow one another in one .mp3.
 // One folder for ordinary hosting (dist/), and one of a few packs for places that take few files (dist-pack/).
-const fl = walk(D).map(f => ({ r: path.relative(D, f), n: fs.statSync(f).size })), P = 'dist-pack'; fs.rmSync(P, { recursive: true, force: true }); fs.mkdirSync(P + '/assets', { recursive: true });
+const fl = walk(D).map(f => ({ r: path.relative(D, f), n: fs.statSync(f).size })).filter(x => !x.r.startsWith('lite/')), P = 'dist-pack'; fs.rmSync(P, { recursive: true, force: true }); fs.mkdirSync(P + '/assets', { recursive: true });
 const type = r => ({ json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', glb: 'model/gltf-binary' })[r.split('.').pop()] || 'application/octet-stream';
 const group = r => /^library|audio\/(music|amb)\/library|^stories\/[^/]+$/.test(r) ? 'library' : /^world\//.test(r) ? 'world-' + r.split('/')[1] : /^audio/.test(r) ? 'sound' : /^stories\//.test(r) ? 'story-' + r.split('/')[1] : null, groups = {};
 for (const x of fl) { const img = /\.(webp|jpg|png)$/.test(x.r), g = img ? null : group(x.r); if (img) { fs.mkdirSync(path.dirname(`${P}/${x.r}`), { recursive: true }); fs.copyFileSync(`${D}/${x.r}`, `${P}/${x.r}`); } else if (g) (groups[g + (/\.mp3$/.test(x.r) ? '.mp3' : '.bin')] ||= []).push(x); else if (!(/\.woff2$/.test(x.r) && !/-latin-\d/.test(x.r)) && x.r !== 'index.html') fs.copyFileSync(`${D}/${x.r}`, `${P}/${x.r}`); }

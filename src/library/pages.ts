@@ -1,3 +1,4 @@
+import { small } from '../lite';
 import * as THREE from 'three';
 import titleFont from '@fontsource/im-fell-double-pica/files/im-fell-double-pica-latin-400-normal.woff2?url';
 import titleItalic from '@fontsource/im-fell-double-pica/files/im-fell-double-pica-latin-400-italic.woff2?url';
@@ -55,20 +56,20 @@ export function drawPlain(l: Leaf, vellum: CanvasImageSource) {
 
 /** gilt title for the closed cover; returns colour and (normal.xy, rough, gilt) */
 export function drawCover(b: LibraryBook, n0: number, leather: CanvasImageSource, tint: string) {
-  const W = 640, H = 736, c = canvasTex(W, H), x = c.x; x.drawImage(leather, 0, 0, W, H); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  const W = 640, H = 736, k = small ? .5 : 1, c = canvasTex(W * k, H * k), x = c.x; x.scale(k, k); x.drawImage(leather, 0, 0, W, H); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   const g = x.createRadialGradient(W / 2, H / 2, W * .25, W / 2, H / 2, W * .78); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,4,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // blind-tooled frame: a dark line and a light one
   const line = (i: number, w: number, a: string, q: string) => { x.lineWidth = w; x.strokeStyle = a; x.strokeRect(i, i, W - 2 * i, H - 2 * i); x.lineWidth = w * .5; x.strokeStyle = q; x.strokeRect(i + w * .7, i + w * .7, W - 2 * i - w * 1.4, H - 2 * i - w * 1.4); };
   line(34, 5, 'rgba(12,5,0,.65)', 'rgba(255,214,160,.10)'); line(76, 3, 'rgba(12,5,0,.6)', 'rgba(255,214,160,.10)');
-  const m = document.createElement('canvas'); m.width = W; m.height = H; const y = m.getContext('2d')!; y.fillStyle = y.strokeStyle = '#fff'; y.lineWidth = 2.2; y.strokeRect(52, 52, W - 104, H - 104);
+  const m = document.createElement('canvas'); m.width = W * k; m.height = H * k; const y = m.getContext('2d')!; y.scale(k, k); y.fillStyle = y.strokeStyle = '#fff'; y.lineWidth = 2.2; y.strokeRect(52, 52, W - 104, H - 104);
   for (const [px, py, sx, sy] of [[94, 94, 1, 1], [W - 94, 94, -1, 1], [94, H - 94, 1, -1], [W - 94, H - 94, -1, -1]]) { y.save(); y.translate(px, py); y.scale(sx, sy); y.beginPath(); y.moveTo(0, 58); y.quadraticCurveTo(4, 4, 58, 0); y.moveTo(0, 34); y.quadraticCurveTo(24, 24, 34, 0); y.stroke(); y.beginPath(); y.arc(12, 12, 4.5, 0, 7); y.fill(); y.restore(); }
   y.textAlign = 'center'; let s = 78; y.font = `${s}px ${F}`; let ls = wrap(y, b.title, 420); while ((ls.length > 4 || ls.some(k => y.measureText(k).width > 440)) && s > 44) { s -= 4; y.font = `${s}px ${F}`; ls = wrap(y, b.title, 420); }
   let ty = H / 2 - (ls.length - 1) * s * .54 + s * .08; ls.forEach(k => { y.fillText(k, W / 2, ty); ty += s * 1.08; }); y.font = `40px ${F}`; y.fillText(ROMAN[n0] ?? '', W / 2, H - 116); rule(y, W / 2, H - 180, 90, '#fff');
   // rubbed gilt: leather shows through
   y.globalCompositeOperation = 'destination-out'; let r = n0 * 7919 + 13; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 1500; i++) { y.globalAlpha = R() * .8; y.beginPath(); y.arc(R() * W, R() * H, .5 + R() * 2.1, 0, 7); y.fill(); }
   y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1;
-  const sh = document.createElement('canvas'); sh.width = W; sh.height = H; const z = sh.getContext('2d')!; z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = 'rgba(8,3,0,.75)'; z.fillRect(0, 0, W, H); x.drawImage(sh, -1.5, -1.8);
-  z.fillStyle = '#d9a04a'; z.fillRect(0, 0, W, H); x.drawImage(sh, 0, 0);
+  const sh = document.createElement('canvas'); sh.width = W * k; sh.height = H * k; const z = sh.getContext('2d')!; z.drawImage(m, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = 'rgba(8,3,0,.75)'; z.fillRect(0, 0, W, H); x.drawImage(sh, -1.5, -1.8, W, H);
+  z.fillStyle = '#d9a04a'; z.fillRect(0, 0, W, H); x.drawImage(sh, 0, 0, W, H);
   c.t.needsUpdate = true; const gm = new THREE.CanvasTexture(m); gm.anisotropy = 4; return { map: c.t, gilt: gm };
 }
 

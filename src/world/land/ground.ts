@@ -1,3 +1,4 @@
+import { lite } from '../../lite';
 import * as THREE from 'three';
 
 export interface Meta { n: number; cell: number; lo: number; k: number; trees: number[][]; walls: number[][]; gate: number[]; pen: { x: number; z: number; w: number; d: number; yaw: number }; cave: { x: number; z: number; yaw: number; y: number } }
@@ -24,7 +25,7 @@ export class Field {
   /** 0 rock, 1 grass, 2 path; each 0..1 */
   mask(x: number, z: number, ch: number) { const s = this.sn, i = Math.round((x + HALF) / SIZE * (s - 1)), j = Math.round((z + HALF) / SIZE * (s - 1)); return i < 0 || j < 0 || i >= s || j >= s ? 0 : this.splat[(j * s + i) * 4 + ch] / 255; }
 }
-export const img = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error('missing ' + url); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+export const img = async (url: string) => { const r = await fetch(lite(url)); if (!r.ok) throw new Error('missing ' + url); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 export const pixels = (b: ImageBitmap, s = b.width) => { const c = new OffscreenCanvas(s, s * b.height / b.width | 0), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, c.width, c.height); return x.getImageData(0, 0, c.width, c.height).data; };
 export async function layers(urls: string[], s: number, srgb: boolean, aniso: number) {
   const d = new Uint8Array(s * s * 4 * urls.length); (await Promise.all(urls.map(img))).forEach((b, i) => { d.set(pixels(b, s), i * s * s * 4); b.close(); });

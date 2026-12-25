@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { small } from '../lite';
 import { shared, surface, type Surf } from './material';
 import { Post } from './post';
 import { flames, lampGlass, windowGlass, moonbeam, dust, type Flame } from './air';
@@ -21,6 +22,14 @@ const smooth = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** the room comes gzipped (tools/library/glb.mjs); a host may have unpacked it already */
+async function loadRoom(url: string, on: (f: number) => void) {
+  const r = await fetch(url); if (!r.ok || !r.body) throw new Error(`${url}: ${r.status}`); const all = +(r.headers.get('content-length') ?? 0), rd = r.body.getReader(), parts: Uint8Array<ArrayBuffer>[] = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (all) on(Math.min(1, n / all)); }
+  const b = new Blob(parts), h = new Uint8Array(await b.slice(0, 2).arrayBuffer()), data = h[0] === 0x1f && h[1] === 0x8b ? await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await b.arrayBuffer();
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '');
+}
+
 export class Library {
   onNear?: (book: LibraryBook | null) => void; onPick?: (book: LibraryBook) => void;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(62, 1.6, .02, 60); post: Post; stories: StoryBook[] = []; pos = new THREE.Vector3(0, 0, -1.45); yaw = 0; pitch = 0; near: StoryBook | null = null; free: Pose | null = null; adapt = true; ready = false; floor!: Floor; input: Input;
@@ -35,11 +44,11 @@ export class Library {
   async load(onProgress: (f: number) => void) {
     let done = 0, total = 30; const tick = () => onProgress(Math.min(.97, ++done / total)); const meta: Meta = this.meta = await (await fetch(BASE + 'room.json')).json(); tick();
     const bl = new THREE.ImageBitmapLoader(); bl.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    const tex = async (f: string, srgb: boolean, tile = true, mip = true) => { const im = await bl.loadAsync(BASE + f); const t = new THREE.Texture(im as unknown as HTMLImageElement); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = mip ? 8 : 1; t.generateMipmaps = mip; if (!mip) t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.trash.push(t); tick(); return t; };
+    const tex = async (f: string, srgb: boolean, tile = true, mip = true) => { const im = await bl.loadAsync(BASE + f); const t = new THREE.Texture(im as unknown as HTMLImageElement); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = mip ? small ? 4 : 8 : 1; if (small) t.onUpdate = () => { im.close(); t.onUpdate = null; }; t.generateMipmaps = mip; if (!mip) t.minFilter = THREE.LinearFilter; t.needsUpdate = true; this.trash.push(t); tick(); return t; };
     const names = Object.keys(meta.mats), maps = new Set(names.map(n => meta.mats[n].map ?? n)); total = maps.size * 2 + 9;
     const T: Record<string, Promise<[THREE.Texture, THREE.Texture]>> = {}; for (const m of maps) T[m] = Promise.all([tex(`tex/${m}.webp`, true), tex(`tex/${m}_n.jpg`, false)]);
     const lm = [0, 1].map(a => Promise.all([tex(`lm${a}_e.webp`, false, false, false), tex(`lm${a}_d.webp`, false, false, false)]));
-    const [gltf, env, night] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(BASE + 'room.glb', e => e.total && onProgress(Math.min(.5, e.loaded / e.total * .5))), tex('env.webp', false), tex('night.webp', true, false), loadFonts()]); tick();
+    const [gltf, env, night] = await Promise.all([loadRoom(BASE + (small ? 'room-lite.glb' : 'room.glb'), f => onProgress(f * .5)), tex('env.webp', false), tex('night.webp', true, false), loadFonts()]); tick();
     env.wrapT = THREE.ClampToEdgeWrapping; shared.uEnv.value = env; shared.uLE.value = meta.le; shared.uTable.value.copy(V([meta.table[0], meta.table[1], 1.2]));
     const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); flat.colorSpace = THREE.SRGBColorSpace; flat.needsUpdate = true; this.trash.push(flat);
     const TX: Record<string, [THREE.Texture, THREE.Texture]> = {}; for (const m of maps) TX[m] = await T[m]; const LM = await Promise.all(lm);

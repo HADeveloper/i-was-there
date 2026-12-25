@@ -1,5 +1,6 @@
 // Lets the game read its files from a few packs, as they stream in. ship.mjs puts the list of packs in PACKS.
 (() => {
+  window.packs = true;
   const PACKS = /*PACKS*/[], at = new Map(), blobs = new Map(), base = new URL('.', document.baseURI).href, real = window.fetch.bind(window);
   PACKS.forEach((p, i) => { let o = 0; for (const [path, size, type] of p.files) { at.set(path, { i, o, size, type }); o += size; } });
   const state = PACKS.map(() => null);

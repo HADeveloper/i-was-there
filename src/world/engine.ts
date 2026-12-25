@@ -31,13 +31,20 @@ export class World {
     const make = async <T>(k: string, fn: string, fall: () => Promise<T>, ...a: unknown[]): Promise<T> => { const m = mods[`./${k}/index.ts`]; if (!m || (only && !only.has(k))) return fall(); try { return await (await m())[fn](ctx, ...a) as T; } catch (e) { console.error(`${k} failed, using a stand-in`, e); return fall(); } };
     tell(.05, 'land'); w.land = await make('land', 'createLand', () => stand.land(ctx)); w.scene.add(w.land.group); w.ground = new Ground(w.land.height.bind(w.land)); tell(.4, 'town');
     const [town, people, things] = await Promise.all([make('town', 'createTown', stand.town, w.land), make<People>('people', 'createPeople', async () => { const group = new THREE.Group(), all = new Set<Person>(); return { group, update(dt, t, c) { all.forEach(p => p.update(dt, t, c)); }, async add(id, at, yaw, y) { const p = stand.person(id, w.land); p.group.position.set(at[0], y ?? w.land.height(...at), at[1]); p.face(yaw); group.add(p.group); all.add(p); return p; }, remove(p) { all.delete(p); p.group.removeFromParent(); } }; }, w.land), make<Things | null>('things', 'createThings', async () => null, w.land)]);
-    w.town = town; w.people = people; w.things = things; w.scene.add(town.group, people.group); if (things) w.scene.add(things.group);
+    w.town = town; w.people = people; w.meet(people); w.things = things; w.scene.add(town.group, people.group); if (things) w.scene.add(things.group);
     w.ground.addSolids(w.land.solids); w.ground.addSolids(town.solids); w.ground.addFloors(town.floors); (people as People & { setGround?(f: (x: number, z: number, y: number) => number): void }).setGround?.((x, z, y) => w.ground.height(x, z, y)); tell(1, 'ready'); return w;
   }
   private setup() { const r = this.r; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = true; r.autoClear = true; r.setRenderTarget(null); }
   /** Call when coming back from the library, which draws with other settings. */
   enter() { this.setup(); this.ctl.start(); }
-  leave() { this.ctl.stop(); }
+  leave() { this.ctl.stop(); if (this.quality === 'low') this.unload(); }
+  /** Everyone who has been on since you came in. */
+  private met: THREE.Object3D[] = [];
+  private meet(p: People) { const add = p.add.bind(p), crowd = p.crowd?.bind(p); p.add = async (...a) => { const q = await add(...a); this.met.push(q.group); return q; }; if (crowd) p.crowd = (...a) => { const c = crowd(...a); this.met.push(c.group); return c; }; }
+  /** Gives back the graphics memory of a chapter's people when it ends, or a phone would hold every chapter's at once. Anyone who comes back is sent to the graphics chip again. */
+  private unload() {
+    for (const o of this.met.splice(0)) o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isMesh) return; m.geometry.dispose(); m.skeleton?.dispose(); for (const k of [m.material].flat()) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); });
+  }
   /** 1 is normal sight; more leans in toward what matters. */
   private shove = 0; zoom = 1; private zoomAt = 1; private fov = 62;
   resize(w: number, h: number) { this.camera.aspect = w / h; this.fov = w > h ? 62 : 74; this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
