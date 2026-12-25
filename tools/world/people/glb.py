@@ -50,7 +50,7 @@ class Glb:
         if UV2 is not None: at['TEXCOORD_1'] = self.acc(UV2.astype('float32'))
         if C is not None: at['COLOR_0'] = self.acc(np.clip(C * 255, 0, 255).astype('uint8'), norm=True)
         if JNT is not None: at['JOINTS_0'] = self.acc(JNT.astype('uint8')); at['WEIGHTS_0'] = self.acc(W.astype('uint8'), norm=True)
-        for k, a in (extra or {}).items(): at[k] = self.acc(a.astype('float32'))
+        for k, a in (extra or {}).items(): at[k] = self.acc(a, norm=True) if a.dtype == np.uint8 else self.acc(a.astype('float32'))
         p = {'attributes': at, 'indices': self.acc(F.reshape(-1).astype('uint16' if len(V) < 65535 else 'uint32'), target=34963), 'material': mat}
         if morphs: p['targets'] = [{'POSITION': self.acc(m.astype('float32'), bounds=True)} for m in morphs]
         return p

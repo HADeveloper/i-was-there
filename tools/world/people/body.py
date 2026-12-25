@@ -148,8 +148,9 @@ def finish(id_, L, raw, layers, f, k, por):
     def lighter(sc):
         Vs, Fs, VL, n = [], [], [], 0
         for i, (nm, V, F, C, tris, kd, *_) in enumerate(layers):
+            if nm == 'locks' and sc == 1 or nm == 'head' and sc == 1 and getattr(raw, 'bust', None) or nm in ('edge', 'veiledge') and sc < 1: continue
             if tris and len(F) > tris * sc: V, F = fast_simplification.simplify(V.astype('f4'), F.astype('i4'), target_count=int(tris * sc), agg=4); V, F = np.asarray(V, float), np.asarray(F, int)
-            if nm == 'knot' and sc < 1 and len(F) > 1500: F = F[(np.arange(len(F)) // 80) % 2 == 0]; u = np.unique(F); V, F = V[u], np.searchsorted(u, F)      # every other lock is enough from afar
+            if nm in ('knot', 'locks') and sc < 1 and len(F) > 1500: F = F[(np.arange(len(F)) // 80) % 2 == 0]; u = np.unique(F); V, F = V[u], np.searchsorted(u, F)      # every other lock is enough from afar
             Vs.append(V); Fs.append(F + n); VL.append(np.full(len(V), i)); n += len(V)
         return np.vstack(Vs), np.vstack(Fs), np.concatenate(VL)
     V, F, VL = lighter(1.); g = Glb(); Jn = skel.joints(L); hi = len(layers) - 1; ishead = VL == hi
@@ -162,7 +163,12 @@ def finish(id_, L, raw, layers, f, k, por):
         W = skel.weights(V, F, L, sm_, arm={'L': np.clip(af, 0, 1), 'R': np.clip(-af, 0, 1)}); H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; hm = VL == hi; W[hm] = 0; y = V[:, 1]; low = L['chin'][1]; t = sm(low - max(.05, L['beard']) * 1.0, low - .005, y) if L['beard'] > .02 else np.ones(len(V)); t = np.where(V[:, 2] < L['neck'][2] + .02, np.minimum(1, t + .4), t); W[hm, H] = (.35 + .65 * t)[hm]; W[hm, NK] = (.65 * (1 - t))[hm] * .6; W[hm, CH] = (.65 * (1 - t))[hm] * .4
         nk = np.array([layers[i][0] == 'neck' for i in range(len(layers))])[VL]; a = sm(L['neck'][1] - .035, L['chin'][1] + .0, y); W[nk] = 0; W[nk, H] = (a ** 2)[nk]; W[nk, NK] = (2 * a * (1 - a))[nk]; W[nk, CH] = ((1 - a) ** 2)[nk]
         for i, l in enumerate(layers):
-            if l[0] == 'knot': v = VL == i; W[v] = 0; W[v, H] = sm(L['eyey'] - .20, L['eyey'] - .08, V[v, 1]); W[v, NK] = 1 - W[v, H]
+            if l[0] in ('knot', 'locks'): v = VL == i; W[v] = 0; W[v, H] = sm(L['eyey'] - .20, L['eyey'] - .08, V[v, 1]); W[v, NK] = 1 - W[v, H]
+        if getattr(raw, 'bust', None):
+            for i, l in enumerate(layers):
+                v = VL == i
+                if l[0] == 'turban': W[v] = 0; W[v, H] = 1
+                if l[0] in ('veil', 'veiledge', 'head'): W[v] = throat(V[v], L, raw.bust, .02 if l[0] != 'head' else 0.)
         for i, l in enumerate(layers):               # bare feet and shins go with the leg inside the cloth
             if l[0] in ('foot', 'legs'):
                 v = VL == i; W[v] = 0
@@ -173,23 +179,35 @@ def finish(id_, L, raw, layers, f, k, por):
     size = 1024; vm, idx, uv, col, nm = bake(raw, V, F, size, VL); W = weigh(V, F, VL); O, Q = skel.pack(W); J = {b: p * k for b, p in Jn.items()}; root, sk = skel.add_skeleton(g, J); nodes = [root]; kinds = np.zeros(len(V))
     for i, l in enumerate(layers): v = VL == i; kinds[v] = l[5] if np.isscalar(l[5]) else l[5][cKDTree(l[1]).query(V[v])[1]]
     kinds = kinds
-    m = g.material('body', tex=g.image(col, 86), normal=g.image(nm, 82), roughness=.93); p = g.prim(V[vm] * k, idx, m, N=_layer_normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm], extra={'_K': kinds[vm]}); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=0, skin=sk)); _face_prim(g, f, L, Jn, k, raw, nodes, sk)
+    m = g.material('body', tex=g.image(col, 86), normal=g.image(nm, 82), roughness=.93); p = g.prim(V[vm] * k, idx, m, N=_layer_normals(V, F)[vm], UV=uv, JNT=O[vm], W=Q[vm], extra={'_K': kinds[vm]}); g.j['meshes'].append({'name': 'near', 'primitives': [p]}); nodes.append(g.node(name='near', mesh=0, skin=sk)); _face_prim(g, f, L, Jn, k, raw, nodes, sk); _hair_prim(g, L, k, getattr(raw, 'strips', None), nodes, sk)
     Vl, Fl, VLl = lighter(.24); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384, VLl); O, Q = skel.pack(weigh(Vl, Fl, VLl, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm] * k, idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk)); f['tex'].save(f'{TMP}/{id_}.face.png')
-    T_ = next(l for l in layers if l[0] == 'tunic')[1]; hipr = np.percentile(np.abs(T_[np.abs(T_[:, 1] - L['hip'][1]) < .03][:, 0]), 90); hemr = np.percentile(np.hypot(*T_[T_[:, 1] < L['hem'] + .05][:, [0, 2]].T), 80); g.j['nodes'][root]['extras'] = {'hem': L['hem'] * k, 'rad': [float(hipr * k), float(hemr * k)], 'top': raw.h, 'eye': [v * k for v in L['eye']], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out)
+    T_ = next(l for l in layers if l[0] == 'tunic')[1]; hipr = np.percentile(np.abs(T_[np.abs(T_[:, 1] - L['hip'][1]) < .03][:, 0]), 90); hemr = np.percentile(np.hypot(*T_[T_[:, 1] < L['hem'] + .05][:, [0, 2]].T), 80); g.j['nodes'][root]['extras'] = {'hem': L['hem'] * k, 'rad': [float(hipr * k), float(hemr * k)], 'top': raw.h, 'eye': [v * k for v in L['eye']], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out); import subprocess; subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), out], check=True)
     ids = json.load(open(f'{OUT}/index.json')); json.dump(sorted({*ids, id_}), open(f'{OUT}/index.json', 'w')); print(id_, 'dressed: near', len(F), 'face', len(f['F']), 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", os.path.basename(por), flush=True)
+
+
+def _hair_prim(g, L, k, s, nodes, sk):
+    if not s: return
+    V = s['V']; y = V[:, 1]; H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; h = sm(L['eyey'] - .20, L['eyey'] - .08, y); c = sm(L['shoulder'][1] + .06, L['shoulder'][1] - .04, y); W = np.zeros((len(V), len(skel.IDX))); W[:, H] = h; W[:, CH] = (1 - h) * c; W[:, NK] = (1 - h) * (1 - c); O, Q = skel.pack(W)
+    p = g.prim(V * k, s['F'], g.material('hair', roughness=.5), N=s['N'], JNT=O, W=Q, C=s['C'], extra={'_S': s['UV']}); g.j['meshes'].append({'name': 'hair', 'primitives': [p]}); nodes.append(g.node(name='hair', mesh=len(g.j['meshes']) - 1, skin=sk)); print('   hair', len(s['F']))
 
 
 def _layer_normals(V, F): return head.normals(V, F)
 
 
+def throat(V, L, B, low=0.):
+    """Skull, then neck, then chest: how the skin of the throat shares a turn of the head."""
+    M = L['face']; H, NK, CH = skel.IDX['head'], skel.IDX['neck'], skel.IDX['chest']; z = V[:, 2]; up = np.interp(z, [-.09, B['tz'], M[152, 2]], [B['jy'] + .012, B['jy'] + .004, M[152, 1] - .004]) - low; dn = np.interp(z, [-.09, .0], [B['ny'] + .020, B['ny'] - .004]) - low; a = np.clip((V[:, 1] - dn) / np.maximum(up - dn, .02), 0, 1); W = np.zeros((len(V), len(skel.BONES))); h = sm(.35, 1., a); c = sm(.55, .0, a); W[:, H] = h; W[:, CH] = c * (1 - h); W[:, NK] = 1 - W[:, H] - W[:, CH]; return W
+
+
 def _face_prim(g, f, L, J, k, raw, nodes, sk):
     Vf, Ff = f['V'], f['F']; Wf = np.zeros((len(Vf), len(skel.BONES))); Wf[:, skel.IDX['head']] = 1; jw = jaw_weight(Vf, L, Wf); s = f['skin']; ji = head.TARGETS.index('jaw'); an = .15        # the jaw bone turns this much when the jaw target is full on
     Wf[s:, skel.IDX['head']] = 1; Wf[s:, skel.IDX['jaw']] = 0; d = Vf - J['jaw']; rot = np.c_[d[:, 0], d[:, 1] * np.cos(an) - d[:, 2] * np.sin(an), d[:, 1] * np.sin(an) + d[:, 2] * np.cos(an)] - d
+    if f.get('bust'): b = f['bust']; Wb = throat(Vf[b:], L, raw.bust); jb = jaw_weight(Vf[b:], L, Wb); Wf[b:] = Wb
     # near the rim the face goes where the bone takes the skin beside it; inside, the target decides
     dist = cKDTree(f['rim']).query(Vf[:s])[0]; q = sm(.0, .022, dist)[:, None]; t = f['T'][ji]; w = jw[:s, None]; t[:s] = t[:s] * q + rot[:s] * w * (1 - q) - rot[:s] * w
     for i, tt in enumerate(f['T']):
         if i != ji: tt[:s] *= q
-    O, Q = skel.pack(Wf); mf = g.material('face', tex=g.image(f['tex'], 88), roughness=.6); pr = g.prim(Vf * k, Ff, mf, N=_blend_normals(f, raw), UV=f['UV'], JNT=O, W=Q, morphs=[t * k for t in f['T']], extra={'_K': f['K'], '_E': f['E'] * k}); g.j['meshes'].append({'name': 'face', 'primitives': [pr], 'extras': {'targetNames': head.TARGETS}}); nodes.append(g.node(name='face', mesh=len(g.j['meshes']) - 1, skin=sk))
+    O, Q = skel.pack(Wf); mf = g.material('face', tex=g.image(f['tex'], 88), roughness=.6); pr = g.prim(Vf * k, Ff, mf, N=_whole_normals(f) if f.get('bust') else _blend_normals(f, raw), UV=f['UV'], JNT=O, W=Q, morphs=[t * k for t in f['T']], extra={'_K': f['K'], '_E': f['E'] * k, **({f'_A{i}': (np.clip(f['A'][:, i * 4:i * 4 + 4], 0, 1) * 255 + .5).astype('uint8') for i in range(4)} if 'A' in f else {})}); g.j['meshes'].append({'name': 'face', 'primitives': [pr], 'extras': {'targetNames': head.TARGETS}}); nodes.append(g.node(name='face', mesh=len(g.j['meshes']) - 1, skin=sk))
 
 
 def jaw_weight(V, L, W):
@@ -220,7 +238,7 @@ def make(id_, height=None):
     if f:
         _face_prim(g, f, L, J, 1., raw, nodes, sk); f['tex'].save(f'{TMP}/{id_}.face.png')
     Vl, Fl = light(raw, 2800); vm, idx, uv, col, _ = bake(raw, Vl, Fl, 384); O, Q = skel.pack(skel.weights(Vl, Fl, L, 2)); mm = g.material('far', tex=g.image(col, 78), roughness=.95); p = g.prim(Vl[vm], idx, mm, N=head.normals(Vl, Fl)[vm], UV=uv, JNT=O[vm], W=Q[vm]); g.j['meshes'].append({'name': 'far', 'primitives': [p]}); nodes.append(g.node(name='far', mesh=len(g.j['meshes']) - 1, skin=sk))
-    g.j['nodes'][root]['extras'] = {'hem': L['hem'], 'rad': L['rad'], 'top': raw.h, 'eye': L['eye'], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out)
+    g.j['nodes'][root]['extras'] = {'hem': L['hem'], 'rad': L['rad'], 'top': raw.h, 'eye': L['eye'], 'jaw': .15}; g.j['scenes'][0]['nodes'] = nodes; out = f'{OUT}/{id_}.glb'; g.save(out); import subprocess; subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), out], check=True)
     ids = json.load(open(f'{OUT}/index.json')); ids = sorted({*ids, id_}); json.dump(ids, open(f'{OUT}/index.json', 'w')); print(id_, 'near', len(F), 'face', len(f['F']) if f else 0, 'far', len(Fl), f"{os.path.getsize(out)/1e6:.2f} MB", 'hem', round(L['hem'], 3), 'rad', np.round(L['rad'], 2), 'gaps', L['ngapL'], L['ngapR'], 'portrait', por and os.path.basename(por), flush=True)
 
 
@@ -228,6 +246,10 @@ def _face_depth(f, P):
     from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
     if '_zi' not in f: s = f['skin']; f['_zi'] = (LinearNDInterpolator(f['V'][:s, :2], f['V'][:s, 2]), NearestNDInterpolator(f['V'][:s, :2], f['V'][:s, 2]))
     z = f['_zi'][0](P[:, :2]); return np.where(np.isfinite(z), z, f['_zi'][1](P[:, :2]))
+
+
+def _whole_normals(f):
+    N = head.normals(f['V'], f['F']); N[:f['skin']] = f['Nskin']; N[f['bust']:] = f['Nbust']; return N
 
 
 def _blend_normals(f, raw):

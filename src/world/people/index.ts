@@ -6,8 +6,10 @@ import type { Ctx, Land, Light, Part, Person, Pose } from '../types';
 import { Rig } from './rig';
 import { Host } from './host';
 import { glow, type Shine } from './glow';
+import { strands } from './hair';
 import { faceDrive } from './face';
 import { fleece, wear } from './cloth';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Ground } from './ground';
 
 export interface CrowdSpot { id?: string; at: [number, number]; yaw: number; y?: number; pose?: Pose; tint?: number }
@@ -30,14 +32,14 @@ const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: fals
 const EXTRAS = ['man_a', 'woman_a', 'man_b', 'woman_b', 'traveller_a', 'traveller_b'];
 
 export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
-  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader(), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>(), shines = new Set<[Rig, Shine]>();
+  const group = new THREE.Group(); group.name = 'people'; const list: Rig[] = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<THREE.Group>>(), lights = new Map<Rig, Light>(), grounds = new Map<Rig, Ground>(), shines = new Set<[Rig, Shine]>();
   const base = ctx.base.replace(/\/?$/, '/') + 'world/people/';
   const have: Set<string> = new Set(await fetch(base + 'index.json').then(r => r.ok ? r.json() : []).catch(() => []));
   const get = (id: string) => { const f = have.has(id) || id.startsWith('zz_') ? id : 'standin'; let p = cache.get(f); if (!p) cache.set(f, p = loader.loadAsync(`${base}${f}.glb`).then(g => { prepare(g.scene, f); return g.scene as unknown as THREE.Group; })); return p; };
   let ground = (x: number, z: number, _y: number) => land.height(x, z); const height = (x: number, z: number, y: number) => ground(x, z, y);
   const host = new Host(ctx.renderer, () => make('angel', [0, 0], Math.PI, 0), ctx.quality === 'low' ? .5 : 1, () => list.find(r => r.id === 'angel')?.group.position ?? null); group.add(host.group);
   const wombs: Record<string, { value: number }> = { elizabeth: { value: 1 }, mary: { value: 0 } };
-  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = m.name === 'far' && id !== 'angel'; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id]); } }
+  function prepare(o: THREE.Object3D, id = '') { const near: THREE.SkinnedMesh[] = []; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { m.castShadow = m.name === 'far' && id !== 'angel'; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.7); if (m.name === 'near') near.push(m); if (m.name === 'hair') strands(m, ctx.quality !== 'low'); } }); for (const m of near) { fleece(m, ctx.quality === 'low' ? 6 : 12); wear(m, false, wombs[id], ctx.quality !== 'low'); } }
 
   async function make(id: string, at: [number, number], yaw: number, y?: number, tint?: number) {
     const src = await get(id), o = cloneSkinned(src); let root!: THREE.Bone; o.traverse(b => { if (b.name === 'hips') root = b as THREE.Bone; });
@@ -48,7 +50,7 @@ export async function createPeople(ctx: Ctx, land: Land): Promise<People> {
     // the light body throws the shadow for the fine one: a skin nobody sees, on the same bones
     let ghost: THREE.SkinnedMesh | null = null; if (id !== 'angel') { let f: THREE.SkinnedMesh | null = null, any = false; o.traverse(m => { if (m instanceof THREE.SkinnedMesh) { any = true; if (m.name === 'far') f = m; } }); const F = f as THREE.SkinnedMesh | null; if (F) { ghost = new THREE.SkinnedMesh(F.geometry, unseen); ghost.name = 'ghost'; ghost.bind(F.skeleton, F.bindMatrix); ghost.castShadow = true; ghost.boundingSphere = F.boundingSphere; F.parent!.add(ghost); } else if (any) o.traverse(m => { if (m instanceof THREE.SkinnedMesh) m.castShadow = true; }); }
     if (id === 'angel') { shine = glow(o, () => rig, !have.has('angel')); shines.add([rig, shine]); }
-    const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
+    const near: THREE.Object3D[] = [], far: THREE.Object3D[] = []; o.traverse(m => { if (m.name === 'near' || m.name === 'face' || m.name === 'fur' || m.name === 'hair') near.push(m); if (m.name === 'far') { far.push(m); m.visible = false; } });
     if (far.length) { let out = false; rig.detail = () => { const f = rig.near > (out ? 10 : 11) * (ctx.quality === 'low' ? .6 : 1); if (f !== out) { out = f; near.forEach(m => m.visible = !f); far.forEach(m => m.visible = f); if (ghost) ghost.visible = !f; } }; }
     rig.bring = what => what === 'babe' ? newborn() : tool(what);
     if (id !== 'angel') { const g = new Ground(rig, o, height); group.add(g.mesh); grounds.set(rig, g); }

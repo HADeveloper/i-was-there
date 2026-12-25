@@ -195,7 +195,7 @@ def build(portrait, M, base_colour=None, iris=None, seed=1, bake=True, match=.55
         for i in range(nu - 1): p = j * nu + i; ff += [[p, p + 1, p + nu], [p + 1, p + nu + 1, p + nu]]
     t = [np.zeros((nu * nv, 3)) for _ in TARGETS]; t[ji][:] = jd * .8; add(np.array(tv), ff, np.array(tu), 2, t=t)
     lin = strip(np.power(iris, 2.2), seed); sheet = np.vstack([tex, np.power(lin, 1 / 2.2)]); out = {k: (np.vstack(parts[k]) if k != 'K' and k != 'J' else np.concatenate(parts[k])) for k in ('V', 'F', 'UV', 'K', 'E', 'J')}
-    out['T'] = [np.vstack([p[i] for p in parts['T']]) for i in range(len(TARGETS))]; out['tex'] = Image.fromarray((sheet * 255 + .5).astype(np.uint8)); out['rim'] = V[rim]; out['rimuv'] = uv[rim]; out['eyes'] = eyes; out['skin'] = len(V); out['jawdrop'] = float(-jd[1]); return out
+    out['T'] = [np.vstack([p[i] for p in parts['T']]) for i in range(len(TARGETS))]; out['tex'] = Image.fromarray((sheet * 255 + .5).astype(np.uint8)); out['rim'] = V[rim]; out['rimuv'] = uv[rim]; out['rimi'] = np.array(rim); out['A2'] = A2; out['eyes'] = eyes; out['skin'] = len(V); out['jawdrop'] = float(-jd[1]); return out
 
 
 def normals(V, F, skin=None):

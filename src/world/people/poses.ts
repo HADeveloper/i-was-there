@@ -95,7 +95,7 @@ export function shape(pose: Pose, d: Dims, t: number, seed: number, id = '', wom
     case 'sit_ground': {
       s.plant = false; s.hips = [0, .10 * k, -.1]; s.hipR = [-.12, 0, 0]; s.spine = [.26, 0, sh * .02]; s.chest = [.2, 0, 0]; s.head = [-.22, 0, 0];
       s.footL = [-.05 * k, a, .36 * k, .25, -.5]; s.footR = [.1 * k, a, .24 * k, .3, .7]; s.kneeL = [1, .75, .3]; s.kneeR = [-1, .6, .3];
-      s.L = hand(1, [-.05, .07, .03], [1, -.4, -.5], [.4, -.3, .1], .4); s.R = hand(1, [-.06, .07, .0], [1, -.4, -.5], [.4, .3, 0], .4); if (id === 'mary') { s.hipR[0] = .02; s.spine[0] = .34; s.chest[0] = .24; s.head = [-.2, 0, .07]; s.look = [.8, .5]; } break;
+      s.L = hand(1, [-.05, .07, .03], [1, -.4, -.5], [.4, -.3, .1], .4); s.R = hand(1, [-.06, .07, .0], [1, -.4, -.5], [.4, .3, 0], .4); if (id === 'mary') { s.footL[2] = .27 * k; s.footR[2] = .19 * k; s.hipR[0] = .02; s.spine[0] = .34; s.chest[0] = .24; s.head = [-.2, 0, .07]; s.look = [.8, .5]; } break;
     }
     case 'work': case 'kneel': {
       const w1 = p === 'work'; s.plant = false; s.hips = [0, .30 * k, -.095 * k]; s.hipR = [.1 + (w1 ? .22 : 0), 0, 0]; const at = id === 'mary' && !w1; s.spine = [.08 + (w1 ? .2 : 0), 0, 0]; s.chest = [.06 + (w1 ? .15 : 0), 0, 0]; s.head = [w1 ? .1 : .04, 0, 0];

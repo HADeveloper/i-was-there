@@ -1,0 +1,18 @@
+/** Hair: every strip is cut into strands of uneven length, each a little lighter or darker and turned its own way, so that the hairline is soft and the ends break up. */
+import * as THREE from 'three';
+import { soften } from './cloth';
+export function strands(m: THREE.SkinnedMesh, msaa = true) {
+  const mat = m.material as THREE.MeshStandardMaterial; mat.side = THREE.DoubleSide; mat.metalness = 0; mat.roughness = .62; mat.vertexColors = true; mat.alphaToCoverage = msaa; m.castShadow = false; m.receiveShadow = true;
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 _s; varying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = _s;');
+    s.fragmentShader = soften(s.fragmentShader).replace('#include <common>', `#include <common>\nvarying vec2 vS; float vSoft; float hs(vec2 p) { p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      vSoft = .5; float card = floor(vS.x), x = fract(vS.x), t = vS.y; float turn = 0.;
+      { float X = x + .035 * sin(t * 7. + card * 2.1) * t, q = X * 15., id = floor(q), f = abs(fract(q) - .5) * 2., r = hs(vec2(id, card)), r2 = hs(vec2(id + 40., card + 7.)), far_ = smoothstep(.5, 1.3, fwidth(q)); float rim = smoothstep(0., .22, min(x, 1. - x));
+        float len = mix(.55, 1., r) * mix(.72, 1., rim), root = r2 * .11 * (1.6 - rim), wide = smoothstep(root, root + .10, t) * (1. - smoothstep(len - .42, len, t)) * mix(.45, 1.25, rim); float cov = wide - mix(f, .5, far_), soft_ = max(fwidth(cov), .03); cov = wide < .02 ? 0. : clamp(.5 + cov / soft_, 0., 1.); if (cov < ${msaa ? '.02' : '.5'}) discard; diffuseColor.a = cov;
+        float fine = hs(vec2(floor(X * 62.), card + 3.)), fade = 1. - smoothstep(.5, 1.3, fwidth(X * 62.)); diffuseColor.rgb *= mix(.62, 1.36, r) * mix(1., mix(.66, 1.36, fine), fade); turn = (r - .5) * 1.1 + (fine - .5) * .7 * fade; }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition), S = a * dFdy(vS.y) - b * dFdx(vS.y); float l = length(S); if (l > 1e-9) normal = normalize(normal + S / l * turn); }`);
+  };
+  mat.customProgramCacheKey = () => 'hair3' + msaa;
+}
