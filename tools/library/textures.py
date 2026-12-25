@@ -22,7 +22,9 @@ def nr(name, h, rough, strength, wrap=True):
     """height in arbitrary units -> normal.xy + rough"""
     B = wblur if wrap else blur; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5
     n = np.stack([-gx * strength, gy * strength, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)   # image rows run down, v runs up
-    Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(rough, 0, 1)], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(TEX / f"{name}_n.jpg", quality=90, subsampling=0)
+    im = Image.fromarray((np.clip(np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(rough, 0, 1)], -1), 0, 1) * 255 + .5).astype(np.uint8))
+    if name in ("rug", "door"): im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)   # soft or far away: half size is plenty
+    im.save(TEX / f"{name}_n.jpg", quality=82, subsampling=0)
 def col(name, a, q=86): Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(TEX / f"{name}.webp", quality=q, method=6)
 def height(a, fine=1.0, mid=1.0, big=.6): l = lum(a); return (l - wblur(l, 2.5)) * fine + (wblur(l, 1.2) - wblur(l, 9)) * mid * 1.6 + (wblur(l, 6) - wblur(l, 40)) * big * 2
 def nocracks(a, th=.11):
@@ -46,13 +48,15 @@ def terracotta(): simple("terracotta", "terracotta_51", (158, 98, 64), .95, 1.0,
 def linen(): simple("linen", "linen_52", (206, 190, 160), .9, 1.0, S=512, rough=(.95, .1), k=1.6)
 def reed(): simple("reed", "reed_53", (176, 142, 92), .9, 1.0, S=512, rough=(.75, .4), k=1.8)
 def bronze(): simple("bronze", "bronze_55", (150, 108, 62), .9, 1.0, S=512, rough=(.42, -1.2), k=1.2)
-def vellumedge(): simple("vellumedge", "vellumedge_61", (188, 164, 124), .9, 1.0, S=512, rough=(.9, .2), k=1.6, fl=.6)
+def vellumedge():
+    simple("vellumedge", "vellumedge_61", (188, 164, 124), .9, 1.0, S=512, rough=(.9, .2), k=.8, fl=.6)
+    a = np.asarray(Image.open(TEX / "vellumedge.webp").convert("RGB")).astype(np.float32) / 255; m = a.mean((0, 1)); col("vellumedge", np.clip(m + (a - m) * .42, 0, 1))   # leaves, not slats
 def bread(): a = size(load("bread_54", .02), 512); a = grade(a, (170, 118, 66), .95, 1); col("bread", a); nr("bread", height(a), .85 - .1 * lum(a), 9)
 def parchment():   # one whole page, keeps its darker edge
     a = size(load("parchment_31", .045), 1024); a = grade(flat(a, k=.35), (222, 202, 162), .9, .9); col("parchment", a); nr("parchment", height(a, 1, .8, .3), .86 + 0 * lum(a), 9)
 def rug():
     a = load("rug_41", .0)[26:1508, 22:1000]; m = lum(a); a = size(a, 1024, 1536); a = np.clip(a * .92, 0, 1); a = grade(a, tuple(a.mean((0, 1)) * 255 * .80), .95, 1.0); yy, xx = np.mgrid[:1536, :1024]; knots = .5 + .5 * np.sin(yy * np.pi / 2.0) * np.cos(xx * np.pi / 2.0); h = height(a, 1.0, .5, .3) + knots * .012 + blur(R.random(a.shape[:2]).astype(np.float32), .8) * .10; col("rug", a, 88); nr("rug", h, .95 + 0 * h, 10)
-def door(): a = size(load("door_81", .0), 768, 1152); a = grade(a, tuple(np.minimum(a.mean((0, 1)) * 255, 70)), .85); col("door", a); nr("door", height(a), .62 - .1 * lum(a), 14)
+def door(): a = size(load("door_81", .0), 768, 1152); a = grade(a, (74, 50, 33), .85); col("door", a); nr("door", height(a), .62 - .1 * lum(a), 14)
 def night(): a = size(load("night_71", .0), 768, 1152); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(TEX.parent / "night.webp", quality=88, method=6)
 def smooth():
     n = wblur(R.random((256, 256)).astype(np.float32), 1.2); n2 = wblur(R.random((256, 256)).astype(np.float32), 12); n = (n - n.mean()) / n.std(); n2 = (n2 - n2.mean()) / n2.std(); a = np.clip(.90 + .02 * n2 + .008 * n, 0, 1); col("smooth", np.repeat(a[..., None], 3, 2)); nr("smooth", n * .02 + n2 * .10, .5 + .05 * n2, 2.2)
@@ -87,7 +91,7 @@ def books():
         s = size(a, w, row); s = np.clip(s * (.27 / max(lum(s).mean(), .12)) ** .55, 0, 1); A[y:y + row, x + 2:x + 2 + w] = s; A[y:y + row, x:x + 2] = s[:, :1]; A[y:y + row, x + w + 2:x + w + 4] = s[:, -1:]; cells.append(dict(px=[x + 2, y, w, row], i=i, src=n)); x += w + 4
     reg = {}; y0 = 1538
     for k, (n, src) in enumerate((("leather", "leather"), ("pages", "vellumedge"), ("parch", "parchment"))):
-        s = np.asarray(Image.open(TEX / f"{src}.webp").convert("RGB")).astype(np.float32) / 255; s = size(s, 510); s = np.rot90(s).copy() if n == "pages" else s; A[y0:y0 + 510, k * 512:k * 512 + 510] = s; reg[n] = (k * 512 + 4, y0 + 4, 502, 502)
+        s = np.asarray(Image.open(TEX / f"{src}.webp").convert("RGB")).astype(np.float32) / 255; s = size(s, 510); A[y0:y0 + 510, k * 512:k * 512 + 510] = s; reg[n] = (k * 512 + 4, y0 + 4, 502, 502)
     yy, xx = np.mgrid[:510, :510]; r = np.hypot(xx - 255, yy - 255) / 255; th = np.arctan2(yy - 255, xx - 255); wob = noise(510, 510, 20) * 1.2; sp = .5 + .5 * np.cos((r * 9.5 + th / (2 * np.pi) + wob * .5) * 2 * np.pi); e = (np.array([.74, .62, .44]) * (.28 + .85 * sp[..., None] ** .7) * (1 - .4 * r[..., None] ** 3)); e[r < .10] *= .25; A[y0:y0 + 510, 1536:2046] = e; reg["scroll"] = (1540, y0 + 4, 502, 502)
     l = lum(A); h = (l - blur(l, 2.5)) + (blur(l, 1.2) - blur(l, 8)) * 1.4; h[y0:y0 + 510, 1536:2046] = sp * .25
     ro = .56 - (l - .3) * .25; ro[y0:, 512:] = .9; col("books", A, 88); nr("books", np.clip(h, -.2, .2), ro, 9, wrap=False); u = lambda p: [p[0] / 2048, 1 - (p[1] + p[3]) / 2048, (p[0] + p[2]) / 2048, 1 - p[1] / 2048]

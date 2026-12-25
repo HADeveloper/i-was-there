@@ -26,8 +26,8 @@ class Stack {
     for (let i = 0; i < NX; i++) { const a = i * 2; left ? ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3) : ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     this.top.setAttribute('position', new THREE.BufferAttribute(this.tp, 3)); this.top.setAttribute('normal', new THREE.BufferAttribute(this.tn, 3)); this.top.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.top.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); this.top.setIndex(ix);
     const n = (NX + 1) * 4 + 4; this.ep = new Float32Array(n * 3); this.en = new Float32Array(n * 3); const eu: number[] = [], ei: number[] = [], ec: number[] = [];
-    for (const k of [0, 1]) for (let i = 0; i <= NX; i++) for (const j of [0, 1]) { eu.push(i / NX * 1.1 + k * .37, j * .16 + k * .3); ec.push(.92, .86, .76); }
-    for (const [u, v] of [[0, 0], [0, .16], [1.2, 0], [1.2, .16]]) { eu.push(u + .13, v + .6); ec.push(.92, .86, .76); }
+    for (const k of [0, 1]) for (let i = 0; i <= NX; i++) for (const j of [0, 1]) { eu.push(i / NX * 1.1 + k * .37, j * .62 + k * .3); ec.push(.92, .86, .76); }
+    for (const [u, v] of [[0, 0], [0, .62], [1.2, 0], [1.2, .62]]) { eu.push(u + .13, v + .6); ec.push(.92, .86, .76); }
     for (const k of [0, 1]) for (let i = 0; i < NX; i++) { const a = k * (NX + 1) * 2 + i * 2; (k === 0) !== left ? ei.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : ei.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     const f = (NX + 1) * 4; left ? ei.push(f, f + 1, f + 2, f + 2, f + 1, f + 3) : ei.push(f, f + 2, f + 1, f + 1, f + 2, f + 3);
     this.edge.setAttribute('position', new THREE.BufferAttribute(this.ep, 3)); this.edge.setAttribute('normal', new THREE.BufferAttribute(this.en, 3)); this.edge.setAttribute('uv', new THREE.Float32BufferAttribute(eu, 2)); this.edge.setAttribute('color', new THREE.Float32BufferAttribute(ec, 3)); this.edge.setIndex(ei);
