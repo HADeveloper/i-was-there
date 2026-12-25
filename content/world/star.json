@@ -9,7 +9,7 @@
    "star": ["town", 0, 0, 170],
    "you": {"at": [0.6, 3.2], "face": [0, -6]},
    "cast": {
-    "ardavan": {"at": [-1.1, 0.2], "face": "you"},
+    "ardavan": {"at": [-0.9, -0.4], "face": "you"},
     "mihran": {"at": [1.7, 0.5], "face": "you"},
     "traveller_a": {"at": [-3.0, -3.2], "face": [0, -20]},
     "traveller_b": {"at": [2.6, -4.0], "face": [0, -20]}
@@ -20,6 +20,7 @@
     "c3": {"kind": "camel", "at": [0.6, -6.4], "yaw": 5, "pose": "stand"}
    }
   },
+  "loads": {"cast": {"ardavan": {"at": [2.0, -2.2], "face": "you"}}},
   "court": {
    "place": "court_floor",
    "time": "dark",
@@ -98,7 +99,9 @@
    "place": "egypt",
    "time": "predawn",
    "you": {"at": [0.6, 3.4], "face": [0, -20]},
-   "cast": {"angel": null, "joseph": {"at": [-0.5, 0], "face": [0, -40], "go": [-0.5, -36]}, "mary": {"at": [0.6, 0.3], "face": [0, -40], "go": [0.6, -35.5]}}
+   "cast": {"angel": null, "joseph": {"at": [-0.7, -1.3], "face": [0, -40], "go": [-0.7, -37.3]}, "mary": {"at": [0.5, 0], "pose": "sit", "face": [0, -40], "ride": ["donkey", 0.6, 0]}},
+   "child": "mary",
+   "animals": {"c1": null, "c2": null, "donkey": {"kind": "donkey", "at": [0.5, 0], "yaw": 0, "pose": "stand", "go": [0.5, -36]}}
   }
  },
  "at": {

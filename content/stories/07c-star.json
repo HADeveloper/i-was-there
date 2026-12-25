@@ -144,6 +144,7 @@
    ]
   },
   {"t": "say", "who": "ardavan", "text": "Before we go on, Daro. See that all three are still tied down."},
+  {"t": "shot", "to": "loads", "how": "cut"},
   {
    "t": "look",
    "ask": "Check the three loads",
