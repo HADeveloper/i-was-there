@@ -7,7 +7,7 @@ p.on('pageerror', e => console.log('ERR', e.message));
 p.on('response', r => { if (r.status() === 404) console.log('404', r.url()); });
 const S = await (await fetch(`http://localhost:${port}/stories/${id}/story.json`)).json();
 await p.addInitScript(([k, n]) => localStorage.setItem('iwasthere.1', JSON.stringify({ at: { [k]: n }, done: {} })), [id, S.beats.length - back]);
-await p.goto(`http://localhost:${port}/`);
+await p.addInitScript(() => setInterval(() => document.querySelector('.home .skip')?.click(), 300)); await p.goto(`http://localhost:${port}/`);
 await p.click('.cover .list');
 // With more than one story ready, a list of stories comes before Christmas's list of chapters.
 const nth = ['hills', 'road', 'shepherd', 'star'].indexOf(id), rows = p.locator('.cover:not(.gone) .parts button');

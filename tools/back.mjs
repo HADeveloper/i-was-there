@@ -4,7 +4,7 @@ const port = process.argv[2] || 5223, t0 = Date.now(), say = (...a) => console.l
 setTimeout(() => { say('too long'); process.exit(1); }, 112000).unref();
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 p.on('response', r => r.status() >= 400 && say(r.status(), r.url())); p.on('pageerror', e => say('ERR', e.message)); p.on('console', m => m.type() === 'error' && say('console', m.text().slice(0, 200)));
-await p.goto(`http://localhost:${port}/`); const last = await p.evaluate(async () => {
+await p.addInitScript(() => setInterval(() => document.querySelector('.home .skip')?.click(), 300)); await p.goto(`http://localhost:${port}/`); const last = await p.evaluate(async () => {
   const bs = await (await fetch('stories/index.json')).json(), ps = bs.find(x => x.parts).parts.filter(x => x.ready), id = ps.at(-1).id, S = await (await fetch(`stories/${id}/story.json`)).json();
   localStorage.setItem('iwasthere.1', JSON.stringify({ at: { [id]: S.beats.length - 4 }, done: Object.fromEntries(ps.slice(0, -1).map(x => [x.id, true])) })); return [id, S.beats.length, ps.length]; });
 say('last chapter', last.join(' ')); await p.reload(); await p.waitForSelector('.cover .btn', { timeout: 40000 }); await p.click('.cover .btn'); await p.waitForTimeout(2500); await p.screenshot({ path: 'art/tmp/back-0.png' });
