@@ -1,5 +1,5 @@
 """Walk content/stories and list every sound id with the moments it plays in."""
-import json, glob, os, sys
+import json, glob, os, subprocess, sys
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')
 def walk():
     out={'sfx':{},'music':{},'amb':{}}
@@ -9,7 +9,10 @@ def walk():
     files=sorted(glob.glob(os.path.join(R,'content/stories/*.json')))
     files.sort(key=lambda f:(0 if 'shepherd' in f else 1 if '/07' in f else 2,f))     # the Christmas book first
     for f in files:
-        d=json.load(open(f)); s=d['id']; add('music',d.get('music'),(s,'opening'))
+        try: d=json.load(open(f))
+        except ValueError:                                 # someone is halfway through an edit: use the last committed one
+            d=json.loads(subprocess.run(['git','-C',R,'show','HEAD:content/stories/'+os.path.basename(f)],capture_output=True,text=True,check=True).stdout)
+        s=d['id']; add('music',d.get('music'),(s,'opening'))
         for n,sh in d['shots'].items():
             for a in sh.get('amb') or []: add('amb',a,(s,n+': '+(sh.get('prompt') or sh.get('edit') or '')[:110]))
         last=['']
