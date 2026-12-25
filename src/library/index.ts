@@ -94,7 +94,7 @@ export class Library {
     } else { this.pos.copy(V([this.meta.start[0], this.meta.start[1], 0])); this.yaw = 0; this.pitch = -.02; this.post.veil = 1; this.veilTo = 0; }
     this.input.start();
   }
-  leave() { this.input.stop(); this.route = []; this.vel.set(0, 0, 0); this.marker.visible = false; }
+  leave() { this.input.stop(); this.route = []; this.vel.set(0, 0, 0); if (this.marker) this.marker.visible = false; }
   setDone(id: string) { for (const s of this.stories) if (s.book.id === id || s.book.group === id) s.setDone(true); const b = this.books.find(k => k.id === id); if (b) b.done = true; }
 
   private pose(): Pose { return { p: this.camera.position.clone(), q: this.camera.quaternion.clone() }; }
