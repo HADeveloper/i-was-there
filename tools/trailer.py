@@ -1,10 +1,10 @@
 """Cuts the trailer together: python3 tools/trailer.py [spec] [out]. Shots come from tools/film.mjs, words and music from the game itself."""
 import json, subprocess, sys, os
 S = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'content/trailer.json')); out = sys.argv[2] if len(sys.argv) > 2 else 'art/film/trailer.mp4'; X = S.get('fade', .5)
-secs = {s['name']: s['secs'] for s in S['shots']}; order = S['cut']; inp, vf, at, t = [], [], {}, 0
+secs = {s['name']: s['secs'] for s in S['shots']}; lift = {s['name']: s['gamma'] for s in S['shots'] if 'gamma' in s}; order = S['cut']; inp, vf, at, t = [], [], {}, 0
 for i, n in enumerate(order):
     d = secs.get(n, S['cards'].get(n, {}).get('secs')); at[n] = t; t += d - X
-    inp += ['-i', f'art/film/{n}.mp4'] if n in secs else ['-loop', '1', '-framerate', '24', '-t', str(d), '-i', f'art/film/{n}.png']; vf.append(f'[{i}:v]fps=24,scale=1920:1080,setsar=1,format=yuv420p,settb=AVTB[v{i}]')
+    inp += ['-i', f'art/film/{n}.mp4'] if n in secs else ['-loop', '1', '-framerate', '24', '-t', str(d), '-i', f'art/film/{n}.png']; vf.append(f'[{i}:v]fps=24,scale=1920:1080,setsar=1,format=yuv420p,settb=AVTB' + (f',eq=gamma={lift[n]}' if n in lift else '') + f'[v{i}]')
 total = t + X; prev, clock = 'v0', 0
 for i, n in enumerate(order[1:], 1): clock = at[n]; vf.append(f'[{prev}][v{i}]xfade=transition={"fadewhite" if n in S.get("white", []) else "fade"}:duration={X}:offset={clock:.3f}[x{i}]'); prev = f'x{i}'
 k = len(order)
