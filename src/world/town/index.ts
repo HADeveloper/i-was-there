@@ -47,7 +47,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     if (!l.pos) continue; const p = new THREE.Vector3(...l.pos); lampPos[id] = p; level[id] = 1; const big = id.startsWith('hall'), L = ctx.lights.add(p, 0xffd2a2, l.watts!, .10, l.range); lights[id] = L; const F = l.fill ? ctx.lights.add(fillPos[id] = new THREE.Vector3(...(l.fill as [number, number, number])), 0xffc79a, l.fill[3], .06, 3.6) : null; if (F) lights[id + ':fill'] = F;
     const m = new THREE.Mesh(flameGeo, flameMat); m.position.copy(p); if (big) m.scale.setScalar(2.6); group.add(m); flames.push({ m, id, seed: id.length * 3.7 + p.x }); lampSet[id] = v => { level[id] = v; L.set(v); F?.set(v); m.visible = v > .02; };
   }
-  const uGlow = { value: 1 }, gates: Record<string, { value: number }> = {}, gateOf: Record<string, string> = { guest: 'guest_door', guest_upper: 'guest_upper', star: 'star_door', hills: 'hills_house', manger: 'guest_door' };
+  const farT = { value: 0 }, farK = { value: 1.25 }, uGlow = { value: 1 }, gates: Record<string, { value: number }> = {}, gateOf: Record<string, string> = { guest: 'guest_door', guest_upper: 'guest_upper', star: 'star_door', hills: 'hills_house', manger: 'guest_door' };
   for (const id of Object.keys(D.doors)) gates[id] = { value: D.doors[id].start }; const one = { value: 1 };
   const uOwn = { value: new Array<number>(12).fill(1) }, pool = (ctx.lights as unknown as { group?: THREE.Group }).group?.children ?? [], ours = [...Object.values(lampPos), ...Object.values(fillPos)];      // 0 for a pool light that is one of the town's lamps just now
   const mats = new Map<string, THREE.Material>();
@@ -114,7 +114,33 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
   }
   group.traverse(o => { if (o.parent && !(o as THREE.Mesh).isMesh) o.updateMatrix(); });
   // ---- doors
+  /** Lamps seen from the hills. A lit window is a pixel or two out there, so it gets a small soft speck instead: only some
+   *  of the real windows, only from the side they face, each with its own strength and colour, and hidden by whatever stands before it. */
+  function farLamps() {
+    const P: number[] = [], N: number[] = [], A: number[] = [], rnd = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); }, add = (x: number, y: number, z: number, nx: number, nz: number, k: number, size: number, low: number) => { P.push(x, y, z); N.push(nx, 0, nz); A.push(k, size, low, rnd(z, x, y)); };
+    for (const r of D.parts) if (r.mat === 'glow' && !r.chunk.startsWith('r_') && r.chunk !== 'h_hills') {
+      const g = decode(r)[0], q = g.attributes.position, n = g.attributes.normal; for (let i = 0; i + 3 < q.count; i += 4) { let x = 0, y = 0, z = 0; for (let j = 0; j < 4; j++) { x += q.getX(i + j) / 4; y += q.getY(i + j) / 4; z += q.getZ(i + j) / 4; } x = x * r.scale + r.org[0]; y = y * r.scale + r.org[1]; z = z * r.scale + r.org[2]; const u = rnd(x, y, z), inn = r.chunk === 'h_guest'; if (u < .34 && !inn) continue; add(x, y, z, n.getX(i), n.getZ(i), inn ? .62 : .17 + .62 * Math.pow((u - .34) / .66, 2.2), .5, 0); }
+      g.dispose();
+    }
+    // light that finds its way out: under and beside doors, up a yard wall from behind
+    for (const [x, y, z, nx, nz, k, size] of [[21.6, 40.5, 13.3, .96, .28, .50, 1.5], [35.2, 38.2, 11.6, -.31, .95, .16, 1.3], [37.4, 38.0, 16.9, .3, -.95, .20, 1.3], [-44.2, 38.7, -27.8, .63, .78, .30, 1.4], [7.5, 42.6, 6.5, 0, 0, .13, 3.4], [-21, 42.4, 6.8, 0, 0, .10, 3.8], [47.8, 36.9, 17.6, 0, 0, .12, 3.0], [-7.5, 40.4, -24.5, 0, 0, .09, 3.4]]) add(x, y, z, nx, nz, k, size, 1);
+    // and on the roofs, where people sleep and talk on a full night: a clay lamp on the parapet, or only its light on the wall behind
+    for (const [x, y, z, k, low] of [[47.6, 41.6, 13.1, .46, 0], [50.1, 40.6, 21.4, .17, 1], [53.4, 38.5, 26.6, .24, 0], [27.0, 45.8, .4, .74, 0], [25.1, 45.3, -2.6, .20, 1], [-2.6, 45.1, 22.6, .30, 0], [-9.1, 41.2, 36.2, .60, 0], [-12.9, 40.8, 34.1, .20, 1], [21.3, 44.6, 24.6, .22, 0], [-16.2, 42.0, 26.4, .15, 0], [2.0, 45.5, -20.2, .52, 0], [-12.6, 42.0, -28.7, .20, 0], [6.2, 44.6, -9.9, .34, 0], [-4.2, 41.0, -42.1, .18, 0], [-37.6, 45.4, 7.0, .40, 0], [-13.2, 45.2, 19.6, .26, 0], [-34.0, 42.1, -26.8, .28, 0]]) add(x, y + (low ? .25 : .45), z, 0, 0, k, low ? 2.0 : .4, low);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('face', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(A, 4));
+    const vp = new THREE.Vector4(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uGlow, uK: farK, uT: farT, uH: { value: 1080 } },
+      vertexShader: `attribute vec3 face; attribute vec4 a; uniform float uGlow, uK, uT, uH; varying vec4 vA; varying vec3 vC;
+void main() { vec4 v = viewMatrix * vec4(position, 1.); vec3 to = cameraPosition - position; float d = length(to), s = a.w * 60., side = dot(face, face) < .1 ? 1. : smoothstep(.08, .55, dot(face, to / d));
+ float air = sin(uT * (1.1 + a.w) + s) * .5 + sin(uT * (2.7 + a.w * 2.) + s * 2.3) * .3 + sin(uT * 7.1 + s * 3.7) * .2;      // a flame in a draught: slow, small, never in step
+ float px = a.y * projectionMatrix[1][1] * uH * .5 / d, least = 2.6 * uH / 1080.; float size = max(px * 2.2, least * (a.z > .5 ? 1.7 : 1.)); vA = vec4(a.x * uGlow * uK * side * smoothstep(60., 115., d) * (1. + .16 * air) * exp(-d * .0005), a.z, a.w, 0.);
+ vC = mix(vec3(1., .27, .045), vec3(1., .43, .125), fract(a.w * 7.3) * .7 + a.x * .3); v.xyz *= 1. - .8 / d; gl_Position = projectionMatrix * v; gl_PointSize = vA.x < .004 ? 0. : size; if (vA.x < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
+      fragmentShader: `varying vec4 vA; varying vec3 vC; void main() { vec2 q = gl_PointCoord * 2. - 1.; if (vA.y > .5) q = vec2(q.x * (1.1 + vA.z * .7), q.y < .0 ? q.y : q.y * 1.7) ; float r = dot(q, q); gl_FragColor = vec4(vC * exp(-r * (vA.y > .5 ? 2.6 : 2.)) * max(0., 1. - r) * vA.x * 1.25, 1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` });
+    const o = new THREE.Points(g, m); o.name = 'far lamps'; o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = r => { m.uniforms.uH.value = r.getCurrentViewport(vp).w; }; mats.set('far', m); group.add(o);
+  }
   const solids: Solid[] = [...D.solids], doors: Town['doors'] = {};
+  farLamps();
   for (const [id, d] of Object.entries(D.doors)) {
     const s = { ...d.solid }, y1 = s.y1, g = doorG[id], up = new THREE.Vector3(0, 1, 0); solids.push(s);
     const set = (o: number) => { gates[id].value = .03 + .97 * Math.min(1, o); g.quaternion.setFromAxisAngle(up, o * d.swing); s.y1 = o < .5 ? y1 : -9999; s.y0 = o < .5 ? d.solid.y0 : -10000; }; set(d.start); doors[id] = { set, pos: new THREE.Vector3(...(d.pos as [number, number, number])) };
@@ -133,6 +159,7 @@ export async function createTown(ctx: Ctx, _land: Land): Promise<Town> {
     group, solids, floors: D.floors, places: D.places, doors, lamps,
     setTime(t) { time = t; want = GLOW[t]; void time; },
     update(dt, t, c) {
+      farT.value = t; farK.value += ((time === 'dusk' ? 3.2 : 1.25) - farK.value) * Math.min(1, dt * .8);      // against an evening sky only the brighter part of a flame carries
       uGlow.value += (want - uGlow.value) * Math.min(1, dt * 1.5); c.getWorldPosition(cam); for (let i = 0, k = 0; i < pool.length && k < 12; i++) if ((pool[i] as THREE.PointLight).isPointLight) uOwn.value[k++] = ours.some(p => p.distanceToSquared(pool[i].position) < .02) ? 0 : 1;
       let now = ''; for (const [id, k] of chunks) if (within(id, k.box)) now = id;
       for (const [id, k] of chunks) { const d = k.box.distanceToPoint(cam), door = ROOM_DOOR[id]; k.g.visible = d < (NEAR[id] ?? 420) * (low ? .7 : 1) && (d < 7 || !door || gates[door].value > .05) && (now === '' || now === id || d < 1.5 && !!door && gates[door].value > .05); if (sheets[id]) sheets[id].visible = !k.g.visible && gates[door].value < .05; }
