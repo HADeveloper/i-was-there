@@ -11,7 +11,7 @@ export type Mode = 'lie' | 'stand' | 'graze' | 'sleep' | 'held';
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = Q(), q2 = Q(), pole = V(), M = new THREE.Matrix4();
 class Ease { v = 0; u = 0; constructor(public to = 0, public k = 4) { this.v = to; } step(dt: number) { const a = this.k * this.k * (this.to - this.v) - 2 * this.k * this.u; this.u += a * dt; this.v += this.u * dt; return this.v; } }   // critically damped
 export class Beast {
-  group = new THREE.Group(); mode: Mode = 'stand'; row = 0; tint = new THREE.Color(1, 1, 1); size = 1; dead = false; indoor = false; private hadParent = false; private legs: Leg[] = []; private qs = Array.from({ length: NB }, Q); private ps = Array.from({ length: NB }, V); private scl = 1;
+  group = new THREE.Group(); mode: Mode = 'stand'; row = 0; tint = new THREE.Color(1, 1, 1); size = 1; dead = false; dressed = false; indoor = false; private hadParent = false; private legs: Leg[] = []; private qs = Array.from({ length: NB }, Q); private ps = Array.from({ length: NB }, V); private scl = 1;
   private pos = V(); private yaw = 0; private last = V(); private lastYaw = 0; private v = 0; private w = 0; private phase = 0; private down = 0; private path: [number, number][] = []; private want = 0; private done: (() => void) | null = null;
   private graze = new Ease(0, 2.6); private gy = new Ease(0, 3); private gp = new Ease(0, 3); private curl = new Ease(0, 1.6); private bend = new Ease(0, 3); private roll = new Ease(0, 2); private pitch = new Ease(0, 5); private alertK = new Ease(0, 5);
   private target: THREE.Vector3 | null = null; private gaze = { yaw: 0, pitch: 0 }; private next = { look: R(0, 4), earL: R(0, 5), earR: R(0, 5), tail: R(0, 6), chew: R(0, 9), shift: R(2, 8), step: R(3, 9) }; private ear = [0, 0]; private tail = 0; private chewing = 0; private t = Math.random() * 100; private side = Math.random() < .5 ? 1 : -1; private g1 = 1; private gs = .6; private len = 1; private hurry = 1;
@@ -33,6 +33,10 @@ export class Beast {
   private home(l: Leg, ahead: number, out: THREE.Vector3) { const y = this.yaw + this.w * ahead, a = this.yaw + this.w * ahead * .5, s = Math.sin(y), c = Math.cos(y), k = this.size, x = this.pos.x + Math.sin(a) * this.v * ahead + (l.home.x * c + l.home.z * s) * k, z = this.pos.z + Math.cos(a) * this.v * ahead + (-l.home.x * s + l.home.z * c) * k; return out.set(x, this.gnd(x, z), z); }
   pose(p: string) { const m = (['lie', 'graze', 'sleep', 'held'].includes(p) ? p : 'stand') as Mode; if (this.last.lengthSq() === 0 && !this.hadParent) { this.down = m === 'lie' || m === 'sleep' || m === 'held' ? 1 : 0; this.curl.v = m === 'sleep' ? 1 : 0; } this.mode = m; }
   settle(p: Mode) { this.mode = p; this.down = p === 'lie' || p === 'sleep' || p === 'held' ? 1 : 0; this.curl.v = this.curl.to = p === 'sleep' ? 1 : 0; this.graze.v = p === 'graze' ? 1 : 0; }
+  /** Where a rider's feet-level origin is, `h` up and `back` along the spine, carried by the moving back. Fills the world place and lean. */
+  seat(h: number, back: number, p: THREE.Vector3, q: THREE.Quaternion) { const r = this.herd.shape.rest[0], g = this.group; q.copy(g.quaternion).multiply(this.qs[0]); return p.set(0, h / this.size, back / this.size).sub(r).applyQuaternion(this.qs[0]).add(this.ps[0]).multiplyScalar(this.size).applyQuaternion(g.quaternion).add(g.position); }
+  /** The swing of the walk, 0 to 1 round one stride, and how fully it walks. */
+  get gait(): [number, number] { return [this.phase, cl(this.v / this.nat.speed)]; }
   look(t: THREE.Vector3 | null) { this.target = t ? t.clone() : null; }
   get lying() { return this.down; }
   get walking() { return this.path.length > 0; }

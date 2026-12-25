@@ -33,8 +33,15 @@ export class Director {
     this.t += dt; const c = this.w.ctl, h = this.hud; const talk = this.speaker; if (talk) talk.mouth(this.snd.mouth());
     if (h.choosing) { if (c.pick === 10 || c.pick === -10) h.move(c.pick / 10); else if (c.pick) h.confirm(c.pick - 1); else if (c.use && this.t - this.idle > .35) h.confirm(); } else if (c.use) this.skip = true;
     for (const k of [...this.tasks]) { const v = k.f(dt); if (v !== wait) { this.tasks.splice(this.tasks.indexOf(k), 1); k.ok(v); } }
-    for (const [id, r] of this.roles) if (r.ride) { const b = this.zoo.get(r.ride[0])?.group, q = this.w.cast.get(id)?.group; if (b && q) { const a = b.rotation.y; q.position.set(b.position.x + Math.sin(a) * r.ride[2], b.position.y + r.ride[1], b.position.z + Math.cos(a) * r.ride[2]); q.rotation.y = a + Math.PI / 2; } }
+    for (const [id, r] of this.roles) if (r.ride) { const b = this.zoo.get(r.ride[0]), q = this.w.cast.get(id)?.group; if (b?.seat && q) this.sit(q, b, r.ride[1], r.ride[2]); }
     this.arms?.update(dt, this.t); this.attend(dt, talk); this.skip = false; const eye = this.w.head; this.marker.update(dt, this.t, eye); this.aim.update(dt, this.t, eye); h.xr(this.w.r.xr.isPresenting); c.label(h.choosing ? '' : this.nexts ? 'Next' : h.near || this.can ? this.verb : ''); c.brisk = !!this.journey; c.thumbs.hide(this.w.r.xr.isPresenting); this.snd.listen(eye, this.w.gaze);
+  }
+  private lq = new THREE.Quaternion(); private le = new THREE.Euler(0, 0, 0, 'YXZ');
+  /** Sits someone sideways on an animal: carried by its back, rocked by each step, a little behind its lean as a rider is. */
+  private sit(who: THREE.Object3D, b: Animal, h: number, back: number) {
+    if (!b.group.userData.dressed) { b.group.userData.dressed = true; b.dress?.(true); }
+    b.seat!(h, back, who.position, this.lq); const [ph, go] = b.gait!(), w = ph * Math.PI * 2, y = b.group.rotation.y, e = this.le.setFromQuaternion(this.lq, 'YXZ'), side = Math.sin(w - .35) * .022 * go; who.position.x += Math.cos(y) * side; who.position.z -= Math.sin(y) * side; who.position.y -= Math.cos(w * 2 - .5) * .013 * go;
+    e.set(e.x * .8 + Math.sin(w * 2 + .2) * .022 * go, y, e.z * .5 - Math.sin(w - .5) * .035 * go); who.quaternion.setFromEuler(e).multiply(this.lq.setFromAxisAngle(who.up, Math.PI / 2));
   }
   /** Leans in a little, as attention does, while you stand and look at whoever is talking. */
   private given = new Set<string>(); private tilt = 0; private see: THREE.Vector3 | null = null; private key: { pos: THREE.Vector3; set(v: number): void; remove(): void } | null = null; private keyed = 0;

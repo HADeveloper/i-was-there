@@ -11,7 +11,7 @@ import layout from '../../content/world/judea.json';
 type Mod = Record<string, (...a: unknown[]) => Promise<unknown>>;
 const mods = import.meta.glob<Mod>(['./land/index.ts', './town/index.ts', './people/index.ts', './things/index.ts']);
 type People = Part & { add(id: string, at: [number, number], yaw: number, y?: number): Promise<Person>; remove(p: Person): void; crowd?(...a: unknown[]): Part; host?(v: number): void };
-export type Animal = { group: THREE.Object3D; pose(p: string): void; walkTo?(p: [number, number][], s?: number): Promise<void>; look?(t: THREE.Vector3 | null): void };
+export type Animal = { group: THREE.Object3D; pose(p: string): void; walkTo?(p: [number, number][], s?: number): Promise<void>; look?(t: THREE.Vector3 | null): void; seat?(h: number, back: number, p: THREE.Vector3, q: THREE.Quaternion): THREE.Vector3; gait?(): [number, number]; dress?(on: boolean): void };
 export type Flock = { alert(on?: boolean): void; scatter?(): void };
 type Things = Part & { flock(at: [number, number], n: number, r: number): Flock; animal(k: string, at: [number, number], yaw: number): Animal; prop(k: string): THREE.Object3D };
 export const LAYOUT = layout;

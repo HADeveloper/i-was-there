@@ -100,7 +100,7 @@
    "time": "predawn",
    "you": {"at": [0.6, 3.4], "face": [0, -20]},
    "zoom": 1.5, "gaze": [0, -20], "gazeY": 1.6,
-   "cast": {"angel": null, "joseph": {"at": [-0.7, -1.3], "face": [0, -40], "go": [-0.7, -37.3]}, "mary": {"at": [0.5, 0], "pose": "sit", "face": [0, -40], "ride": ["donkey", 0.6, 0]}},
+   "cast": {"angel": null, "joseph": {"at": [-0.7, -1.3], "face": [0, -40], "go": [-0.7, -37.3]}, "mary": {"at": [0.5, 0], "pose": "sit", "face": [0, -40], "ride": ["donkey", 0.54, -0.02]}},
    "child": "mary",
    "animals": {"c1": null, "c2": null, "donkey": {"kind": "donkey", "at": [0.5, 0], "yaw": 0, "pose": "stand", "go": [0.5, -36]}}
   }
