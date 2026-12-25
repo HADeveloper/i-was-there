@@ -115,25 +115,23 @@ def choose(kind, i):
     w = {f: worth(kind, f) for f in fs}; b = max(w, key=w.get); return b, w[b]
 
 # low strings we play ourselves under takes that came out as drums alone. id: (notes, dB against the take, brightness)
-UNDER = {'waiting': ([(45, .8), (50, .4), (69, .14)], -10, 1500), 'dread': ([(26, 1), (33, .45), (38, .35), (39, .16)], -3, 700)}
+UNDER = {'waiting': ([(45, .8), (50, .4), (69, .14)], -10, 1500)}
 def under(i, y):
     if i not in UNDER: return y
     nt, g, br = UNDER[i]; d = synth.drone(y.shape[1] / SR, nt, i, br); return y * 10 ** ((-20 - lufs(y)) / 20) + d * 10 ** ((-20 + g - lufs(d)) / 20)
+# horns together: how many, spread over (s), pitch (semitones), length of each (s), lowpass, hall
+HORNS = {'horns_far': (7, 3.4, (-1, 3), (.7, 1.6), 5000, (1.4, 4200, .12)), 'horns_all': (14, 3.6, (-1, 4), (.6, 1.6), 9000, (1.2, 5500, .08)), 'horn_long': (2, .13, (-3, 3), (4.5, 5), 7000, (1.6, 4200, .12))}
 def layered(i, pick):
     """effects built from other takes"""
     r = rng(('lay', i)); sh = lambda n=None: load(pick('_shofar')[0] if n is None else n).mean(0)
-    if i in ('horn_one', 'horn_ram', 'horn_long', 'horns_far', 'horns_all'):
-        base = cut_sfx(sh(), {'horn_one': 3.2, 'horn_ram': 2.8, 'horn_long': 5.6}.get(i, 4.2), 'all'); v = lambda st: synth.vary(base, r, st)
-        if i == 'horn_ram': return base
-        if i == 'horn_one': return room(base, 2.2, 3200, .32, .06, 5).mean(0)
-        o = np.zeros((2, int(6 * SR)))
-        def put(x, at, g, p, lp=None): x = filt(x, 'low', lp) if lp else x; place(o, np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])[:, None] * x, at, g)
-        if i == 'horn_long':
-            for k in range(3): put(v(.7), .0 + .05 * k, .6, r.uniform(.2, .8), 5200)
-            return room(o, 2.2, 4200, .18, .05, 6).mean(0)
-        N, sp, lp = (7, 1.6, 2600) if i == 'horns_far' else (26, 2.6, 6500)
-        for k in range(N): put(v(3), 0 if k < 2 else r.uniform(0, sp), r.uniform(.4, 1) * (.5 if k else 1), r.uniform(0, 1), lp * r.uniform(.6, 1.2))
-        return room(o, 2.4, 2800 if i == 'horns_far' else 4800, .3 if i == 'horns_far' else .2, .08, 7).mean(0)
+    if i in ('horn_one', 'horn_ram'):
+        base = cut_sfx(sh(), 3.2 if i == 'horn_one' else 2.8, 'all'); return base if i == 'horn_ram' else room(base, 2.2, 3200, .32, .06, 5).mean(0)
+    if i in HORNS:                                                          # separate short blasts at their own pitches: many long ones together turn into an air-raid siren
+        N, span, semi, lens, lp, hall = HORNS[i]; r = rng(('h', 2)); b = [cut_sfx(load(f'{RAW}/sfx/_shofar.medium.{t}.wav'), 5, 'all') for t in ('a0', 'a3')]; o = np.zeros((2, int(6 * SR)))
+        for k in range(N):
+            x = sg.resample(b[k % 2], int(len(b[k % 2]) / 2 ** (r.uniform(*semi) / 12))); x = x[:min(len(x), int(r.uniform(*lens) * SR))].copy(); f = int(.12 * SR); x[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)); x /= np.abs(x).max()
+            p = r.uniform(.05, .95); g = 1 if k == 0 else r.uniform(.3, .9); at = 0 if k == 0 else r.uniform(min(.12, span / 2), span); x = filt(x, 'low', lp * r.uniform(.7, 1.2)); place(o, np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])[:, None] * x, at, g)
+        return room(o, *hall, .04, 7).mean(0)
     if i == 'great_shout':
         b = cut_sfx(load(pick('_roar')[0]), 6, 'all'); o = np.zeros((1, int(6 * SR)))
         for k in range(4): x = synth.vary(b, r, 2.5); place(o, x, 0 if k == 0 else .03 + .06 * k, 1 if k == 0 else .55)
@@ -150,6 +148,8 @@ BED = {
  'room_quiet': (-33, dict(tilt=1.2, air=.8), [('room_quiet', -7, 2600, .6)], 0),
  'tomb': (-33, dict(res=((58, 16, 1.6), (91, 14, 1.0), (147, 14, .5)), tilt=.5, air=.25), [], 0),
  'great_hall': (-31, HALL, [('crowd_far', -9, 1300, 5)], 0),
+ 'after_fall': (-28, dict(tilt=.8), [('after_fall.medium.a0', 3, 9000, .5)], 0),
+ 'ship_groan': (-28, dict(tilt=1.3), [('hold_storm', 3, 5000, .5), ('ship_groan.sm-sfx.a0', 3, 6000, .5)], 0),
  'palace_night': (-32, dict(tilt=1.1), [('night', -6, 6000, 1.5), ('palace_room', -5, 5000, 2)], 0),
 }
 def bed(i):
@@ -158,6 +158,10 @@ def bed(i):
         f = f'{RAW}/amb/{src}.wav' if '.' in src else choose('amb', src)[0]
         if not f: return None
         y = filt(cut_amb(load(f)[:, :-int(.7 * SR)], S), 'low', lp); y = room(y, h, lp, .55, .01, 3)[:, :int(S * SR)] if h > .55 else y; n = min(y.shape[1], x.shape[1]); x = x[:, :n]; y = y[:, :n]; x = x + y * 10 ** ((-30 + g - lufs(y)) / 20)
+    if i == 'library':                                                      # old wood settling, far off, twice in a loop and never the same
+        c = cut_sfx(load(choose('sfx', 'door_creak')[0]), 1.3, 'all'); r = rng('creak')
+        for at, g, p, st, n in ((8.6, .10, .25, .85, 1.1), (18.9, .06, .8, .7, .6)):
+            y = c[:int(n * SR)] * np.hanning(int(n * SR) * 2)[-len(c[:int(n * SR)]):]; y = sg.resample(y, int(len(y) / st)); y = filt(peak_to(y, 0), 'low', 1800); place(x, room(np.array([np.cos(p * np.pi / 2), np.sin(p * np.pi / 2)])[:, None] * y, 1.4, 2200, .6, .02, 4), at, g * .8)
     if fl: y = synth.flutter(S, i)[:, :x.shape[1]]; x = x + y * 10 ** ((-30 + fl - lufs(y)) / 20)
     return x, lv
 LOUD = {'hill_quiet': -31, 'sea_still': -32, 'drips': -31, 'palace_room': -31, 'village_night': -30, 'sheep': -31, 'stable': -30}

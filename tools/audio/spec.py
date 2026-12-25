@@ -20,7 +20,7 @@ SFX = {
  'flax_rustle': s('a big armful of dry flax stalks and straw rustling as it is spread over a floor, crisp and dry', 4, 1.6, 'all', hear='rustling dry straw'),
  'door_pound': s('a heavy fist pounding hard four times on a thick wooden plank door, indoors, boomy and frightening', 4, 2.4, 'all', hear='pounding on a wooden door'),
  'soldiers_run': s('a group of men in sandals running away down a stone street, leather and metal gear jangling, fading into the distance', 7, 5, 'all', hear='many people running footsteps with armor jangling'),
- 'gate_shut': s('a massive ancient wooden city gate swinging shut with a deep heavy boom and an iron bar dropping into place, big echo', 6, 4.5, 'all', hear='a huge wooden gate slamming shut'),
+ 'gate_shut': s('a massive ancient wooden city gate swinging shut with a deep heavy boom and an iron bar dropping into place, big echo', 6, 4.5, 'all', hear='a huge wooden gate slamming shut', first=6),
  'rope_creak': s('a thick hemp rope creaking under a heavy load as it slides slowly over a wooden beam', 4, 1.5, 'all', hear='a rope creaking under strain'),
  'feet_land': s('a man dropping from a rope and landing on both feet on dry earth with a soft thud, small stones scattering', 3, 1.0, hear='a person landing on dirt with a thud'),
  'cord_tie': s('hands tying a thick cloth cord into a tight knot, fabric pulling and squeaking, small intimate sound', 4, 1.5, 'all', hear='fabric being pulled and tied into a knot'),
@@ -87,7 +87,7 @@ SFX = {
  'footstep': s('one single slow footstep of a leather sandal on packed dirt with a little grit, one shot', 3, .5, hear='a footstep on dirt'),
  'mud_scrape': s('a wooden hand tool scraping and digging hard dry mud and straw, a short rough scrape', 4, 1.2, 'all', hear='scraping and digging dry earth'),
  'mud_fall': s('clods of dry mud and dust crumbling and falling through a hole onto a floor below, pattering', 5, 2.8, 'all', hear='dirt and debris falling'),
- 'crowd_gasp': s('a room full of people gasping together in astonishment, indoors, one sudden breath', 4, 2, 'all', hear='a crowd gasping'),
+ 'crowd_gasp': s('a room full of people gasping together in astonishment, indoors, one sudden breath', 4, 1.2, 'all', hear='a crowd gasping', first=6),
  'stone_roll': s('a heavy round stone roller rolling and grinding over a stony surface, deep slow rumble', 6, 2.6, 'all', hear='a heavy stone rolling and grinding'),
  # loaves
  'stomach': s('a hungry stomach growling loudly once, funny gurgling rumble', 4, 1.8, 'all', hear='a stomach growling'),

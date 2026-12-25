@@ -12,5 +12,10 @@
  "amb/stable": "stable.medium.8.wav",
  "sfx/glory_hit": "glory_hit.synth.0.wav",
  "music/waiting": "waiting.medium.0.wav",
- "music/dread": "dread.medium.0.wav"
+ "music/sceptre": "sceptre.medium.1.wav",
+ "sfx/hall_step": "hall_step.sm-sfx.a0.wav",
+ "amb/after_fall": "after_fall.medium.a0.wav",
+ "sfx/gate_shut": "gate_shut.sm-sfx.a0.wav",
+ "sfx/coals": "coals.medium.a1.wav",
+ "sfx/crowd_hush": "crowd_hush.sm-sfx.2.wav"
 }
