@@ -51,7 +51,7 @@
    "crouch": 0,
    "cast": {"mary": {"at": "naz_mary", "pose": "stand", "face": "naz_angel"}, "angel": {"at": "naz_angel", "face": "naz_mary", "light": 0.45}}
   },
-  "mary_close": {"carry": null},
+  "mary_close": {"veil": true, "carry": null, "you": {"at": ["hills_table", -0.12, 0.8], "face": ["hills_table", 0, -1.15], "pitch": -0.13}, "crouch": 0.66, "zoom": 1.75, "lamps": {"hills": 0.4}},
   "road": {
    "place": "hills",
    "time": "dawn",
