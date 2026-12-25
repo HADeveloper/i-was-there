@@ -85,7 +85,7 @@ export class World {
     const h = this.camera; this.film?.(h); h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
   }
   /** With no mouse in hand, your head eases round the way you walk sideways, so the keys alone can take you anywhere. */
-  private follow(dt: number) { const c = this.ctl; if (c.locked || c.touch || Math.abs(c.x) < .2 || this.speed < 1 || performance.now() - c.lookedAt < 2500) return; this.yaw -= c.x * .9 * Math.min(1, this.speed / 2.4) * dt; }
+  private follow(dt: number) { const c = this.ctl; if ((c.locked && c.lookedAt > 0) || c.touch || Math.abs(c.x) < .2 || this.speed < 1 || performance.now() - c.lookedAt < 2500) return; this.yaw -= c.x * .9 * Math.min(1, this.speed / 2.4) * dt; }
   private hop = 0; private vy = 0;
   crouch(v: number) { this.eye = EYE - v; }
   /** What it draws through: shade in corners, glow round flames, night eyes. Null draws straight to the screen, as headsets do. */
