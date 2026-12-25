@@ -37,7 +37,7 @@
   "fold": {"goal": [14.6, 2.6], "r": 3.4},
   "lamb": {"animals": {"lamb1": null}, "carry": "lamb"},
   "glory": {
-   "time": "glory",
+   "time": "glory", "veil": true,
    "tilt": 0.03,
    "zoom": 1.15,
    "bare": true,
@@ -45,8 +45,8 @@
    "carry": null,
    "cast": {
     "angel": {"at": [0.5, 8.5], "y": 0.04, "face": "you", "light": 1},
-    "mattan": {"at": [-1.9, -0.9], "pose": "shield", "face": [0.5, 8.5]},
-    "shimon": {"at": [1.9, -1.4], "pose": "bow", "face": [0.5, 8.5]}
+    "mattan": {"at": [2.4, 5.4], "pose": "shield", "face": [0.5, 8.5]},
+    "shimon": {"at": [-1.5, 5.7], "pose": "bow", "face": [0.5, 8.5]}
    }
   },
   "host": {
@@ -54,7 +54,7 @@
    "tilt": 0.27,
    "zoom": 1,
    "bare": true,
-   "cast": {"mattan": {"at": [-1.9, -0.9], "pose": "awe", "face": [0.5, 8.5]}, "shimon": {"at": [1.9, -1.4], "pose": "kneel", "face": [0.5, 8.5]}}
+   "cast": {"mattan": {"at": [2.4, 5.4], "pose": "awe", "face": [0.5, 8.5]}, "shimon": {"at": [-1.5, 5.7], "pose": "kneel", "face": [0.5, 8.5]}}
   },
   "dark_again": {
    "time": "night",
@@ -108,7 +108,7 @@
     "mattan": {"via": [["guest_door", 0, 0], ["guest_door", 0, -1.9]], "at": ["manger_in", 0.95, -0.3], "pose": "kneel", "face": "manger"}
    }
   },
-  "baby": {"babe": true, "goal": ["manger", -0.1, 1.35], "r": 0.4, "crouch": 0.5, "zoom": 1.45, "gaze": ["manger", 0.42, 0], "gazeY": 0.2},
+  "baby": {"babe": true, "cast": {"joseph": {"at": ["manger_joseph", -0.75, -0.1], "pose": "kneel", "face": "manger"}}, "goal": ["manger", -0.1, 1.35], "r": 0.4, "crouch": 0.5, "zoom": 1.45, "gaze": ["manger", 0.42, 0], "gazeY": 0.2},
   "dawn": {
    "doors": {"door_left": 1, "door_right": 1},
    "place": "door_left",
