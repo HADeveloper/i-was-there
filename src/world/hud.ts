@@ -5,12 +5,12 @@ const el = (tag: string, cls = '', text = '') => { const e = document.createElem
 export type Line = { kind: 'say' | 'narr' | 'think'; who?: string; text: string; src?: string };
 
 export class Hud {
-  root: HTMLElement; private sub: HTMLElement; private ask: HTMLElement; private bar: HTMLElement; private box: HTMLElement; private dot: HTMLElement; private stick: HTMLElement; subs = true;
+  root: HTMLElement; private sub: HTMLElement; private ask: HTMLElement; private bar: HTMLElement; private box: HTMLElement; private dot: HTMLElement; subs = true;
   private st: { ask: string; hint: string; line: Line | null; opts: string[]; sel: number } = { ask: '', hint: '', line: null, opts: [], sel: 0 }; private dirty = true;
   panel: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; private cv = document.createElement('canvas'); private tex: THREE.CanvasTexture; private pickCb: ((i: number) => void) | null = null;
   constructor(parent: HTMLElement) {
-    this.root = el('div', 'story world'); this.root.innerHTML = '<div class="layer"></div><div class="dot"></div><div class="stick"><i></i></div><div class="ask" role="status"></div><div class="sub" aria-live="polite"></div><div class="bar"><i></i></div>'; parent.append(this.root);
-    const q = (s: string) => this.root.querySelector(s) as HTMLElement; this.sub = q('.sub'); this.ask = q('.ask'); this.bar = q('.bar i'); this.box = q('.layer'); this.dot = q('.dot'); this.stick = q('.stick');
+    this.root = el('div', 'story world'); this.root.innerHTML = '<div class="layer"></div><div class="dot"></div><div class="ask" role="status"></div><div class="sub" aria-live="polite"></div><div class="bar"><i></i></div>'; parent.append(this.root);
+    const q = (s: string) => this.root.querySelector(s) as HTMLElement; this.sub = q('.sub'); this.ask = q('.ask'); this.bar = q('.bar i'); this.box = q('.layer'); this.dot = q('.dot');
     this.cv.width = 1024; this.cv.height = 640; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace;
     this.panel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .9375), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, toneMapped: false })); this.panel.renderOrder = 999; this.panel.visible = false;
   }
@@ -22,8 +22,8 @@ export class Hud {
   /** Where and when you are, for a few seconds. */
   card(text: string, sub = '') { const c = el('div', 'place'); c.append(el('b', '', text)); if (sub) c.append(el('span', '', sub)); this.root.querySelector('.place')?.remove(); this.root.append(c); requestAnimationFrame(() => c.classList.add('on')); setTimeout(() => c.classList.remove('on'), 5200); setTimeout(() => c.remove(), 6600); }
   progress(v: number) { this.bar.style.width = v * 100 + '%'; }
-  aim(on: boolean, near = false) { this.dot.className = 'dot' + (on ? ' on' : '') + (near ? ' near' : ''); }
-  thumb(s: { x: number; y: number; nx: number; ny: number } | null) { this.stick.classList.toggle('on', !!s); if (s) { this.stick.style.transform = `translate(${s.x}px,${s.y}px)`; (this.stick.firstChild as HTMLElement).style.transform = `translate(${s.nx * 44}px,${s.ny * 44}px)`; } }
+  near = false;
+  aim(on: boolean, near = false) { this.near = on && near; this.dot.className = 'dot' + (on ? ' on' : '') + (near ? ' near' : ''); }
   /** Shows the choices; the director moves the selection and confirms, or the player clicks one. */
   choose(ask: string, opts: string[], cb: (i: number) => void) {
     const p = el('div', 'panel choice'); if (ask) p.append(el('p', '', ask)); opts.forEach((o, i) => { const b = el('button', '', o); b.onclick = () => cb(i); p.append(b); }); this.box.append(p); requestAnimationFrame(() => p.classList.add('on')); this.st.opts = opts; this.st.sel = 0; this.st.ask = ask; this.dirty = true; this.pickCb = cb; this.mark();

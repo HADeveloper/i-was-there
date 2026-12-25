@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Thumbs } from '../thumbs';
 
 /** floor plan in three.js x,z. Boxes are [x0,z0,x1,z1]. */
 export class Floor {
@@ -36,20 +37,22 @@ export class Floor {
 }
 
 export interface Tap { x: number; y: number }
-/** keys, drag to look, tap. One finger or the mouse; no pointer lock. */
+/** Keys, drag to look, click or tap to go somewhere; on a touch screen the same thumbs as in the stories. No pointer lock. */
 export class Input {
   keys = new Set<string>(); dYaw = 0; dPitch = 0; tap: Tap | null = null; use = false; dragging = false; hover: Tap | null = null; on = false; touched = 0; private ab: AbortController | null = null; private p: { id: number; x: number; y: number; t: number; d: number } | null = null;
-  constructor(private el: HTMLElement) {}
+  thumbs: Thumbs; constructor(private el: HTMLElement) { this.thumbs = new Thumbs(el, false); }
   start() {
-    if (this.on) return; this.on = true; this.ab = new AbortController(); const o = { signal: this.ab.signal }, el = this.el; el.style.touchAction = 'none';
+    if (this.on) return; this.on = true; this.thumbs.start(); this.ab = new AbortController(); const o = { signal: this.ab.signal }, el = this.el; el.style.touchAction = 'none';
     addEventListener('keydown', e => { const t = e.target as HTMLElement; if (e.metaKey || e.ctrlKey || e.altKey || t?.matches?.('input,textarea,select')) return; const k = e.code;
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft'].includes(k)) { this.keys.add(k); if (k.startsWith('Arrow')) e.preventDefault(); }
       else if ((k === 'KeyE' || k === 'Enter' || k === 'NumpadEnter' || k === 'Space') && !e.repeat && !t?.matches?.('button,a')) { this.use = true; e.preventDefault(); } }, o);
     addEventListener('keyup', e => this.keys.delete(e.code), o); addEventListener('blur', () => { this.keys.clear(); this.p = null; this.dragging = false; }, o);
-    el.addEventListener('pointerdown', e => { if (this.p || (e.pointerType === 'mouse' && e.button)) return; this.p = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: 0 }; try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ } }, o);
-    el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.hover = { x: e.clientX, y: e.clientY }; const p = this.p; if (!p || p.id !== e.pointerId) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.d += Math.abs(dx) + Math.abs(dy); p.x = e.clientX; p.y = e.clientY; if (p.d > 6) { this.dragging = true; const k = e.pointerType === 'touch' ? .0052 : .0036; this.dYaw += dx * k; this.dPitch += dy * k; this.touched = performance.now(); } }, o);
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; if (this.p || (e.pointerType === 'mouse' && e.button)) return; this.p = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: 0 }; try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ } }, o);
+    el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.hover = { x: e.clientX, y: e.clientY }; const p = this.p; if (!p || p.id !== e.pointerId) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.d += Math.abs(dx) + Math.abs(dy); p.x = e.clientX; p.y = e.clientY; if (p.d > 6) { this.dragging = true; const k = .0036 * this.thumbs.scale; this.dYaw += dx * k; this.dPitch += dy * k; this.touched = performance.now(); } }, o);
     const up = (e: PointerEvent) => { const p = this.p; if (!p || p.id !== e.pointerId) return; if (e.type === 'pointerup' && p.d < 9 && performance.now() - p.t < 450) this.tap = { x: e.clientX, y: e.clientY }; this.p = null; this.dragging = false; };
     el.addEventListener('pointerup', up, o); el.addEventListener('pointercancel', up, o); el.addEventListener('pointerleave', () => { this.hover = null; }, o);
   }
-  stop() { this.ab?.abort(); this.ab = null; this.on = false; this.keys.clear(); this.p = null; this.tap = null; this.use = false; this.dragging = false; this.dYaw = this.dPitch = 0; this.hover = null; this.el.style.cursor = ''; }
+  /** Once a frame: what the thumbs did. */
+  read() { const T = this.thumbs; T.read(); if (T.yaw || T.pitch) { this.dYaw += T.yaw; this.dPitch += T.pitch; this.touched = performance.now(); } if (T.on) this.dragging = T.busy && T.held; if (T.tap) this.tap = T.tap; if (T.act) this.use = true; T.clear(); }
+  stop() { this.thumbs.stop(); this.ab?.abort(); this.ab = null; this.on = false; this.keys.clear(); this.p = null; this.tap = null; this.use = false; this.dragging = false; this.dYaw = this.dPitch = 0; this.hover = null; this.el.style.cursor = ''; }
 }

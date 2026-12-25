@@ -73,7 +73,7 @@ async function play(id: string, fromBeat?: number, chapter = ''): Promise<Story 
   const load = inWorld ? Promise.all([getWorld(), inWorld()]) : null, row = card.querySelector('.row') as HTMLElement; if (load && !world) { row.style.display = 'none'; const bar = h('<i></i>', 'load'); row.before(bar); told = f => { (bar.firstChild as HTMLElement).style.width = f * 100 + '%'; }; await load; bar.remove(); row.style.display = 'flex'; }
   const start = await new Promise<number>(ok => { const go = card.querySelector('.go') as HTMLButtonElement; go.onclick = () => ok(resume ? saved : 0); const re = card.querySelector('.re') as HTMLButtonElement | null; if (re) re.onclick = () => ok(0); go.focus(); if (fromBeat !== undefined) ok(fromBeat); });
   if (load) {
-    await snd.unlock(); const [w, g] = await load; mode = 'world'; w.enter(); if (!small) w.ctl.lock(); step(card); hud.hidden = false; whud = new Hud(ui); ui.append(hud); director = new Director(S, g.default, w, snd, whud, save.set);
+    await snd.unlock(); const [w, g] = await load; mode = 'world'; w.enter(); looks(); if (!small) w.ctl.lock(); step(card); hud.hidden = false; whud = new Hud(ui); ui.append(hud); director = new Director(S, g.default, w, snd, whud, save.set);
     const fin = await director.run(start, i => { save.at[id] = i; keep(); }); director.stop(); director = null; w.leave(); if (!fin) return null; save.done[id] = true; save.at[id] = 0; keep(); return S;
   }
   await snd.unlock(); step(card); hud.hidden = false; player = new Player(S, stage, snd, save.set, ui); ui.append(hud);
@@ -89,18 +89,20 @@ function ending(all: Story[], read: string) {
   const s = h(`<div><h2>You were there</h2><div class="two"><section><h3>What Scripture says</h3>${li('scripture')}</section><section><h3>What we imagined</h3>${li('imagined')}</section></div><p class="q">${esc(all[all.length - 1].end.ask)}</p><p>Read it for yourself: ${esc(read)}. Quoted words are from the King James Version.</p><div class="row"><button class="btn">Back to the library</button></div></div>`, 'sheet panel'); ui.append(s); requestAnimationFrame(() => s.classList.add('on'));
   return new Promise<void>(ok => { const b = s.querySelector('button')!; b.focus({ preventScroll: true }); b.onclick = () => { s.classList.remove('on'); setTimeout(() => s.remove(), 500); hud.hidden = false; ok(); }; });
 }
+const looks = () => { const k = save.set.look ?? 1; if (world) world.ctl.scale = k; if (lib) lib.input.thumbs.scale = k; };
 let menu: HTMLElement | null = null;
 function openMenu() {
   if (menu || mode === 'title') return; const playing = mode === 'story' || mode === 'world'; player?.pause(true); if (mode === 'world') { world!.ctl.stop(); snd.ctx.suspend(); } const s = save.set, box = (k: 'subs' | 'motion' | 'assist', t: string) => `<label>${t}<input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}></label>`;
-  menu = h(`<div><h2>${playing ? 'Paused' : 'The library'}</h2><label>Volume<input type="range" min="0" max="1" step=".05" value="${s.vol}"></label>${box('subs', 'Subtitles')}${box('motion', 'Camera movement')}${box('assist', 'Easier actions, and show what to look for at once')}<div class="row"><button class="btn back">Go on</button>${mode === 'world' && canXR.yes ? '<button class="btn plain vr">Put on a headset</button>' : ''}${playing ? '<button class="btn plain out">Leave the story</button>' : ''}</div></div>`, 'sheet menu panel'); ui.append(menu); const m = menu; requestAnimationFrame(() => m.classList.add('on'));
+  menu = h(`<div><h2>${playing ? 'Paused' : 'The library'}</h2><label>Volume<input type="range" min="0" max="1" step=".05" value="${s.vol}"></label><label>Look speed<input type="range" class="look" min=".4" max="2" step=".1" value="${s.look ?? 1}"></label>${box('subs', 'Subtitles')}${box('motion', 'Camera movement')}${box('assist', 'Easier actions, and show what to look for at once')}<div class="row"><button class="btn back">Go on</button>${mode === 'world' && canXR.yes ? '<button class="btn plain vr">Put on a headset</button>' : ''}${playing ? '<button class="btn plain out">Leave the story</button>' : ''}</div></div>`, 'sheet menu panel'); ui.append(menu); const m = menu; requestAnimationFrame(() => m.classList.add('on'));
   m.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach(i => i.onchange = () => { save.set[i.dataset.k as 'subs'] = i.checked; stage.motion = save.set.motion ? 1 : .25; if (world) world.motion = stage.motion; if (whud) whud.subs = save.set.subs; keep(); });
   (m.querySelector('input[type=range]') as HTMLInputElement).oninput = e => { snd.volume = save.set.vol = +(e.target as HTMLInputElement).value; keep(); };
+  (m.querySelector('.look') as HTMLInputElement).oninput = e => { save.set.look = +(e.target as HTMLInputElement).value; looks(); keep(); };
   const vr = m.querySelector('.vr') as HTMLElement | null; if (vr) vr.onclick = async () => { await enterXR(r).catch(console.warn); closeMenu(); };
   (m.querySelector('.back') as HTMLElement).onclick = () => { closeMenu(); if (mode === 'world' && !small) world!.ctl.lock(); }; const o = m.querySelector('.out') as HTMLElement | null; if (o) o.onclick = () => { closeMenu(); player?.stop(); director?.stop(); snd.hush(); toLibrary(openBook); }; (m.querySelector('.back') as HTMLElement).focus();
 }
 function closeMenu() { menu?.remove(); menu = null; player?.pause(false); if (mode === 'world') { world!.ctl.start(); snd.ctx.resume(); } last = performance.now(); }
 hud.querySelector('button')!.onclick = () => (menu ? closeMenu() : openMenu());
-addEventListener('keydown', e => { if (e.code === 'Escape') { menu ? closeMenu() : openMenu(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' || (e.code === 'KeyP' && !e.repeat)) { menu ? closeMenu() : openMenu(); } });
 
 // Escape gives the mouse back; that is also how you pause.
 document.addEventListener('pointerlockchange', () => { if (mode === 'world' && !document.pointerLockElement && director && !whud?.choosing && !menu && !document.hidden) openMenu(); });

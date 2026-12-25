@@ -4,7 +4,7 @@ import type { Beat, Spot, Story } from './types';
 
 // Plays a story's beats: pictures, voices, choices, and what your hands do.
 
-export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number };
+export type Settings = { subs: boolean; motion: boolean; assist: boolean; vol: number; look?: number };
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 class Stop extends Error {}

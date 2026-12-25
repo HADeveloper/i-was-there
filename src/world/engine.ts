@@ -71,18 +71,22 @@ export class World {
 
   update(dt: number) {
     this.t += dt; const c = this.ctl, xr = this.r.xr.isPresenting; c.read(dt); this.yaw += c.yaw; this.pitch = Math.max(-1.35, Math.min(1.4, this.pitch + c.pitch));
-    const headYaw = xr ? Math.atan2(-this.gaze.x, -this.gaze.z) : this.yaw, top = (c.run ? 4.4 : 1.95) * this.pace * (this.free ? 1 : 0), s = Math.sin(headYaw), k = Math.cos(headYaw), wx = (c.x * k + c.z * s) * top, wz = (-c.x * s + c.z * k) * top, a = 1 - Math.exp(-dt * 9); this.vel.x += (wx - this.vel.x) * a; this.vel.y += (wz - this.vel.y) * a;
+    if (!xr) this.follow(dt); const headYaw = xr ? Math.atan2(-this.gaze.x, -this.gaze.z) : this.yaw, top = (c.run ? 5.2 : c.touch ? 3.4 : 2.7) * this.pace * (this.free ? 1 : 0), s = Math.sin(headYaw), k = Math.cos(headYaw), wx = (c.x * k + c.z * s) * top, wz = (-c.x * s + c.z * k) * top, a = 1 - Math.exp(-dt * (wx || wz ? 14 : 22)); this.vel.x += (wx - this.vel.x) * a; this.vel.y += (wz - this.vel.y) * a;
     const f = this.feet, ox = f.x, oz = f.z; let nx = f.x + this.vel.x * dt, nz = f.z + this.vel.y * dt; const p = { x: nx, z: nz }; this.ground.solve(p, f.y); nx = p.x; nz = p.z;
     let near = false; for (const q of this.cast.values()) { const g = q.group.position, dx = nx - g.x, dz = nz - g.z, d = Math.hypot(dx, dz); if (d < .5 && d > .01 && Math.abs(g.y - f.y) < 1.4) { near = true; if (this.shove < .7 && d < .46) { nx = g.x + dx / d * .46; nz = g.z + dz / d * .46; } } } this.shove = near ? this.shove + (Math.hypot(this.vel.x, this.vel.y) > .4 ? dt : 0) : 0; for (const q of this.cast.values()) { const g = q.group.position, d = Math.hypot(this.feet.x - g.x, this.feet.z - g.z); if (d < .4 && this.shove > .7) q.group.visible = false; else if (d > .6 && !q.group.visible) q.group.visible = true; }
     const lim = 470; nx = Math.max(-lim, Math.min(lim, nx)); nz = Math.max(-lim, Math.min(lim, nz)); if (this.gate && !this.gate(nx, nz) && this.gate(ox, oz)) { nx = ox; nz = oz; }
     const gy = this.ground.height(nx, nz, f.y); if (gy - f.y > .75 && !this.snap) { nx = ox; nz = oz; } else f.y += this.snap ? gy - f.y : (gy - f.y) * Math.min(1, dt * 12); f.x = nx; f.z = nz; this.snap = false;
-    this.speed = Math.hypot(nx - ox, nz - oz) / Math.max(dt, 1e-3); if (this.speed > .3 && this.speed < 9) { this.bob += dt * (3.6 + this.speed * 1.5); const n = Math.floor(this.bob / Math.PI); if (n !== this.stepAt) { this.stepAt = n; this.onStep?.(this.speed > 3); } }
+    if (c.jump && !this.hop && !this.vy && this.free && !xr && this.eye > EYE - .1) this.vy = 3.9; if (this.vy || this.hop) { this.vy -= dt * 14; this.hop += this.vy * dt; if (this.hop <= 0) { this.hop = this.vy = 0; this.onStep?.(true); } }
+    this.speed = Math.hypot(nx - ox, nz - oz) / Math.max(dt, 1e-3); if (!this.hop && this.speed > .3 && this.speed < 9) { this.bob += dt * (3.6 + this.speed * 1.5); const n = Math.floor(this.bob / Math.PI); if (n !== this.stepAt) { this.stepAt = n; this.onStep?.(this.speed > 3.6); } }
     const amp = Math.min(1, this.speed / 2) * .022 * this.motion; this.shake = Math.max(0, this.shake - dt * 2.2); this.rig.position.copy(f);
-    if (xr) { this.rig.rotation.y = this.yaw; } else { this.rig.rotation.y = 0; const j = this.shake * .012; this.camera.position.set(Math.cos(this.bob) * amp * .6 + Math.sin(this.t * 71) * j, this.eye + Math.abs(Math.sin(this.bob)) * amp + Math.sin(this.t * 83) * j, 0); this.camera.rotation.set(this.pitch + Math.sin(this.t * 67) * j * .5, this.yaw, 0); }
+    if (xr) { this.rig.rotation.y = this.yaw; } else { this.rig.rotation.y = 0; const j = this.shake * .012; this.camera.position.set(Math.cos(this.bob) * amp * .6 + Math.sin(this.t * 71) * j, this.eye + this.hop + Math.abs(Math.sin(this.bob)) * amp + Math.sin(this.t * 83) * j, 0); this.camera.rotation.set(this.pitch + Math.sin(this.t * 67) * j * .5, this.yaw, 0); }
     this.veilAt += Math.sign(this.veilTo - this.veilAt) * Math.min(Math.abs(this.veilTo - this.veilAt), dt * this.veilK); this.veil.material.opacity = this.veilAt; this.veil.visible = this.veilAt > .003;
     const zt = this.motion < .5 || xr ? 1 : this.zoom; if (Math.abs(zt - this.zoomAt) > .001) { this.zoomAt += (zt - this.zoomAt) * (1 - Math.exp(-dt * .9)); this.camera.fov = this.fov / this.zoomAt; this.camera.updateProjectionMatrix(); }
     const h = this.camera; this.film?.(h); h.updateMatrixWorld(); this.lights.update(dt, this.t, this.head); this.land.update(dt, this.t, h); this.town.update(dt, this.t, h); this.people.update(dt, this.t, h); this.things?.update(dt, this.t, h);
   }
+  /** With no mouse in hand, your head eases round the way you walk sideways, so the keys alone can take you anywhere. */
+  private follow(dt: number) { const c = this.ctl; if (c.locked || c.touch || Math.abs(c.x) < .2 || this.speed < 1 || performance.now() - c.lookedAt < 2500) return; this.yaw -= c.x * .9 * Math.min(1, this.speed / 2.4) * dt; }
+  private hop = 0; private vy = 0;
   crouch(v: number) { this.eye = EYE - v; }
   /** What it draws through: shade in corners, glow round flames, night eyes. Null draws straight to the screen, as headsets do. */
   lens: Lens | null = null;
