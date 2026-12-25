@@ -23,7 +23,7 @@ export async function createLand(ctx: Ctx): Promise<LandPlus> {
     rift(l, s) { sky.rift(l, s); },
     star(p, l = 1) { sky.star(p, l); },
     fire(p, size = 1) { const c = campfire(ctx, p, size, f.height, solids); group.add(c.group); fires.add(c); return { set: c.set, remove() { fires.delete(c); c.remove(); } }; },
-    update(dt, t, cam) { shared.uTime.value = t; cam.getWorldPosition(eye); const deep = eye.y < -100; ground.group.visible = life.group.visible = !deep; for (const c of fires) c.group.visible = !deep; if (!deep) { lampsIndoors(); ground.update(eye, cam); life.update(eye, cam); } sky.blaze = 0; for (const c of fires) { c.see(eye); sky.blaze = Math.max(sky.blaze, c.level() * THREE.MathUtils.smoothstep(14.5 - eye.distanceTo(c.group.position), 0, 6.5)); } sky.update(dt, cam, scene(), deep); life.lampU.value = sky.lamps; smokeSky.value.set(sky.now.fog[0], sky.now.fog[1], sky.now.fog[2]).multiplyScalar(1.1); },
+    update(dt, t, cam) { shared.uTime.value = t; cam.getWorldPosition(eye); const deep = eye.y < -100; ground.group.visible = life.group.visible = !deep; for (const c of fires) c.group.visible = !deep; if (!deep) { lampsIndoors(); ground.update(eye, cam); life.update(eye, cam); } sky.blaze = 0; for (const c of fires) { c.see(eye); sky.blaze = Math.max(sky.blaze, c.level() * THREE.MathUtils.smoothstep(14.5 - eye.distanceTo(c.group.position), 0, 6.5)); } sky.update(dt, cam, scene(), deep); smokeSky.value.set(sky.now.fog[0], sky.now.fog[1], sky.now.fog[2]).multiplyScalar(1.1); },
     dispose() { sky.dispose(); group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); },
   };
 }

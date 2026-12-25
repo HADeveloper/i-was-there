@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export interface Meta { n: number; cell: number; lo: number; k: number; trees: number[][]; walls: number[][]; lamps: number[][]; gate: number[]; pen: { x: number; z: number; w: number; d: number; yaw: number }; cave: { x: number; z: number; yaw: number; y: number } }
+export interface Meta { n: number; cell: number; lo: number; k: number; trees: number[][]; walls: number[][]; gate: number[]; pen: { x: number; z: number; w: number; d: number; yaw: number }; cave: { x: number; z: number; yaw: number; y: number } }
 /** uniforms every land material shares */
 export const shared = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uWind: { value: new THREE.Vector3(1, .35, .5) }, uNoise: { value: null as THREE.Texture | null }, tC: { value: null as THREE.Texture | null }, tN: { value: null as THREE.Texture | null }, tG: { value: null as THREE.Texture | null }, tH: { value: null as THREE.Texture | null }, tS: { value: null as THREE.Texture | null }, uWall: { value: null as THREE.Texture | null }, uShut: { value: new Array<number>(12).fill(1) }, /** how dark it is under small things */ uBlob: { value: 1 } };
 /** Lamps have no shadows, so one burning in a house would shine through its walls on to the hill. The open land ignores whatever burns inside a room. */
