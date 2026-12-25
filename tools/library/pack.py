@@ -55,7 +55,7 @@ for r in recs:
     elif m not in ("glass", "lampglass"): at["_LE"] = (col(u8(enc(vE[s]))), 5121, "VEC4", 4); at["_LD"] = (col(u8(vD[s] * .5 + .5)), 5121, "VEC4", 4)
     if m == "glass": del at["COLOR_0"]
     prims.append(dict(name=f"{r['chunk']}_{m}", mat=f"{m}|{'v' if r['mode'] == 'vx' else r['atlas']}", c=ce.tolist(), h=h, n=cnt, ni=int(f.size), idx=push(f.ravel()), min=[-32767] * 3, max=[32767] * 3, at={k: dict(o=push(v[0]), t=v[1], ty=v[2], st=v[3]) for k, v in at.items()}))
-(W / "raw.bin").write_bytes(b"".join(bins)); (W / "raw.json").write_text(json.dumps(prims)); subprocess.run(["node", str(HERE / "glb.mjs"), str(W / "raw.json"), str(W / "raw.bin"), str(OUT / "room.glb")], check=True)
+(W / "raw.bin").write_bytes(b"".join(bins)); (W / "raw.json").write_text(json.dumps(prims)); subprocess.run(["node", str(HERE / "glb.mjs")], check=True)
 # ---- what the runtime needs to know
 MATS = dict(stone=dict(ns=1.0, spec=.035), flag=dict(ns=.8, spec=.045), oak=dict(ns=.9, spec=.045), oakrough=dict(ns=1.2, spec=.03), books=dict(ns=1.0, spec=.045), leather=dict(ns=1.0, spec=.045), rug=dict(ns=1.0, spec=.015), linen=dict(ns=1.2, spec=.02), door=dict(ns=1.1, spec=.045),
     iron=dict(map="bronze", metal=.85, tint=0x4a4a4e, rm=.6, ro=.5), bronze=dict(metal=1, ns=.7), lampmetal=dict(map="bronze", metal=1, ns=.7), gold=dict(map="smooth", metal=1, tint=0xffc062, ro=-.2, ns=.3), wax=dict(map="smooth", tint=0xe6dcc4, spec=.04, ns=.4), wax2=dict(map="smooth", tint=0x7c1d14, ro=-.1, ns=.6),

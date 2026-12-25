@@ -51,7 +51,8 @@ function useStage() { libState.space = r.outputColorSpace as THREE.ColorSpace; l
 // A phone keeps only one place in memory at a time, and loads nothing big until it is asked to.
 /** Notes what is being opened. If the page dies there, the next visit finds the note and takes the lighter way in. */
 const fell = (at: string) => { try { at ? localStorage.setItem(KEY + '.open', at) : localStorage.removeItem(KEY + '.open'); } catch { /* private window */ } };
-let plain = small;   // until the library has a light room for phones, they start from the chapters
+let plain = small && !!(() => { try { return localStorage.getItem(KEY + '.open'); } catch { return ''; } })();   // it died last time: offer the chapters first
+const ways = () => { const a = [['walk', 'Enter the library'], ['list', 'Choose a chapter']]; return (plain ? a.reverse() : a).map(([k, t], i) => `<button class="btn${i ? ' plain' : ''} ${k}">${t}</button>`).join(''); };
 function shelve() {
   lib = new Library(r, books, { reducedMotion: !save.set.motion });
   lib.onNear = b => { near.classList.toggle('on', !!b); if (b) { near.querySelector('h2')!.textContent = b.title; near.querySelector('p')!.textContent = `${b.ref}. ${(b as Shelf).ready ? (small ? 'Tap the book to step inside.' : 'Press E or click the book to step inside.') : 'This story is still being written.'}`; } };
@@ -65,8 +66,8 @@ async function wake() {
 function shed() { if (!lib) return; lib.dispose(); lib = null; r.renderLists.dispose(); }
 /** The way in without the library: a title, and the chapters. */
 function front() {
-  mode = 'title'; hud.hidden = true; near.classList.remove('on'); snd.music('library'); const c = h('<h1>I Was There</h1><p>A library of true stories, and a place for you in each one.</p><button class="btn">Choose a chapter</button><button class="btn plain walk">Walk the library instead</button>', 'cover front'); ui.append(c);
-  (c.querySelector('.btn') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); pick(books.find(b => b.ready)!); }; (c.querySelector('.walk') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); plain = false; toLibrary(); };
+  mode = 'title'; hud.hidden = true; near.classList.remove('on'); snd.music('library'); const c = h('<h1>I Was There</h1><p>A library of true stories, and a place for you in each one.</p>' + ways(), 'cover front'); ui.append(c);
+  (c.querySelector('.list') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); pick(books.find(b => b.ready)!); }; (c.querySelector('.walk') as HTMLElement).onclick = async () => { await snd.unlock(); step(c); plain = false; toLibrary(); };
 }
 
 async function toLibrary(from?: string) {
@@ -133,11 +134,11 @@ document.addEventListener('pointerlockchange', () => { if (mode === 'world' && !
   const bar = cover.querySelector('i')!; books = (await (await fetch('stories/index.json')).json()).map((b: Shelf) => ({ ...b, done: !!save.done[b.id] }));
   const q = new URLSearchParams(location.search), direct = q.get('story');
   if (!small) { const l = shelve(); if (!direct) await l.load(f => { bar.style.width = f * 100 + '%'; }); else l.load(() => {}).catch(() => {}); }
-  cover.querySelector('.load')!.remove(); if (small) cover.classList.add('front'); const go = h(`<button class="btn">${small && direct ? 'Step inside' : plain ? 'Choose a chapter' : 'Enter the library'}</button>${plain && !direct ? '<button class="btn plain walk">Walk the library instead</button>' : ''}<small>Best with headphones</small>`); cover.append(go);
+  cover.querySelector('.load')!.remove(); if (small) cover.classList.add('front'); const go = h(`${small && !direct ? ways() : `<button class="btn">${direct && small ? 'Step inside' : 'Enter the library'}</button>`}<small>Best with headphones</small>`); cover.append(go);
   (window as unknown as Record<string, unknown>).__game = { get world() { return world; }, get director() { return director; }, stage, snd, save, pick, get player() { return player; }, get mode() { return mode; } };
   const enter = async () => { await snd.unlock(); cover.classList.add('gone'); if (!direct) return plain ? pick(books.find(b => b.ready)!) : toLibrary();
     const book = books.find(b => b.id === direct); if (book?.parts) return pick(book);
     const home = book ?? books.find(b => b.parts?.some(p => p.id === direct)); near.classList.remove('on'); lib?.leave(); openBook = home?.id ?? direct;
     const S = await play(direct, q.has('beat') ? +q.get('beat')! : undefined); if (S) { await ending([S], S.read); snd.hush(); await toLibrary(openBook); } };
-  go.querySelector('button')!.onclick = enter; go.querySelector('button')!.focus(); const walk = go.querySelector('.walk') as HTMLElement | null; if (walk) walk.onclick = () => { plain = false; enter(); }; if (!direct && lib) { useLib(); mode = 'library'; (lib as Library).enter(); (lib as Library).leave(); cover.classList.add('see'); } if (q.has('auto')) enter();
+  go.querySelector('button')!.onclick = enter; go.querySelector('button')!.focus(); for (const k of ['walk', 'list']) { const w = go.querySelector('.' + k) as HTMLElement | null; if (w) w.onclick = () => { plain = k === 'list'; enter(); }; } if (!direct && lib) { useLib(); mode = 'library'; (lib as Library).enter(); (lib as Library).leave(); cover.classList.add('see'); } if (q.has('auto')) enter();
 })().catch(e => { console.error(e); cover.querySelector('p')!.textContent = 'The library didn’t load. Check your connection and reload the page.'; });

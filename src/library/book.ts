@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface, type Surf } from './material';
 import { drawSlip, drawCover, drawLeft, drawPlain, drawRight, placeholder, canvasTex, PIC, PW, PH, type Leaf } from './pages';
 import type { LibraryBook } from './index';
@@ -62,7 +63,9 @@ export class StoryBook {
     const paste = mk({ ...tex.vellum, tint: 0xcbb894 }), edges = mk(tex.edges); const V = { nr: tex.vellum.nr, ns: .6, rm: 1, spec: .03 };
     this.pageL = mk({ map: plain.t, ...V }); this.pageR = mk({ map: plain.t, ...V }, { PIC: '' }); this.plainL = mk({ map: plain.t, ...V }); const lf = mk({ map: plain.t, ...V }); this.leafBack = mk({ map: plain.t, ...V }, { FLIPU: '' }); this.lastBack = mk({ map: plain.t, ...V }, { FLIPU: '' }); this.leafBack.side = this.lastBack.side = THREE.BackSide;
     Object.assign(this.pageR.uniforms, { tPic: { value: tex.flat }, uPicR: { value: new THREE.Vector4(0, 0, 1, 1) }, uPicOn: { value: 0 }, uPicFlat: { value: 0 } });
-    const box = (w: number, h: number, d: number, m: THREE.Material[]) => { const g = new THREE.BoxGeometry(w, h, d); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return new THREE.Mesh(g, m); };
+    const box = (w: number, h: number, d: number, m: THREE.Material[]) => { const g = new THREE.BoxGeometry(w, h, d); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+      // one draw per material, not one per face
+      const ms = [...new Set(m)], src = g.index!.array, ix: number[] = []; g.clearGroups(); ms.forEach((q, k) => { const from = ix.length; m.forEach((x, f) => { if (x === q) for (let i = 0; i < 6; i++) ix.push(src[f * 6 + i]); }); g.addGroup(from, ix.length - from, k); }); g.setIndex(ix); return new THREE.Mesh(g, ms.length > 1 ? ms : ms[0]); };
     const back = box(CW, CH, TH, [lea, lea, lea, lea, paste, lea]); back.position.set(CW / 2, 0, TH / 2);
     const fc = box(CW, CH, TH, [lea, lea, lea, lea, art, paste]); fc.position.set(CW / 2, 0, -TH / 2); this.front.add(fc);
     this.spine = box(T, CH, TH, [lea, lea, lea, lea, lea, lea]);
@@ -77,7 +80,17 @@ export class StoryBook {
     if (!this.ready) { // a slip of parchment laid across the cover
       const w = .235, h = .098, g = new THREE.PlaneGeometry(w, h, 12, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .0012 + .010 * Math.pow(Math.abs(p.getX(i)) / (w / 2), 5) * (p.getX(i) > 0 ? 1 : .5)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
       this.slip = drawSlip(tex.vellumImg); const m = mk({ map: this.slip.t, ...V }); m.side = THREE.DoubleSide; const s = new THREE.Mesh(g, m); s.position.set(CW / 2 + .012, -.158, .0006); s.rotation.z = .05 + .03 * Math.sin(n * 2.3); this.front.add(s); }
-    this.group.add(this.rig); this.group.traverse(o => { o.userData.book = this; }); this.pose(0);
+    this.group.add(this.rig); this.pose(0); if (!this.ready) this.shut([back, fc, this.spine], [lea, art, paste], rm);
+    this.group.traverse(o => { o.userData.book = this; });
+  }
+  /** a book that stays closed: one draw per material, and none for the page nobody sees */
+  private shut(boxes: THREE.Mesh[], mats: THREE.Material[], page: THREE.Mesh) {
+    this.rig.updateMatrixWorld(true); const inv = this.rig.matrixWorld.clone().invert();
+    for (const m of mats) {
+      const parts = boxes.flatMap(b => { const ms = Array.isArray(b.material) ? b.material : [b.material], g = b.geometry.groups[ms.indexOf(m)]; if (!g) return []; const q = b.geometry.clone(); q.setIndex([...b.geometry.index!.array].slice(g.start, g.start + g.count)); q.clearGroups(); return [q.applyMatrix4(inv.clone().multiply(b.matrixWorld))]; });
+      this.rig.add(new THREE.Mesh(mergeGeometries(parts), m)); parts.forEach(p => p.dispose());
+    }
+    for (const b of boxes) b.visible = false; page.visible = false;
   }
   get ready() { return this.book.ready !== false; }
   get picH() { return Math.min(700, PIC.w / this.picAspect); }
