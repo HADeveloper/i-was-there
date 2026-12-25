@@ -4,6 +4,8 @@ import { take } from '../fetch';
 // Hundreds of men and camels seen from some way off. Every attitude was written down beforehand (tools/world/things/men.mjs); the graphics chip looks up where each point belongs, so a whole army is a handful of draws.
 type Look = { id: string; points: number; frames: string[]; lods: [number, number][]; flame: number[][] | null; index: [number, number]; colour: [number, number]; tex: [number, number] };
 export const CARRY = { torch: 1, horn: 2, jar: 4, spear: 8 };
+/** the same places in men_elah.bin.gz */
+export const SOLDIER = { crest: 2, shield: 4, spear: 8 };
 export interface Man {
   look: number; x: number; y: number; z: number; yaw: number; size: number; tint: [number, number, number]; clip: string; seed: number; parts: number;
   /** warm light on him: where from, in his own space (he looks along -z), and how strong; a torch in his hand sets it by itself */ lit?: [number, number, number, number];
@@ -23,7 +25,7 @@ type Lot = { mesh: THREE.InstancedMesh; f: THREE.InstancedBufferAttribute; l: TH
 const CAP = [70, 260, 900];
 /** wool as it comes off the sheep: cream, brown, grey, a little dull red and blue */
 const DYE = [[1, 1.04, 1.18], [1.05, 1.02, 1], [.72, .70, .72], [.66, .56, .50], [.86, .90, 1.02], [.95, .98, 1.12], [.90, .66, .60], [.66, .74, .92]];
-export async function loadMen(base: string) { const z = new Uint8Array(await take(base + 'world/things/men.bin.gz')), raw = z[0] === 31 && z[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength), n = new DataView(raw).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n))) as { looks: Look[] }, raw, at: 4 + n }; }
+export async function loadMen(base: string, name = 'men') { const z = new Uint8Array(await take(base + `world/things/${name}.bin.gz`)), raw = z[0] === 31 && z[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength), n = new DataView(raw).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n))) as { looks: Look[] }, raw, at: 4 + n }; }
 export class Men {
   group = new THREE.Group(); all: Man[] = []; private lots: Lot[][] = []; private tex: THREE.Texture[] = []; looks: Look[]; private clips: Record<string, number[]>[] = []; private patch: THREE.InstancedMesh; ids: string[]; far: number[];
   constructor(file: Awaited<ReturnType<typeof loadMen>>, private height: (x: number, z: number) => number, private high: boolean) {

@@ -7,7 +7,7 @@ import { take } from '../fetch';
 import { campfire, smokeSky } from './fire';
 import { Life, loadLeaves } from './life';
 
-export interface LandPlus extends Land { /** the wise men's star: a world position, or null to put it away */ star(pos: THREE.Vector3 | null, level?: number): void; /** where the glory light comes from (default: 9 m up, 22 m south-east of the shepherds' fire) */ angel: THREE.Vector3; /** in `glory`: how much the great company behind the angel lights the land, 0 to 1 */ rift(level: number, seconds?: number): void; sky: Sky; /** the sheepfold: centre, size and turn, and the middle of its gate gap */ pen: Meta['pen']; gate: number[] }
+export interface LandPlus extends Land { /** trees and bushes for one story's while; call what comes back to clear them */ grove: Life['grove']; /** the height grid itself, for shaders that stand things on the land */ field: Field; /** the wise men's star: a world position, or null to put it away */ star(pos: THREE.Vector3 | null, level?: number): void; /** where the glory light comes from (default: 9 m up, 22 m south-east of the shepherds' fire) */ angel: THREE.Vector3; /** in `glory`: how much the great company behind the angel lights the land, 0 to 1 */ rift(level: number, seconds?: number): void; sky: Sky; /** the sheepfold: centre, size and turn, and the middle of its gate gap */ pen: Meta['pen']; gate: number[] }
 
 export async function createLand(ctx: Ctx): Promise<LandPlus> {
   const { renderer: r, quality: q } = ctx, base = ctx.base.replace(/\/?$/, '/') + 'world/land/', group = new THREE.Group(); group.name = 'land'; const solids: Solid[] = [], aniso = Math.min(q === 'low' ? 2 : 8, r.capabilities.getMaxAnisotropy()), L = LAYERS;
@@ -21,7 +21,7 @@ export async function createLand(ctx: Ctx): Promise<LandPlus> {
   const lampsIndoors = () => { const l = (ctx.lights as unknown as { group?: THREE.Group }).group?.children ?? []; let i = 0; for (const o of l) { if (!(o as THREE.PointLight).isPointLight || i >= 12) continue; const p = o.position; shared.uShut.value[i++] = rooms.some(([x, y, z, yaw, w, h, d]) => { const a = p.x - x, b = p.z - z, c = Math.cos(yaw), s = Math.sin(yaw); return Math.abs(p.y - y) < h / 2 + .3 && Math.abs(a * c - b * s) < w / 2 + .15 && Math.abs(a * s + b * c) < d / 2 + .15; }) ? 0 : 1; } };
   const scene = () => { let o: THREE.Object3D = group; while (o.parent) o = o.parent; return (o as THREE.Scene).isScene ? o as THREE.Scene : null; };
   return {
-    group, solids, height: f.height, sky, angel: sky.angel, pen: meta.pen, gate: meta.gate,
+    group, solids, height: f.height, field: f, grove: l => life.grove(l), sky, angel: sky.angel, pen: meta.pen, gate: meta.gate,
     setTime(t: Time, s = 0) { sky.setTime(t, s); },
     rift(l, s) { sky.rift(l, s); },
     star(p, l = 1) { sky.star(p, l); },

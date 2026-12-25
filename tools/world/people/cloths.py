@@ -194,3 +194,21 @@ def neckline(V, F, B, front, side, back, wide=.112, arm=None):
     """Opens the neck of a garment: everything above a line that is low in front and higher at the nape goes."""
     a = np.abs(np.arctan2(V[:, 0], V[:, 2] + .045)); r = np.hypot(V[:, 0], V[:, 2] + .045); y = PchipInterpolator([0, .55, 1.35, 2.2, np.pi], [front, front + (side - front) * .30, side, side + (back - side) * .6, back])(a); arm = np.zeros(len(V)) if arm is None else arm
     V, F, arm = clip(V, F, np.where(r < wide + .06, y + 1.9 * np.maximum(0, r - .098) - V[:, 1], 1.), arm); m = trimesh.Trimesh(V, F, process=False); cc = [c for c in trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(F))) if len(c) > 400]; V, F, arm = _pack(V, F[np.concatenate(cc)], arm); return smooth_edge(V, F), F, arm
+
+
+def scales(V, arm, L, m):
+    """Where a point lies among rows of scales that hang one over the next: which row and column, how far below the row above, and whether the coat covers it."""
+    s = m.get('size', .034); A, E = np.array(L['shoulder']), np.array(L['elbow']); d = unit(E - A); e1 = unit(np.cross(d, [0, 0, 1.])); e2 = np.cross(d, e1); k = np.where(V[:, :1] < 0, -1., 1.) * [1, 0, 0] + [0, 1, 1]; q = V * k - A; on = np.abs(arm) > .45
+    u = np.where(on, np.arctan2(q @ e1, q @ e2) * .080, np.arctan2(V[:, 0], V[:, 2] + .03) * .19) / s; v = np.where(on, -(q @ d), V[:, 1]) / (s * .80); own = np.full(len(V), -999.); col = np.zeros(len(V)); up = np.zeros(len(V)); mid = np.zeros(len(V)); low = np.zeros(len(V))
+    for r in (np.floor(v) - 1, np.floor(v)):
+        c = u + .5 * (r % 2); x = (c - np.floor(c)) * 2 - 1; edge = r + .62 * np.abs(x) ** 2.4; x1 = (u + .5 * ((r + 1) % 2)); x1 = (x1 - np.floor(x1)) * 2 - 1; hit = v >= edge
+        own = np.where(hit, r, own); col = np.where(hit, np.floor(c), col); up = np.where(hit, r + 1 + .62 * np.abs(x1) ** 2.4 - v, up); low = np.where(hit, v - edge, low); mid = np.where(hit, x, mid)
+    return own, col, up, low, mid, on | (own * s * .80 > m['low'])
+def bronze(V, arm, L, m):
+    """The colour of the coat at each point: a dark line under each row, a worn bright lip, no two scales quite alike."""
+    own, col, up, low, mid, keep = scales(V, arm, L, m); g = np.sin(own * 12.9898 + col * 78.233) * 43758.5453; g = g - np.floor(g)
+    tone = (.80 + .30 * g) * (1 - .62 * sm(.24, .02, up)) * (1 - .30 * sm(.86, 1., np.abs(mid)) * sm(.5, .9, low)) * (1 + .24 * sm(.20, .04, low)) * (.90 + .20 * vnoise(V, .05, 7)); return np.array(m['colour']) * tone[:, None], keep
+def mail(V, F, C, arm, L, m):
+    """A coat of bronze scales (1 Samuel 17:5) over the tunic. m: colour, size of a scale, low: where the coat ends. Returns V, colours, kinds."""
+    N = head.normals(V, F); c, keep = bronze(V, arm, L, m); low = scales(V, arm, L, m)[3]
+    return V + N * ((.0085 + .0050 * (1 - np.clip(low, 0, 1))) * keep)[:, None], np.where(keep[:, None], c, C), np.where(keep, 3., 1.)

@@ -1,0 +1,77 @@
+{
+ "id": "elah_men",
+ "cast": {
+  "zabad": {
+   "look": "a cheerful round-faced Israelite camp cook of about forty, plump cheeks, patchy short dark beard, brown skin, an undyed linen rag wound round his head as a headband, greasy tan wool tunic"
+  },
+  "david": {
+   "look": "a handsome Israelite shepherd youth of about sixteen, ruddy reddish-brown sunburnt cheeks, bright dark eyes, thick wind-tangled dark auburn-brown hair to the ears, bare head, smooth face with no beard and no moustache, undyed wool tunic"
+  },
+  "goliath": {
+   "look": "a massively built bald-headed ancient Philistine champion of about forty, heavy square shaven jaw, broad cheekbones, thick neck, weathered olive-brown skin, no beard, bare head, a bronze scale collar"
+  },
+  "saul": {
+   "look": "an Israelite king of about fifty, handsome long face, deep-set dark eyes, long dark beard streaked with grey, thick shoulder-length dark hair streaked with grey, bare head, deep madder-red wool robe"
+  },
+  "eliab": {
+   "look": "a tall good-looking Israelite soldier of about thirty, sharp cheekbones, short trimmed black beard, short thick black hair, bare head, brown wool tunic"
+  }
+ },
+ "shots": {
+  "zabad_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a cheerful round-faced Israelite camp cook of about forty, plump cheeks, patchy short dark beard, brown skin, an undyed linen rag wound round his head as a headband, greasy tan wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "zabad"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "david_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a handsome Israelite shepherd youth of about sixteen, ruddy reddish-brown sunburnt cheeks, bright dark eyes, thick wind-tangled dark auburn-brown hair to the ears, bare head, smooth face with no beard and no moustache, undyed wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. An open, honest, unafraid look. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "david"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "goliath_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a massively built bald-headed ancient Philistine champion of about forty, heavy square shaven jaw, broad cheekbones, thick neck, weathered olive-brown skin, no beard, bare head, a bronze scale collar. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. A calm, proud, stern and self-assured look, heavy level brows, not angry, not frightening, no grimace. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "goliath"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "saul_face": {
+   "prompt": "a sharp close-up studio photograph of the head of an Israelite king of about fifty, handsome long face, deep-set dark eyes, long dark beard streaked with grey, thick shoulder-length dark hair streaked with grey, bare head, deep madder-red wool robe. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. A little tired. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "saul"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  },
+  "eliab_face": {
+   "prompt": "a sharp close-up studio photograph of the head of a tall good-looking Israelite soldier of about thirty, sharp cheekbones, short trimmed black beard, short thick black hair, bare head, brown wool tunic. The head is perfectly upright and symmetrical, facing the camera straight on, and fills most of the frame, from the top of the head to just below the chin. The face looks warm, gentle and kind: relaxed smooth forehead, no frown lines, soft friendly eyes, a small closed-mouth smile. Mouth closed, lips together, both eyes open and looking straight into the camera. Soft even light from the front with no hard shadows, plain mid-grey studio backdrop, natural skin texture with pores, very sharp focus, photorealistic",
+   "cast": [
+    "eliab"
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "plain": true
+  }
+ }
+}

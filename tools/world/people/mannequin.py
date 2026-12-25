@@ -4,7 +4,7 @@ from skimage.measure import marching_cubes
 import fast_simplification, skel
 from arms import arm
 from head import normals
-KIND = {'man': dict(h=1.72, sh=.192, chest=.150, waist=.132, hip=.158, belly=.0, limb=1.), 'woman': dict(h=1.6, sh=.168, chest=.128, waist=.112, hip=.160, belly=.0, limb=.87), 'heavy': dict(h=1.71, sh=.197, chest=.168, waist=.178, hip=.180, belly=.05, limb=1.12), 'old': dict(h=1.66, sh=.176, chest=.130, waist=.122, hip=.148, belly=.0, limb=.86)}
+KIND = {'man': dict(h=1.72, sh=.192, chest=.150, waist=.132, hip=.158, belly=.0, limb=1.), 'woman': dict(h=1.6, sh=.168, chest=.128, waist=.112, hip=.160, belly=.0, limb=.87), 'heavy': dict(h=1.71, sh=.197, chest=.168, waist=.178, hip=.180, belly=.05, limb=1.12), 'giant': dict(h=1.72, sh=.222, chest=.176, waist=.158, hip=.170, belly=.0, limb=1.22), 'old': dict(h=1.66, sh=.176, chest=.130, waist=.122, hip=.148, belly=.0, limb=.86)}
 
 
 def marks(k):

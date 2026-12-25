@@ -10,6 +10,7 @@
   "egypt":     {"x": -95,  "z": 420,  "y": 14, "yaw": 200, "note": "the south road running down out of the hills towards open desert"},
   "capernaum": {"x": -443, "z": -303, "y": 43, "yaw": 0, "note": "Capernaum (not Judea): a black basalt fishing village above a small bay at the map's west edge, behind a ridge that hides it from the north road. The lane runs north to the court of the house whose roof is opened; water to the west at height 38. Its own pack, tools/world/town/capernaum.py; drawn only within 170 m"},
   "elah_stores": {"x": -392, "z": 372, "y": 36, "yaw": -90, "note": "the keeper of the supplies at Elah (1 Samuel 17), on Israel's hill west of the valley, looking east; another age, so nothing of it shows in the others"},
+  "hillside": {"x": -352.5, "z": -165, "y": 60, "yaw": 0, "note": "the green slope above the lake, north-east shore (John 6): the low rock Jesus sits on; the lake is west, Capernaum's shore north"},
   "elah_brook":  {"x": -308, "z": 372, "y": 21, "yaw": -90, "note": "the brook in the middle of the valley of Elah"},
   "elah_king":   {"x": -412, "z": 334, "y": 36, "yaw": 0, "note": "Saul's tent at Elah, its mouth to the south"},
   "harod":     {"x": -236, "z": -252, "y": 39, "yaw": -90, "note": "Gideon's hill above the valley (Judges 7), looking east over it; a story of another age, so nothing of it shows in the others"},

@@ -1,0 +1,10 @@
+// The same loaf with few faces, for loaves by the dozen: only a shorter index over close.glb's own points, so skin and normals stay.
+//   node tools/world/things/loaf_low.mjs   ->  src/world/war/loaf_low.ts      (run it again whenever close.py has rebuilt the loaf)
+import fs from 'fs'; import { MeshoptDecoder, MeshoptSimplifier as S } from 'meshoptimizer';
+await MeshoptDecoder.ready; await S.ready; const b = fs.readFileSync('public/world/things/close.glb'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n);
+const view = i => { const v = j.bufferViews[i], m = v.extensions?.EXT_meshopt_compression; if (!m) return bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength); const out = new Uint8Array(m.count * m.byteStride); MeshoptDecoder.decodeGltfBuffer(out, m.count, m.byteStride, bin.subarray(m.byteOffset ?? 0, (m.byteOffset ?? 0) + m.byteLength), m.mode, m.filter); return out; };
+const p = j.meshes[j.nodes.find(q => q.name === 'loaf').mesh].primitives[0], A = j.accessors[p.attributes.POSITION], I = j.accessors[p.indices], pv = view(A.bufferView), stride = j.bufferViews[A.bufferView].byteStride ?? 12, pos = new Float32Array(A.count * 3), dv = new DataView(pv.buffer, pv.byteOffset);
+for (let i = 0; i < A.count; i++) for (let k = 0; k < 3; k++) { const o = (A.byteOffset ?? 0) + i * stride + k * (A.componentType === 5126 ? 4 : 2); pos[i * 3 + k] = A.componentType === 5126 ? dv.getFloat32(o, true) : dv.getInt16(o, true) / 32767; }
+const iv = view(I.bufferView), ix = new Uint32Array(I.componentType === 5125 ? new Uint32Array(iv.buffer, iv.byteOffset + (I.byteOffset ?? 0), I.count) : new Uint16Array(iv.buffer, iv.byteOffset + (I.byteOffset ?? 0), I.count));
+const [out, err] = S.simplify(ix, pos, 3, 380 * 3, 1, []); console.log(ix.length / 3, '->', out.length / 3, 'faces, error', err);
+fs.writeFileSync('src/world/war/loaf_low.ts', `// made by tools/world/things/loaf_low.mjs: ${out.length / 3} faces over the ${A.count} points of the loaf in close.glb\nexport const POINTS = ${A.count}, FACES = '${Buffer.from(new Uint16Array(out).buffer).toString('base64')}';\n`);
